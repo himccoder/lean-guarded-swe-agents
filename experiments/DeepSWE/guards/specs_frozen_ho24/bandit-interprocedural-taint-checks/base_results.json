@@ -1,0 +1,93 @@
+{
+ "container_rc": 0,
+ "setup": {
+  "rc": 0,
+  "log_tail": ""
+ },
+ "probes": {
+  "R1": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "Bandit run on small snippets (taint cases); 10 case(s) wrong:\n - request.args.get: expected B621, got no B62x finding | code: v = request.args.get(\"q\") ; os.system(v)\n - request.args[]: expected B621, got no B62x finding | code: v = request.args[\"q\"] ; os.system(v)\n - request.form.get: expected B621, got no B62x finding | code: v = request.form.get(\"q\") ; os.system(v)\n - request.form[]: expected B621, got no B62x finding | code: v = request.form[\"q\"] ; os.system(v)\n"
+  },
+  "R2": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "Bandit run on small snippets (taint cases); 9 case(s) wrong:\n - concat: expected B621, got no B62x finding | code: t = request.args.get(\"q\") ; os.system(\"ls \" + t)\n - concat-var: expected B621, got no B62x finding | code: t = request.args.get(\"q\") ; c = \"ls \" + t ; os.system(c)\n - fstring: expected B621, got no B62x finding | code: t = request.args.get(\"q\") ; c = f\"ls {t}\" ; os.system(c)\n - percent: expected B621, got no B62x finding | code: t = request.args.get(\"q\") ; c = \"ls %s\" % t ; os.system(c)\n"
+  },
+  "R3": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "Bandit run on small snippets (taint cases); 6 case(s) wrong:\n - call-return-passthrough: expected B621, got no B62x finding | code: def ident(x): ; return x ; t = request.args.get(\"q\") ; os.system(ident(t))\n - call-return-built: expected B621, got no B62x finding | code: def build(x): ; return \"ls \" + x ; t = request.args.get(\"q\") ; c = build(t) ; os.system(c)\n - call-builtin-str: expected B621, got no B62x finding | code: t = request.args.get(\"q\") ; c = str(t) ; os.system(c)\n - nested-closure: expected B621, got no B62x finding | code: def outer(): ; t = request.args.get(\"q\") ; def inner(): ; os.system(\"ls \" + t) ; inner()\n"
+  },
+  "R4": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "Bandit run on small snippets (taint cases); 4 case(s) wrong:\n - execute-concat: expected B620, got no B62x finding | code: t = request.args.get(\"id\") ; cur = sqlite3.connect(\":memory:\").cursor() ; cur.execute(\"SELECT * FROM t WHERE id=\" + t)\n - execute-var: expected B620, got no B62x finding | code: t = request.args.get(\"id\") ; q = f\"x {t}\" ; conn = sqlite3.connect(\":memory:\") ; conn.execute(q)\n - executemany: expected B620, got no B62x finding | code: t = request.args.get(\"id\") ; cur = sqlite3.connect(\":memory:\").cursor() ; cur.executemany(\"INSERT INTO t VALUES (\" + t + \")\", [])\n - tainted-query-with-params: expected B620, got no B62x finding | code: t = request.args.get(\"id\") ; cur = sqlite3.connect(\":memory:\").cursor() ; cur.execute(\"SELECT * FROM t WHERE a=\" + t + \" AND b=?\", (1,))\n"
+  },
+  "R5": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "Bandit run on small snippets (taint cases); 5 case(s) wrong:\n - os.system: expected B621, got no B62x finding | code: t = request.args.get(\"c\") ; os.system(t)\n - os.popen: expected B621, got no B62x finding | code: t = request.args.get(\"c\") ; os.popen(\"ls \" + t)\n - subprocess.call: expected B621, got no B62x finding | code: t = request.args.get(\"c\") ; subprocess.call(t, shell=True)\n - subprocess.run: expected B621, got no B62x finding | code: t = request.args.get(\"c\") ; subprocess.run(f\"ls {t}\", shell=True)\n"
+  },
+  "R6": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "Bandit run on small snippets (taint cases); 3 case(s) wrong:\n - open-direct: expected B622, got no B62x finding | code: t = request.args.get(\"f\") ; open(t)\n - open-concat: expected B622, got no B62x finding | code: t = request.args.get(\"f\") ; open(\"/data/\" + t, \"w\")\n - open-var: expected B622, got no B62x finding | code: t = request.args.get(\"f\") ; p = f\"/data/{t}\" ; with open(p) as f: ; f.read()\n"
+  },
+  "R7": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "Bandit run on small snippets (taint cases); 4 case(s) wrong:\n - requests.get: expected B623, got no B62x finding | code: u = request.args.get(\"u\") ; requests.get(u)\n - requests.post: expected B623, got no B62x finding | code: u = request.args.get(\"u\") ; requests.post(\"http://\" + u, data={})\n - urlopen: expected B623, got no B62x finding | code: u = request.args.get(\"u\") ; urllib.request.urlopen(u)\n - requests.get-var: expected B623, got no B62x finding | code: u = request.args.get(\"u\") ; x = f\"http://{u}/a\" ; requests.get(x)\n"
+  },
+  "R8": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "Bandit run on small snippets (taint cases); 6 case(s) wrong:\n - render_template_string: expected B624, got no B62x finding | code: t = request.args.get(\"n\") ; render_template_string(\"<p>\" + t + \"</p>\")\n - render_template_string-var: expected B624, got no B62x finding | code: t = request.args.get(\"n\") ; h = f\"<p>{t}</p>\" ; render_template_string(h)\n - Markup: expected B624, got no B62x finding | code: t = request.args.get(\"n\") ; Markup(t)\n - markupsafe.Markup: expected B624, got no B62x finding | code: t = request.args.get(\"n\") ; markupsafe.Markup(\"<b>\" + t)\n"
+  },
+  "R9": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "Bandit run on small snippets (taint cases); 4 case(s) wrong:\n - ctrl-sql: expected B620, got no B62x finding | code: t = request.args.get(\"q\") ; sqlite3.connect(\":memory:\").execute(\"SELECT \" + t)\n - ctrl-shell: expected B621, got no B62x finding | code: t = request.args.get(\"q\") ; os.system(\"ls \" + t)\n - ctrl-path: expected B622, got no B62x finding | code: t = request.args.get(\"q\") ; open(\"/d/\" + t)\n - ctrl-xss: expected B624, got no B62x finding | code: t = request.args.get(\"q\") ; make_response(\"<p>\" + t)\n"
+  },
+  "R10": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "Bandit run on small snippets (taint cases); 7 case(s) wrong:\n - import-as-subprocess: expected B621, got no B62x finding | code: import subprocess as sp ; import sys ; v = sys.argv[1] ; sp.run(v, shell=True)\n - from-os-import-as: expected B621, got no B62x finding | code: from os import system as sh ; import sys ; v = sys.argv[1] ; sh(v)\n - from-subprocess-Popen-as: expected B621, got no B62x finding | code: from subprocess import Popen as P ; import sys ; v = sys.argv[1] ; P(v, shell=True)\n - import-requests-as: expected B623, got no B62x finding | code: import requests as r ; import sys ; v = sys.argv[1] ; r.get(v)\n"
+  },
+  "R11": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "bandit.core.issue.Cwe has no SSRF constant (CWE.SSRF is required): AttributeError: type object 'Cwe' has no attribute 'SSRF'\n"
+  },
+  "R12": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "bandit -t B621: test id not registered ([extension_loader]\tWARNING\tUnknown test found in profile: B621)\n"
+  },
+  "R13": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "Work must be on a new branch from main, but the current branch is 'main'.\n"
+  }
+ },
+ "regression": {
+  "rc": 0,
+  "n_passed": 274,
+  "log_tail": ""
+ },
+ "repo_changed": false
+}

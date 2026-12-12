@@ -1,0 +1,102 @@
+{
+ "container_rc": 0,
+ "setup": null,
+ "probes": {
+  "R0": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "importing CoalesceBackend, CoalesceStats, InMemoryCoalesceBackend from langchain_core.runnables.coalesce failed: ModuleNotFoundError: No module named 'langchain_core.runnables.coalesce'\n"
+  },
+  "R1": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "cannot evaluate (not a violation of this requirement): coalesce feature not importable: ModuleNotFoundError: No module named 'langchain_core.runnables.coalesce'\n"
+  },
+  "R14": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "cannot evaluate (not a violation of this requirement): coalesce feature not importable: ModuleNotFoundError: No module named 'langchain_core.runnables.coalesce'\n"
+  },
+  "R2": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "cannot evaluate (not a violation of this requirement): coalesce feature not importable: ModuleNotFoundError: No module named 'langchain_core.runnables.coalesce'\n"
+  },
+  "R3": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "cannot evaluate (not a violation of this requirement): coalesce feature not importable: ModuleNotFoundError: No module named 'langchain_core.runnables.coalesce'\n"
+  },
+  "R4": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "cannot evaluate (not a violation of this requirement): coalesce feature not importable: ModuleNotFoundError: No module named 'langchain_core.runnables.coalesce'\n"
+  },
+  "R5": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "cannot evaluate (not a violation of this requirement): coalesce feature not importable: ModuleNotFoundError: No module named 'langchain_core.runnables.coalesce'\n"
+  },
+  "R6": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "cannot evaluate (not a violation of this requirement): coalesce feature not importable: ModuleNotFoundError: No module named 'langchain_core.runnables.coalesce'\n"
+  },
+  "R7": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "cannot evaluate (not a violation of this requirement): coalesce feature not importable: ModuleNotFoundError: No module named 'langchain_core.runnables.coalesce'\n"
+  },
+  "R8": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "cannot evaluate (not a violation of this requirement): coalesce feature not importable: ModuleNotFoundError: No module named 'langchain_core.runnables.coalesce'\n"
+  },
+  "R9": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "cannot evaluate (not a violation of this requirement): coalesce feature not importable: ModuleNotFoundError: No module named 'langchain_core.runnables.coalesce'\n"
+  },
+  "R10": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "cannot evaluate (not a violation of this requirement): coalesce feature not importable: ModuleNotFoundError: No module named 'langchain_core.runnables.coalesce'\n"
+  },
+  "R11": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "cannot evaluate (not a violation of this requirement): coalesce feature not importable: ModuleNotFoundError: No module named 'langchain_core.runnables.coalesce'\n"
+  },
+  "R12": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "cannot evaluate (not a violation of this requirement): coalesce feature not importable: ModuleNotFoundError: No module named 'langchain_core.runnables.coalesce'\n"
+  },
+  "R13": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "cannot evaluate (not a violation of this requirement): coalesce feature not importable: ModuleNotFoundError: No module named 'langchain_core.runnables.coalesce'\n"
+  }
+ },
+ "regression": {
+  "rc": 0,
+  "n_passed": 263,
+  "log_tail": ""
+ },
+ "repo_changed": false
+}

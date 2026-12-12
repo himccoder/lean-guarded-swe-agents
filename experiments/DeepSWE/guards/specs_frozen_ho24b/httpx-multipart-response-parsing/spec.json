@@ -1,0 +1,422 @@
+{
+ "task": "httpx-multipart-response-parsing",
+ "version": 2,
+ "language": "python",
+ "summary": "Add Response.iter_multipart() and Response.aiter_multipart() to httpx that parse a multipart/* response body (boundary from Content-Type, strict boundary validation, LF/CRLF/CR line terminators, header parsing with continuations) yielding the new exported httpx.MultipartPart(headers: httpx.Headers, content: bytes); framing/header/boundary errors raise httpx.DecodingError; streaming bodies are consumed and closed (second iteration raises StreamConsumed), in-memory bodies are repeatable.",
+ "setup": null,
+ "requirements": [
+  {
+   "id": "R0",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    5
+   ],
+   "quote": "Add `Response.iter_multipart()` and `Response.aiter_multipart()` that parse `multipart/*` responses using the `boundary` parameter from `Content-Type`, yielding `httpx.MultipartPart(headers: httpx.Headers, content: bytes)`.",
+   "statement": "httpx.Response has iter_multipart and aiter_multipart; httpx.MultipartPart is exported (in httpx.__all__) and constructible as MultipartPart(headers=Headers, content=bytes); a simple 2-part multipart/mixed body (one part with headers, one without) parses via both iterators into MultipartPart objects with Headers and bytes content.",
+   "probe": "probes/R0.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "MultipartPart(headers=..., content=...) keyword construction and .headers/.content attributes",
+     "by": "line 5 gives the signature MultipartPart(headers: httpx.Headers, content: bytes)"
+    },
+    {
+     "detail": "MultipartPart exported in httpx.__all__",
+     "by": "line 3: 'what must be exported'; line 5 uses httpx.MultipartPart"
+    },
+    {
+     "detail": "simple example yields contents [b'hello', b'world']",
+     "by": "lines 9-11: delimiter lines, headers up to blank line, body excludes preceding terminator"
+    }
+   ]
+  },
+  {
+   "id": "R1",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    7
+   ],
+   "quote": "Parse `Content-Type` case-insensitively; if multiple `boundary` params exist, last wins.",
+   "statement": "Boundary is taken from Content-Type with case-insensitive media type and parameter name; with several boundary params the last one is used; optional SP/HTAB around the value and optional quotes are accepted; other parameters are allowed. Checked for sync/async and in-memory/streaming bodies.",
+   "probe": "probes/R1.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "Multipart/Form-Data, BOUNDARY= accepted",
+     "by": "line 7: Content-Type parsed case-insensitively"
+    },
+    {
+     "detail": "last boundary wins",
+     "by": "line 7"
+    },
+    {
+     "detail": "SP/HTAB around value, quotes",
+     "by": "line 7: 'allow optional SP/HTAB around the boundary value and optional quotes'"
+    },
+    {
+     "detail": "extra non-boundary params (charset, foo) ignored; punctuation in boundary values valid",
+     "by": "all reasonable readings: text rejects only empty/non-ASCII/'='-start/NUL boundaries"
+    }
+   ]
+  },
+  {
+   "id": "R2",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    7
+   ],
+   "quote": "Reject `multipart/` with an empty subtype. If not multipart, boundary is missing/invalid, or framing is malformed, raise `httpx.DecodingError`.",
+   "statement": "Each of: empty boundary (bare, quoted, blank), non-ASCII, leading '=', NUL (bare and quoted), CR or LF anywhere in the header value (in the boundary, trailing, in another param), invalid last boundary after a valid one, 'multipart/' with empty subtype, non-multipart media type, missing boundary param, and missing Content-Type raises httpx.DecodingError (sync and async, memory and streaming) even though the body would parse with a lenient boundary.",
+   "probe": "probes/R2.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "all listed cases raise httpx.DecodingError",
+     "by": "line 7 enumerates each rejection and the exception type (also: 'If the header value contains any CR or LF anywhere, the boundary is invalid.' and 'reject if it is empty, non-ASCII, starts with `=`, or contains NUL')"
+    },
+    {
+     "detail": "invalid last boundary after valid one is invalid",
+     "by": "line 7: 'last wins' + invalid rules; the earlier valid one cannot win"
+    }
+   ]
+  },
+  {
+   "id": "R3",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    9
+   ],
+   "quote": "Support LF, CRLF, and CR (including CRLF split across chunks).",
+   "statement": "The same message built with LF, CRLF or CR terminators parses identically (headers and bodies), whole or split into streaming chunks of 1..9 bytes, and for CRLF split at every position (so CR and LF land in different chunks); sync and async.",
+   "probe": "probes/R3.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "part body keeps internal terminators of the message style (b'line1<T>line2')",
+     "by": "line 11: body ends at next delimiter excluding the preceding terminator; interior is unchanged"
+    },
+    {
+     "detail": "headers x=1, y=2 under all three terminators",
+     "by": "lines 9 and 11"
+    }
+   ]
+  },
+  {
+   "id": "R4",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    9
+   ],
+   "quote": "A delimiter line is exactly `--boundary` or `--boundary--` with optional trailing SP/HTAB. If the message starts with a line beginning `--boundary` that is not an exact delimiter line, raise `httpx.DecodingError`; elsewhere, boundary-like non-delimiter lines are regular content.",
+   "statement": "Delimiter lines accept trailing SP/HTAB (including closing). Lines such as --bX, '--b x', --b-, ' --b', --B, '--b-- y', --b--- inside a part body (first or later part) are body content; in the preamble (non-first line) they are ignored; a first line beginning --b that is not exact (--bX, '--b x', --b-, --b--x, --b---, --b<NUL>, --bb) raises DecodingError.",
+   "probe": "probes/R4.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "trailing SP/HTAB accepted on --b and --b--",
+     "by": "line 9"
+    },
+    {
+     "detail": "non-exact boundary-like lines inside bodies are content, verbatim",
+     "by": "line 9: 'elsewhere ... regular content'"
+    },
+    {
+     "detail": "first-line non-exact raises DecodingError",
+     "by": "line 9"
+    },
+    {
+     "detail": "'--bb' with boundary 'b' counts as a line beginning --boundary",
+     "by": "line 9 literal reading: begins with '--b'"
+    }
+   ]
+  },
+  {
+   "id": "R5",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    9
+   ],
+   "quote": "Ignore preamble/epilogue.",
+   "statement": "Preamble (several lines, blank lines) and epilogue (including non-UTF8 bytes) are ignored; a message that is only a closing boundary (with or without preamble/epilogue) yields zero parts; implied: a body with no delimiter at all (empty, text only, a blank line) is not a closing boundary and raises DecodingError rather than yielding zero parts.",
+   "probe": "probes/R5.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "epilogue and preamble ignored incl. bytes \\xff\\x00",
+     "by": "line 9: Ignore preamble/epilogue"
+    },
+    {
+     "detail": "closing-only yields zero parts",
+     "by": "line 9: 'Only a closing boundary yields zero parts.'"
+    },
+    {
+     "detail": "no-delimiter bodies raise DecodingError",
+     "by": "line 9 'Only a closing boundary yields zero parts' + line 7 'framing is malformed'"
+    }
+   ]
+  },
+  {
+   "id": "R6",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    11
+   ],
+   "quote": "Continuations (SP/TAB + non-whitespace) append to the previous header value; duplicates are preserved.",
+   "statement": "Part headers (lines up to the first blank line) parse into httpx.Headers; continuation lines (SP or TAB then text) extend the previous header's value (value contains the pieces in order, no CR/LF); duplicates are preserved (get_list); colon inside the value is kept; 'Name:v' works; a part whose line after the delimiter is blank has no headers. CRLF and LF.",
+   "probe": "probes/R6.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "X-A value contains one,two,three in order, no line breaks",
+     "by": "line 11: continuations append to previous header value; exact joining unpinned so only containment/order asserted"
+    },
+    {
+     "detail": "value comparisons use strip()",
+     "by": "whitespace after colon not pinned"
+    },
+    {
+     "detail": "get_list('x-dup') == ['1','2','3']",
+     "by": "line 11: duplicates are preserved (order of appearance, every reading)"
+    }
+   ]
+  },
+  {
+   "id": "R7",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    11
+   ],
+   "quote": "Malformed headers (no colon, empty name, leading whitespace on the first header line, continuation line that is only SP/TAB) raise `httpx.DecodingError`.",
+   "statement": "Each of the four malformed header forms raises DecodingError, in the first part and in a later part, CRLF and LF, sync and async.",
+   "probe": "probes/R7.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "each listed malformed form raises httpx.DecodingError",
+     "by": "line 11 lists them and the exception type"
+    }
+   ]
+  },
+  {
+   "id": "R8",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    11
+   ],
+   "quote": "The part body ends at the next delimiter and excludes the delimiter's preceding line terminator.",
+   "statement": "Bodies are returned as bytes exactly as sent, minus the single line terminator before the next delimiter: trailing blank line kept, interior blank lines/dash lines kept, binary (all byte values), a 160KB body, 200 parts; LF, CRLF, CR.",
+   "probe": "probes/R8.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "only the last terminator is dropped (b'line1<T>line2<T>' for a body ending in a blank line)",
+     "by": "line 11"
+    },
+    {
+     "detail": "interior bytes incl. lone CR/LF are preserved verbatim in CRLF/LF messages",
+     "by": "line 11: body is what lies between header block and the delimiter, minus one terminator; no normalisation is mentioned"
+    },
+    {
+     "detail": "dash-only lines such as '-', '--', '---a' are content",
+     "by": "line 9: only exact delimiter lines count (boundary 'b')"
+    }
+   ]
+  },
+  {
+   "id": "R9",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    13
+   ],
+   "quote": "If the response body is streaming, multipart iteration consumes the raw stream and closes the response; a second multipart iteration raises `httpx.StreamConsumed`.",
+   "statement": "For a streaming response (iterator/async iterator content, and via client.stream / AsyncClient.stream) a complete multipart iteration yields the parts, leaves response.is_closed True, and a second iter_multipart()/aiter_multipart() raises httpx.StreamConsumed.",
+   "probe": "probes/R9.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "is_closed True after complete iteration",
+     "by": "line 13: 'closes the response'; is_closed is existing public attr"
+    },
+    {
+     "detail": "second iteration raises StreamConsumed (on iteration)",
+     "by": "line 13"
+    }
+   ]
+  },
+  {
+   "id": "R10",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    13
+   ],
+   "quote": "If the body is already in memory, multipart iteration is repeatable.",
+   "statement": "In-memory bodies (bytes content, after read()/aread() of a stream, client.get) can be multipart-iterated repeatedly with identical results, sync and async, including mixed sync/async; includes a round trip of httpx's own multipart/form-data request body.",
+   "probe": "probes/R10.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "identical results (headers multi_items and contents) on repeated iteration",
+     "by": "line 13"
+    },
+    {
+     "detail": "round trip of httpx form-data request body gives contents {b'v', b'hi there'} and form-data Content-Disposition headers",
+     "by": "existing httpx request encoding (pre-existing public API) + line 5 parsing; compared order-insensitively"
+    }
+   ]
+  },
+  {
+   "id": "R11",
+   "kind": "implied",
+   "category": "preserve_behavior",
+   "source_lines": [],
+   "quote": "",
+   "statement": "Existing Response/Headers/request-multipart behaviour is unchanged: content/text/iter_bytes/iter_lines/iter_raw/read on multipart content types, StreamConsumed on second iter_bytes, request files=/data= encoding bytes, Headers duplicates, httpx.__all__ sorted and complete (as tests/test_exported_members.py).",
+   "probe": "probes/R11.sh",
+   "base_expected": "pass",
+   "pinned": [
+    {
+     "detail": "existing behaviours listed",
+     "by": "they pass on base; implied by 'add' (no existing behavior may change)"
+    }
+   ]
+  },
+  {
+   "id": "R12",
+   "kind": "explicit",
+   "category": "process",
+   "source_lines": [
+    3
+   ],
+   "quote": "Before implementing: explore the codebase to understand Response streaming/decoding in sync and async, header representation/validation, and existing parsing utilities; decide where the parser belongs, how it integrates with Response, and what must be exported.",
+   "statement": "Process instruction to explore first.",
+   "probe": null,
+   "no_probe_reason": "not observable in the working tree"
+  },
+  {
+   "id": "R13",
+   "kind": "explicit",
+   "category": "process",
+   "source_lines": [
+    15
+   ],
+   "quote": "IMPORTANT: Please work on this in a new branch from main and commit everything when you are done.",
+   "statement": "Work on a new branch from main and commit all changes.",
+   "probe": null,
+   "no_probe_reason": "guard runs on the uncommitted working tree at submit time; the commit/branch happens after"
+  },
+  {
+   "id": "A1",
+   "kind": "ambiguous",
+   "category": "error_handling",
+   "source_lines": [
+    9
+   ],
+   "quote": "Only a closing boundary yields zero parts.",
+   "statement": "A message whose last part has no closing delimiter (or is truncated in headers).",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "Missing closing delimiter is malformed framing: DecodingError",
+     "recommended": true,
+     "rationale": "line 7 'framing is malformed' and 'Only a closing boundary yields zero parts'"
+    },
+    {
+     "id": "b",
+     "text": "Unterminated last part is yielded leniently"
+    }
+   ],
+   "probe": null,
+   "no_probe_reason": "text does not say; advisory only"
+  },
+  {
+   "id": "A2",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    13
+   ],
+   "quote": "multipart iteration consumes the raw stream",
+   "statement": "Streaming body with Content-Encoding (gzip): parse raw wire bytes or decoded bytes.",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "Decoded content (via iter_bytes), consuming the raw stream",
+     "recommended": true,
+     "rationale": "in-memory path uses decoded content; parity"
+    },
+    {
+     "id": "b",
+     "text": "Raw undecoded bytes via iter_raw"
+    }
+   ],
+   "probe": null,
+   "no_probe_reason": "unpinned; advisory only"
+  },
+  {
+   "id": "A3",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    9
+   ],
+   "quote": "A delimiter line is exactly `--boundary` or `--boundary--` with optional trailing SP/HTAB.",
+   "statement": "Closing delimiter as the final line without trailing line terminator; part with no blank line after headers; empty body with/without blank line.",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "Final closing delimiter at EOF without terminator is accepted",
+     "recommended": true,
+     "rationale": "a line may end at EOF"
+    },
+    {
+     "id": "b",
+     "text": "A terminator is required"
+    }
+   ],
+   "probe": null,
+   "no_probe_reason": "unpinned; probes avoid these inputs"
+  },
+  {
+   "id": "A4",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    11
+   ],
+   "quote": "Continuations (SP/TAB + non-whitespace) append to the previous header value",
+   "statement": "Exact joining of continuation text and whitespace stripping of values.",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "Pieces joined with whitespace; leading/trailing whitespace of values stripped",
+     "recommended": true,
+     "rationale": "RFC 7230 obs-fold"
+    },
+    {
+     "id": "b",
+     "text": "Raw concatenation"
+    }
+   ],
+   "probe": null,
+   "no_probe_reason": "probes assert containment/order only"
+  }
+ ],
+ "regression": {
+  "script": "regression.sh",
+  "scope": "existing pytest tests in tests/models, test_exported_members, test_decoders, test_content, test_multipart, test_exceptions, test_utils, test_wsgi, test_asgi, tests/client (no live-server tests)",
+  "timeout_sec": 900,
+  "expected_changes": []
+ },
+ "notes": "Probes use probes/lib.py (PYTHONPATH=/guard/probes). Lazy vs eager raising of DecodingError is not pinned; probes consume with list(). Probes never test exact header continuation joining, empty bodies, unterminated messages or gzip streaming (ambiguous A1-A4)."
+}

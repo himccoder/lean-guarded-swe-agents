@@ -1,0 +1,453 @@
+{
+ "version": 2,
+ "task": "obsidian-linter-auto-table-of-contents",
+ "language": "typescript",
+ "summary": "Adds a new Obsidian Linter rule AutoToc (src/rules/auto-toc.ts, default export, RuleBuilder) that, when a '<!-- toc -->' marker is present, generates/updates a table of contents of ATX headings between '<!-- toc -->' and '<!-- /toc -->' with configurable list style, indentation, level range, title, anchors (dedupe, explicit ids), exclusions and formatting stripping.",
+ "setup": null,
+ "requirements": [
+  {
+   "id": "R0",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    1
+   ],
+   "quote": "Implement a new rule, export default `AutoToc` from `src/rules/auto-toc.ts`, that generates or updates a TOC.",
+   "statement": "src/rules/auto-toc.ts has a default export AutoToc (a RuleBuilder class: AutoToc.getRule().apply(text, options)); on a document with <!-- toc --> / <!-- /toc --> and headings '## A', '### B' it produces a TOC with items linking to #a and #b.",
+   "pinned": [
+    {
+     "detail": "module path and default export name AutoToc",
+     "by": "line 1"
+    },
+    {
+     "detail": "items link to (#a) and (#b)",
+     "by": "line 7: lowercase, spaces to -; line 7 'list item linking to #anchor'"
+    },
+    {
+     "detail": "use via rule.apply(text, options) with partial options object",
+     "by": "pre-existing RuleBuilder API (ruleTest in __tests__/common.ts)"
+    }
+   ],
+   "probe": "probes/R0.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R1",
+   "kind": "explicit",
+   "category": "preserve_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "Opt-in via `<!-- toc -->`. If absent, return input unchanged.",
+   "statement": "Documents with no start marker (headings only; only an end marker; a similar-looking comment; an existing list with no markers) are returned byte-identical for default and non-default options.",
+   "pinned": [
+    {
+     "detail": "output === input when no <!-- toc --> start marker",
+     "by": "line 3 'If absent, return input unchanged'"
+    }
+   ],
+   "probe": "probes/R1.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R2",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "The TOC region uses `<!-- toc -->` and `<!-- /toc -->` (case-insensitive, whitespace-tolerant). Use the first start marker and the first end marker after it",
+   "statement": "Marker variants (no inner spaces, upper/mixed case, extra spaces, tabs, surrounding whitespace) are recognized and the region between them is replaced by the TOC. With an end marker before the first start marker, and a second toc region later, only the region from the first start to the first end after it is generated; text before the start marker (including the stray end marker) and the second region are untouched.",
+   "pinned": [
+    {
+     "detail": "variants recognised",
+     "by": "line 3 'case-insensitive, whitespace-tolerant'"
+    },
+    {
+     "detail": "stray end marker before start is not the end; second region untouched",
+     "by": "line 3 'first start marker and the first end marker after it'"
+    },
+    {
+     "detail": "region content replaced by TOC",
+     "by": "line 1/3 'generates or updates'"
+    }
+   ],
+   "probe": "probes/R2.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R3",
+   "kind": "explicit",
+   "category": "output_format",
+   "source_lines": [
+    3
+   ],
+   "quote": "Ensure blank lines after the start marker, after an optional `title` line, before the end marker, and after the end marker.",
+   "statement": "Output layout: start marker, blank line, [title line, blank line,] list, blank line, end marker, blank line, following content. Checked with and without title (title line contains the title text), with existing content directly adjacent to the markers.",
+   "pinned": [
+    {
+     "detail": "blank line directly after start marker, before end marker, after end marker",
+     "by": "line 3"
+    },
+    {
+     "detail": "title line (if title non-empty) followed by a blank line, list after it",
+     "by": "line 3 'after an optional title line'; line 9 title=''"
+    },
+    {
+     "detail": "title line contains the title string",
+     "by": "line 3/9 (title option); only 'contains' is checked"
+    }
+   ],
+   "probe": "probes/R3.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R4",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "if the end marker is missing, insert one.",
+   "statement": "With a start marker but no end marker, the output contains one end marker after the generated TOC; the original content after the start marker (headings, body) is kept, in order, after it; applying the rule again leaves it unchanged.",
+   "pinned": [
+    {
+     "detail": "exactly one end marker inserted; original content preserved after it",
+     "by": "line 3 'insert one' (insertion, not replacement)"
+    },
+    {
+     "detail": "TOC lists the headings below the marker",
+     "by": "line 3/5"
+    },
+    {
+     "detail": "second application is stable",
+     "by": "implied by 'generates or updates'"
+    }
+   ],
+   "probe": "probes/R4.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R5",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    5
+   ],
+   "quote": "Include only ATX headings (`#`), filtered by `minLevel`/`maxLevel`. Exclude headings inside the TOC region",
+   "statement": "Defaults minLevel=2,maxLevel=6 (h1 excluded); custom minLevel/maxLevel (3..4, 1..2, 1..6); setext headings (=== / ---) never included; a heading inside the TOC region is not listed.",
+   "pinned": [
+    {
+     "detail": "default range 2..6",
+     "by": "line 9 minLevel=2, maxLevel=6"
+    },
+    {
+     "detail": "setext excluded",
+     "by": "line 5 'Include only ATX headings'"
+    },
+    {
+     "detail": "heading inside region excluded",
+     "by": "line 5"
+    }
+   ],
+   "probe": "probes/R5.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R6",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    5
+   ],
+   "quote": "ignore headings in YAML, code blocks, and math blocks.",
+   "statement": "'#'-lines inside YAML front matter, fenced code blocks and $$ math blocks are not listed, do not take part in duplicate numbering (a same-named real heading gets no -1), and the blocks are left unchanged.",
+   "pinned": [
+    {
+     "detail": "ignored in yaml/fenced code/$$ math",
+     "by": "line 5"
+    },
+    {
+     "detail": "ignored headings do not cause dedupe suffix",
+     "by": "implied: ignored headings are not headings; the anchors of real headings are base anchors"
+    }
+   ],
+   "probe": "probes/R6.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R7",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    7
+   ],
+   "quote": "Build the base anchor by resolving links to display text, removing image embeds (`![[...]]`, `![...](...)`) and formatting, stripping trailing heading `#`, lowercasing, spaces to `-`, dropping non `a-z0-9-_`, then collapse repeated `-` and trim leading/trailing `-`.",
+   "statement": "Table of headings and their anchors: punctuation dropped, repeated spaces collapsed, non-ASCII letters dropped, underscore kept, leading/trailing dashes trimmed, markdown links and wikilinks (with and without alias) resolved to display text, image embeds removed, bold/emphasis removed.",
+   "pinned": [
+    {
+     "detail": "each row of the table",
+     "by": "line 7 each step; rows only use steps the text spells out"
+    },
+    {
+     "detail": "[[Page|alias]] -> alias, [[Page]] -> Page, [text](url) -> text",
+     "by": "line 7 'resolving links to display text'"
+    },
+    {
+     "detail": "_emphasis_ removed",
+     "by": "line 7 'removing ... formatting'"
+    }
+   ],
+   "probe": "probes/R7.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R8",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    7
+   ],
+   "quote": "Deduplicate with `-1`, `-2`, ... .",
+   "statement": "Headings with the same base anchor get anchors a, a-1, a-2, ... in document order, across levels, and also under non-default options.",
+   "pinned": [
+    {
+     "detail": "foo, foo-1, foo-2 order",
+     "by": "line 7 '-1, -2, ...' in document order"
+    }
+   ],
+   "probe": "probes/R8.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R9",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    7
+   ],
+   "quote": "With `useExplicitIds`, a trailing `{#id}` provides the base anchor.",
+   "statement": "useExplicitIds=true: '## Alpha {#my-id}' links to #my-id; two equal ids dedupe to my-id, my-id-1; with the option false (default) the braces are just text: anchor alpha-my-id.",
+   "pinned": [
+    {
+     "detail": "my-id used as anchor",
+     "by": "line 7"
+    },
+    {
+     "detail": "duplicate explicit id -> my-id-1",
+     "by": "line 7: id is the 'base anchor', dedupe applies to base anchors"
+    },
+    {
+     "detail": "false: alpha-my-id",
+     "by": "line 7 anchor rules ({ # } dropped) + line 9 default false"
+    }
+   ],
+   "probe": "probes/R9.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R10",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    9
+   ],
+   "quote": "`listStyle=bullet` (values: `bullet`, `number`), `bulletMarker=-`, `orderedListStyle=always-one` (or `increment`, increments across all items), `indentSize=2`",
+   "statement": "Defaults: '-' bullets, nested by 2 spaces per level. bulletMarker */+ honoured, indentSize honoured (4), listStyle=number gives 'N.' markers (all 1. for always-one, 1,2,3,4 for increment across nested items), number style ignores bulletMarker and bullet style ignores orderedListStyle; nesting is relative to minLevel.",
+   "pinned": [
+    {
+     "detail": "defaults - and 2 spaces",
+     "by": "line 9"
+    },
+    {
+     "detail": "increment counts across all items including nested ones",
+     "by": "line 9 'increments across all items'"
+    },
+    {
+     "detail": "number marker form 'N.'",
+     "by": "ordered-list convention in repo (ordered-list-style default period); regex \\d+[.)] accepted"
+    },
+    {
+     "detail": "bullet style ignores orderedListStyle, number ignores bulletMarker",
+     "by": "options are named for the style they configure"
+    }
+   ],
+   "probe": "probes/R10.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R11",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    9
+   ],
+   "quote": "`excludeHeadings=[]` (literals match case-insensitively; `/.../` is case-insensitive regex).",
+   "statement": "Literal entries exclude headings whose text equals them ignoring case ('.' not a wildcard); '/.../' entries are case-insensitive regexes (tested with '^APP.*$'); combinations with other options.",
+   "pinned": [
+    {
+     "detail": "literal full-text match, case-insensitive",
+     "by": "line 9; substring reading not exercised (no probe heading is a superstring of a literal)"
+    },
+    {
+     "detail": "regex /^APP.*$/ matches 'Appendix A' case-insensitively",
+     "by": "line 9; ^...$ pattern matches under search and full-match readings"
+    },
+    {
+     "detail": "'A.B' literal does not match 'AxB'",
+     "by": "line 9 'literals'"
+    }
+   ],
+   "probe": "probes/R11.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R12",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    9
+   ],
+   "quote": "`stripFormattingInToc=false`",
+   "statement": "stripFormattingInToc=true: TOC link text has no formatting marks (** ~~ _x_) but keeps the words; false/default keeps the heading's formatting (**bold**); anchor independent of the option.",
+   "pinned": [
+    {
+     "detail": "true removes marks, keeps words",
+     "by": "option name; line 9"
+    },
+    {
+     "detail": "false keeps **bold**",
+     "by": "default false and option semantics"
+    },
+    {
+     "detail": "anchor unaffected",
+     "by": "line 7 anchors always strip formatting"
+    }
+   ],
+   "probe": "probes/R12.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R13",
+   "kind": "implied",
+   "category": "new_behavior",
+   "source_lines": [
+    1
+   ],
+   "quote": "generates or updates a TOC",
+   "statement": "Updating: running the rule on its own output is a no-op (several option sets, incl. title, numbering, explicit ids, excludes, missing end marker); after a heading is renamed, the TOC is regenerated (stale entry removed) and text outside the region is byte-identical.",
+   "pinned": [
+    {
+     "detail": "idempotence",
+     "by": "line 1 'generates or updates'; every reading of update yields a fixed point on its own output"
+    },
+    {
+     "detail": "text before start marker and after end marker unchanged",
+     "by": "line 3 region semantics"
+    }
+   ],
+   "probe": "probes/R13.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R14",
+   "kind": "implied",
+   "category": "interface",
+   "source_lines": [
+    1
+   ],
+   "quote": "Implement a new rule",
+   "statement": "The rule follows the repo's rule conventions: registered (in the rules list after importing src/rules-registry), has name, description and >=1 example (all examples hold), every option class key has a setting control (as in __tests__/setting-controls.test.ts, missing-fields.test.ts, examples.test.ts).",
+   "pinned": [
+    {
+     "detail": "rule in registry; name/description/examples non-empty; examples hold; setting controls",
+     "by": "existing repo tests iterate all registered rules (missing-fields, examples, setting-controls)"
+    }
+   ],
+   "probe": "probes/R14.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "A1",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "if the end marker is missing, insert one.",
+   "statement": "Missing end marker: position of the inserted end marker relative to existing content.",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "Insert right after the generated list (and blank line), keeping all existing content after it.",
+     "recommended": true,
+     "rationale": "most natural reading of the text"
+    },
+    {
+     "id": "b",
+     "text": "Replace everything after the start marker (rejected: destroys user content)."
+    }
+   ],
+   "probe": null,
+   "base_expected": "fail",
+   "no_probe_reason": "text does not pin the detail; the pinned parts are probed in R3/R4/R11"
+  },
+  {
+   "id": "A2",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    9
+   ],
+   "quote": "literals match case-insensitively",
+   "statement": "Literal entries match the full heading text (case-insensitive) vs substring.",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "full text",
+     "recommended": true,
+     "rationale": "most natural reading of the text"
+    },
+    {
+     "id": "b",
+     "text": "substring"
+    }
+   ],
+   "probe": null,
+   "base_expected": "fail",
+   "no_probe_reason": "text does not pin the detail; the pinned parts are probed in R3/R4/R11"
+  },
+  {
+   "id": "A3",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "after an optional `title` line",
+   "statement": "title line is the title text as is vs wrapped (bold/heading).",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "as is",
+     "recommended": true,
+     "rationale": "most natural reading of the text"
+    },
+    {
+     "id": "b",
+     "text": "wrapped in formatting"
+    }
+   ],
+   "probe": null,
+   "base_expected": "fail",
+   "no_probe_reason": "text does not pin the detail; the pinned parts are probed in R3/R4/R11"
+  }
+ ],
+ "regression": {
+  "script": "regression.sh",
+  "scope": "entire existing jest unit-test suite (__tests__, via jest.config.ts testMatch; integration tests excluded by config)",
+  "timeout_sec": 900,
+  "expected_changes": []
+ },
+ "notes": "Probes drive the rule through AutoToc.getRule().apply(text, options) (as ruleTest does) inside jest, via a generic harness test copied to __tests__/zz_guard_<id>.test.ts and removed afterwards. List items are parsed as '<indent><marker> ...(#anchor)' lines (markdown link to #anchor, per 'linking to #anchor'). Not probed (ambiguous): exact link text of items, exact wording/format of the title line, where the missing end marker is inserted, behavior with no headings/at end of document, excludeHeadings literal exact-vs-substring, empty anchors, setext/indented-code/tilde-fence handling."
+}

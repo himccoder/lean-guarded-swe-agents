@@ -1,0 +1,56 @@
+package main
+
+import (
+	"bytes"
+
+	"github.com/muesli/termenv"
+)
+
+// WithPreserveResets sets the Output default; Output.String creates styles inheriting it.
+func main() {
+	guarded(func() {
+		in := "a\x1b[0mb\x1b[m\x1b[00mc"
+		mk := func(opts ...termenv.OutputOption) *termenv.Output {
+			var buf bytes.Buffer
+			return termenv.NewOutput(&buf, opts...)
+		}
+		prof := termenv.WithProfile(termenv.ANSI)
+		on := map[string]*termenv.Output{
+			"WithProfile,WithPreserveResets(true)":                         mk(prof, termenv.WithPreserveResets(true)),
+			"WithPreserveResets(true),WithProfile":                         mk(termenv.WithPreserveResets(true), prof),
+			"WithPreserveResets(false),WithPreserveResets(true),WithProfile": mk(termenv.WithPreserveResets(false), termenv.WithPreserveResets(true), prof),
+		}
+		for name, o := range on {
+			out := o.String(in).Bold().String()
+			if !checkAllCells("Output("+name+").String(in).Bold()", out, func(c Cell) bool { return c.S.Bold }, "bold (the Output default is preserve-resets)") {
+				continue
+			}
+			out = o.String("a\x1b[0m", "b").Bold().Foreground(termenv.ANSI.Color("1")).String()
+			checkAllCells("Output("+name+").String(\"a<reset>\", \"b\").Bold().Foreground(red)", out, func(c Cell) bool { return c.S.Bold && c.S.Fg == "31" }, "bold and red")
+			if e := Emulate(o.String(in).Bold().String()); !e.End.Default() {
+				note("Output(%s).String(%q).Bold().String() leaves styles active at the end [%s]", name, in, e.End)
+			}
+		}
+		off := map[string]*termenv.Output{
+			"no option":                          mk(prof),
+			"WithPreserveResets(false)":          mk(prof, termenv.WithPreserveResets(false)),
+			"WithPreserveResets(true),(false)":   mk(prof, termenv.WithPreserveResets(true), termenv.WithPreserveResets(false)),
+		}
+		for name, o := range off {
+			out := o.String(in).Bold().String()
+			e := Emulate(out)
+			if len(e.Cells) != 3 || !e.Cells[0].S.Bold || e.Cells[1].S.Bold || e.Cells[2].S.Bold {
+				note("Output(%s).String(%q).Bold() = %q: preserve-resets is off, so the reset must be honored (a bold; b, c not bold)", name, in, out)
+			}
+		}
+		// the explicit style method still works on an Output whose default is off
+		out := mk(prof).String(in).Bold().PreserveResets().String()
+		checkAllCells("Output(no option).String(in).Bold().PreserveResets()", out, func(c Cell) bool { return c.S.Bold }, "bold")
+		// Ascii output: nothing styled
+		oa := mk(termenv.WithProfile(termenv.Ascii), termenv.WithPreserveResets(true))
+		if got := oa.String("a\x1b[0mb").Bold().String(); got != "a\x1b[0mb" {
+			note("Ascii Output with preserve-resets: String(...).Bold().String() = %q, expected the text unchanged", got)
+		}
+	})
+	finish()
+}

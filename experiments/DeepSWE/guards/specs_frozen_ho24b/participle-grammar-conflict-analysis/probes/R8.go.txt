@@ -1,0 +1,92 @@
+//go:build analyze
+
+package participle_test
+
+import (
+	"fmt"
+	"strings"
+	"testing"
+
+	"github.com/alecthomas/participle/v2"
+)
+
+func zgZGID_mk(t participle.ConflictType, s participle.Severity, typ, snip string) participle.Conflict {
+	return participle.Conflict{Type: t, Severity: s, Message: "m-" + snip, Location: participle.ConflictLocation{TypeName: typ},
+		GrammarSnippet: snip, Example: "ex", Suggestion: "do this"}
+}
+
+func TestZGZGID_R8(t *testing.T) {
+	zgZGID_try("methods", func() {
+		FF, FO, UN := participle.ConflictFirstFirst, participle.ConflictFirstFollow, participle.ConflictUnreachable
+		W, E := participle.SeverityWarning, participle.SeverityError
+		c1 := zgZGID_mk(FF, W, "A", "s1")
+		c2 := zgZGID_mk(UN, E, "B", "s2")
+		c3 := zgZGID_mk(FO, W, "C", "s3")
+		c4 := zgZGID_mk(FF, W, "D", "s4")
+		c5 := zgZGID_mk(UN, E, "E", "s5")
+		r := &participle.AnalysisReport{Conflicts: []participle.Conflict{c1, c2, c3, c4, c5}}
+		snips := func(cs []participle.Conflict) string {
+			var s []string
+			for _, c := range cs {
+				s = append(s, c.GrammarSnippet)
+			}
+			return strings.Join(s, ",")
+		}
+		eq := func(what, got, want string) {
+			if got != want {
+				zgZGID_v("%s: expected %q, got %q", what, want, got)
+			}
+		}
+		eq("report.Errors() (snippets, in order)", snips(r.Errors()), "s2,s5")
+		eq("report.Warnings() (snippets, in order)", snips(r.Warnings()), "s1,s3,s4")
+		if f := r.FilterByType(FF); f == nil {
+			zgZGID_v("FilterByType returned nil")
+		} else {
+			eq("report.FilterByType(first/first) (snippets, in order)", snips(f.Conflicts), "s1,s4")
+		}
+		if f := r.FilterWith(func(c participle.Conflict) bool { return c.Location.TypeName != "C" }); f == nil {
+			zgZGID_v("FilterWith returned nil")
+		} else {
+			eq("report.FilterWith(TypeName != C) (snippets, in order)", snips(f.Conflicts), "s1,s2,s4,s5")
+		}
+		if f := r.FilterByType(FO).FilterByType(FF); f == nil || len(f.Conflicts) != 0 {
+			zgZGID_v("FilterByType(first/follow).FilterByType(first/first) should be an empty report")
+		}
+		eq("ConflictCount(first/first)", fmt.Sprint(r.ConflictCount(FF)), "2")
+		eq("ConflictCount(first/follow)", fmt.Sprint(r.ConflictCount(FO)), "1")
+		eq("ConflictCount(unreachable)", fmt.Sprint(r.ConflictCount(UN)), "2")
+		eq("HasType(first/follow)", fmt.Sprint(r.HasType(FO)), "true")
+		eq("IsClean() of a report with 5 conflicts", fmt.Sprint(r.IsClean()), "false")
+		empty := &participle.AnalysisReport{}
+		eq("IsClean() of an empty report", fmt.Sprint(empty.IsClean()), "true")
+		eq("HasType on an empty report", fmt.Sprint(empty.HasType(FF)), "false")
+		eq("ConflictCount on an empty report", fmt.Sprint(empty.ConflictCount(UN)), "0")
+		onlyFF := &participle.AnalysisReport{Conflicts: []participle.Conflict{c1}}
+		eq("HasType(unreachable) on a report with only first/first", fmt.Sprint(onlyFF.HasType(UN)), "false")
+		eq("IsClean() after FilterByType leaves nothing", fmt.Sprint(onlyFF.FilterByType(UN).IsClean()), "true")
+		eq("Summary() of an empty report", empty.Summary(), "no conflicts detected")
+		eq("Summary() of 5 conflicts", r.Summary(), "5 conflict(s): 2 first/first, 1 first/follow, 2 unreachable")
+		eq("Summary() of 1 first/first", onlyFF.Summary(), "1 conflict(s): 1 first/first, 0 first/follow, 0 unreachable")
+		if empty.String() == "" {
+			zgZGID_v("String() of a clean report must be non-empty")
+		}
+		s := r.String()
+		for _, c := range r.Conflicts {
+			if !strings.Contains(s, c.Type.String()) || !strings.Contains(s, c.Location.String()) {
+				zgZGID_v("String() of the report must include each conflict's type and location; missing %q / %q in %q", c.Type.String(), c.Location.String(), s)
+				break
+			}
+		}
+		if strings.Count(s, "\n") < 1 {
+			zgZGID_v("String() should be multi-line, got %q", s)
+		}
+		// methods must not mutate the receiver, and results are new values
+		eq("original report after the calls (snippets)", snips(r.Conflicts), "s1,s2,s3,s4,s5")
+		errs := r.Errors()
+		errs[0].Message = "changed"
+		f := r.FilterByType(FF)
+		f.Conflicts[0].Message = "changed"
+		eq("original conflict message after mutating Errors() result", r.Conflicts[1].Message, "m-s2")
+		eq("original conflict message after mutating FilterByType() result", r.Conflicts[0].Message, "m-s1")
+	})
+}

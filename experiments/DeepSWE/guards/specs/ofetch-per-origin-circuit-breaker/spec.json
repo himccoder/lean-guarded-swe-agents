@@ -1,0 +1,453 @@
+{
+  "task": "ofetch-per-origin-circuit-breaker",
+  "version": 2,
+  "language": "typescript",
+  "summary": "Add an opt-in per-origin circuit breaker to ofetch (src/fetch.ts, types in src/types.ts). Request option circuitBreaker (true or {threshold, cooldown, halfOpenMaxRequests?, failureStatusCodes?}) tracks consecutive failures per URL origin, shared by clients derived via .create(); open circuits reject with 'Circuit breaker is open' without calling fetch; after cooldown, half-open probes are limited and recover or reopen the circuit.",
+  "setup": null,
+  "requirements": [
+    {
+      "id": "R0",
+      "kind": "explicit",
+      "category": "interface",
+      "source_lines": [
+        2
+      ],
+      "quote": "Implement an opt-in per-origin circuit breaker for fetch requests. The circuit must prevent repeated calls to unhealthy origins, while still allowing recovery through deterministic half-open probes.",
+      "statement": "Smoke: createFetch({fetch}) client called with request option circuitBreaker: true (retry: false) against an origin whose mock fetch always answers 500. The first 5 calls reject normally and reach fetch; the 6th rejects with a message containing 'Circuit breaker is open' without calling the underlying fetch. src/index.ts must import and run.",
+      "probe": "probes/R0.sh",
+      "base_expected": "fail",
+      "pinned": [
+        {
+          "detail": "5 consecutive 500 failures then the 6th call is blocked",
+          "by": "line 21-25 defaults: threshold = 5, failureStatusCodes includes 500"
+        },
+        {
+          "detail": "blocked error message contains 'Circuit breaker is open' and fetch is not called",
+          "by": "lines 76-78"
+        },
+        {
+          "detail": "retry: false so one call is one fetch",
+          "by": "existing ofetch option (retry: number | false)"
+        }
+      ]
+    },
+    {
+      "id": "R1",
+      "kind": "explicit",
+      "category": "preserve_behavior",
+      "source_lines": [
+        19
+      ],
+      "quote": "If `circuitBreaker` is omitted or falsey, do not apply circuit tracking or blocking.",
+      "statement": "With circuitBreaker omitted, false, undefined, 0 or null, 12 consecutive failing requests are never blocked and always reach fetch; failures made without the option are not tracked (8 untracked failures, then the first call with circuitBreaker: true still reaches fetch).",
+      "probe": "probes/R1.sh",
+      "base_expected": "pass",
+      "pinned": [
+        {
+          "detail": "omitted/false/undefined/0/null never block over 12 failures",
+          "by": "line 19 'omitted or falsey'"
+        },
+        {
+          "detail": "untracked failures do not count toward a later opt-in call",
+          "by": "line 19 'do not apply circuit tracking'"
+        }
+      ]
+    },
+    {
+      "id": "R2",
+      "kind": "explicit",
+      "category": "new_behavior",
+      "source_lines": [
+        21,
+        22,
+        23,
+        24,
+        25
+      ],
+      "quote": "When `circuitBreaker: true`, defaults are:",
+      "statement": "With circuitBreaker: true: threshold 5 (4 failures do not open; the 5th failure opens); cooldown 30000 ms (blocked 29000 ms after opening, allowed 30001 ms after); halfOpenMaxRequests 1 (second concurrent request while the probe is in flight is rejected immediately); failureStatusCodes [408,409,425,429,500,502,503,504] each count (5 responses open it), and 400,401,403,404,418,422,501,505 never open it over 9 calls.",
+      "probe": "probes/R2.sh",
+      "base_expected": "fail",
+      "pinned": [
+        {
+          "detail": "threshold 5, cooldown 30000, halfOpenMaxRequests 1",
+          "by": "lines 22-24"
+        },
+        {
+          "detail": "each listed status counts; unlisted statuses 400,401,403,404,418,422,501,505 do not",
+          "by": "line 25 and lines 60-61 'Only statuses in failureStatusCodes are status-based circuit failures'"
+        },
+        {
+          "detail": "cooldown probed at 29000 (blocked) and 30001 (allowed) only",
+          "by": "line 42 'after cooldown'; boundary exactly 30000 not tested"
+        }
+      ]
+    },
+    {
+      "id": "R3",
+      "kind": "explicit",
+      "category": "new_behavior",
+      "source_lines": [
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17
+      ],
+      "quote": "an object with:\n  - `threshold`\n  - `cooldown`\n  - optional `halfOpenMaxRequests`\n  - optional `failureStatusCodes`",
+      "statement": "circuitBreaker object options are honored: threshold 1,2,3 (opens exactly at that many consecutive failures); cooldown 1000 and 60000 (blocked at half the cooldown, allowed at cooldown+1); halfOpenMaxRequests 2 and 3 (that many concurrent probes reach fetch, the next is rejected immediately); failureStatusCodes [418,503] counts 418 and replaces the default list (repeated 500 does not open).",
+      "probe": "probes/R3.sh",
+      "base_expected": "fail",
+      "pinned": [
+        {
+          "detail": "threshold/cooldown/halfOpenMaxRequests behave as the given numbers",
+          "by": "lines 41-47 state model and half-open rules"
+        },
+        {
+          "detail": "a custom failureStatusCodes list replaces the default list (500 not counted)",
+          "by": "line 60 'Only statuses in failureStatusCodes are status-based circuit failures'"
+        },
+        {
+          "detail": "cooldown checked at half and at cooldown+1 ms only",
+          "by": "line 42"
+        }
+      ]
+    },
+    {
+      "id": "R4",
+      "kind": "explicit",
+      "category": "new_behavior",
+      "source_lines": [
+        28,
+        29
+      ],
+      "quote": "Circuit state is keyed by URL origin (not path).\n- Origin resolution must support request inputs as `string`, `URL`, and `Request`.",
+      "statement": "Threshold 2: failures on different paths (and query) of the same origin accumulate and block any path of that origin; a different port, scheme, subdomain or host is a different origin and is unaffected. Failures through string, URL and Request inputs share the key: every pair of input forms for the two failures and every input form for the blocked request is blocked (fetch not called).",
+      "probe": "probes/R4.sh",
+      "base_expected": "fail",
+      "pinned": [
+        {
+          "detail": "same origin different path/query share a circuit",
+          "by": "line 28 'keyed by URL origin (not path)'"
+        },
+        {
+          "detail": "different port/scheme/subdomain/host are different origins",
+          "by": "origin = scheme+host+port, the URL origin definition; line 28"
+        },
+        {
+          "detail": "string/URL/Request inputs map to the same key",
+          "by": "line 29"
+        }
+      ]
+    },
+    {
+      "id": "R5",
+      "kind": "explicit",
+      "category": "new_behavior",
+      "source_lines": [
+        30,
+        31
+      ],
+      "quote": "Relative string requests must be keyed by the effective origin after `baseURL` resolution.\n- Origin keying must use the effective request after pre-fetch `onRequest` mutation and request URL rewriting.",
+      "statement": "Relative strings with baseURL (per call option or createFetch defaults, with and without path in baseURL) share the key with absolute URLs of the baseURL's origin. An onRequest hook that rewrites context.request (to a string, URL or Request) or changes context.options.baseURL moves both failure recording and blocking to the effective origin: failures are recorded for the new origin, a request rewritten onto an open origin is blocked, a request to an open origin rewritten away is allowed.",
+      "probe": "probes/R5.sh",
+      "base_expected": "fail",
+      "pinned": [
+        {
+          "detail": "relative request keyed by baseURL origin, shared with absolute URLs",
+          "by": "line 30"
+        },
+        {
+          "detail": "onRequest rewriting context.request / options.baseURL changes the key; blocked or allowed by the effective origin",
+          "by": "line 31; existing code applies onRequest before baseURL/URL resolution and fetch"
+        }
+      ]
+    },
+    {
+      "id": "R6",
+      "kind": "explicit",
+      "category": "new_behavior",
+      "source_lines": [
+        5,
+        6,
+        7,
+        8,
+        32
+      ],
+      "quote": "The behavior must work consistently for:\n- `$fetch`\n- `createFetch({ fetch })`\n- clients derived from `.create()`",
+      "statement": "Clients created from one parent via .create() (children, siblings, grandchildren, and the parent itself) share circuit state: failures recorded through different clients accumulate and block all of them, including .raw. Also works when circuitBreaker comes from .create() defaults, and for the exported default $fetch/$fetch.raw (with globalThis.fetch patched).",
+      "probe": "probes/R6.sh",
+      "base_expected": "fail",
+      "pinned": [
+        {
+          "detail": "children/siblings/grandchildren/parent share state",
+          "by": "line 32 'Clients created from the same parent via .create() must share circuit state.' and line 7-8"
+        },
+        {
+          "detail": "works for exported $fetch and $fetch.raw",
+          "by": "lines 5-6 scope"
+        }
+      ]
+    },
+    {
+      "id": "R7",
+      "kind": "explicit",
+      "category": "new_behavior",
+      "source_lines": [
+        41,
+        42,
+        43,
+        44,
+        72
+      ],
+      "quote": "- `closed` -> `open` when consecutive failures reach `threshold`\n- `open` -> `half-open` after `cooldown`\n- `half-open` -> `closed` on successful probe\n- `half-open` -> `open` on failed probe, restarting cooldown from that failure time",
+      "statement": "Threshold 3, cooldown 1000, with Date.now stubbed: F F success F F F opens only at the third consecutive failure after the success (success resets count to 0). After opening: blocked at +0 and +500; at +1001 a probe is allowed; its success closes the circuit and the failure count restarts from 0 (2 more failures do not open, the third does). A failed probe at t0+1500 reopens: blocked immediately, blocked 500 ms later (cooldown restarted at failure time), allowed 1001 ms after the failure.",
+      "probe": "probes/R7.sh",
+      "base_expected": "fail",
+      "pinned": [
+        {
+          "detail": "success resets consecutive failures to 0",
+          "by": "line 72 'A successful logical request resets consecutive failures to `0`.'"
+        },
+        {
+          "detail": "half-open success closes and count restarts from 0",
+          "by": "line 43 plus line 72"
+        },
+        {
+          "detail": "cooldown restarts at failure time of failed probe",
+          "by": "line 44"
+        },
+        {
+          "detail": "time read from Date.now (stubbed)",
+          "by": "line 82"
+        }
+      ]
+    },
+    {
+      "id": "R8",
+      "kind": "explicit",
+      "category": "new_behavior",
+      "source_lines": [
+        47,
+        48,
+        49
+      ],
+      "quote": "- Allow at most `halfOpenMaxRequests` concurrent probes per origin.\n- Additional probes fail fast immediately.\n- A half-open probe keeps its slot for the full logical request, including internal retries.",
+      "statement": "Half-open with halfOpenMaxRequests 1: while the probe is in flight any additional request (via $fetch, .raw, another path of the same origin) rejects at once with 'Circuit breaker is open' and no fetch call; probe success closes. A probe with retry: 2 whose first attempt returns 500 holds its slot while waiting for the retry (a concurrent request is rejected), its retry is not blocked, and it resolves successfully with exactly 2 fetch calls, after which the circuit is closed.",
+      "probe": "probes/R8.sh",
+      "base_expected": "fail",
+      "pinned": [
+        {
+          "detail": "extra concurrent probe rejected immediately, fetch not called",
+          "by": "lines 48, 76-78"
+        },
+        {
+          "detail": "slot held across internal retries; retry not rejected by the breaker",
+          "by": "line 49 and line 66 'One external call is one logical request'"
+        },
+        {
+          "detail": "logical request that succeeds on retry closes the circuit",
+          "by": "line 43 plus line 66"
+        }
+      ]
+    },
+    {
+      "id": "R9",
+      "kind": "explicit",
+      "category": "new_behavior",
+      "source_lines": [
+        66,
+        67,
+        68,
+        69
+      ],
+      "quote": "- One external call is one logical request, even with internal retries.\n- Do not increment failure count per retry attempt.\n- If retries are exhausted and the logical request fails, record exactly one failure.\n- Parse/hook failures are not retried by status-based retry logic.",
+      "statement": "Threshold 2, retry: 2 against always-500: the first logical request makes 3 fetch calls and rejects normally (retries not blocked); the second still reaches fetch; the third is blocked. A request whose first attempt is 500 and retry succeeds records no failure (threshold 1 never opens over 3 such requests). With retry: 3, parseResponse throwing, onResponse throwing, onResponseError throwing, onRequestError throwing and an invalid JSON body each make exactly 1 fetch call, and count as one failure each (threshold 2: second call allowed, third blocked).",
+      "probe": "probes/R9.sh",
+      "base_expected": "fail",
+      "pinned": [
+        {
+          "detail": "retry: 2 yields 3 attempts",
+          "by": "existing retry behavior (preserved) and line 66"
+        },
+        {
+          "detail": "one failure per exhausted logical request",
+          "by": "lines 67-68"
+        },
+        {
+          "detail": "parse/hook failures make 1 fetch call with retry 3",
+          "by": "line 69 (and existing code throws before onError)"
+        }
+      ]
+    },
+    {
+      "id": "R10",
+      "kind": "explicit",
+      "category": "new_behavior",
+      "source_lines": [
+        52,
+        53,
+        54,
+        55,
+        56,
+        57
+      ],
+      "quote": "Count a circuit failure for:\n- network/fetch rejection\n- body-read/stream-consumption errors (for example, reused-body read failures)\n- response parsing errors\n- exceptions from `parseResponse`, `onRequestError`, `onResponse`, or `onResponseError`\n- response statuses listed in `failureStatusCodes`",
+      "statement": "With threshold 1 and retry: false, each of these makes the next request blocked: fetch rejection; response whose body was already consumed (default json and responseType text); invalid JSON; parseResponse throwing; onRequestError throwing; onResponse throwing (200 response); onResponseError throwing (on a 404, not a listed status). Listed statuses are covered by R2/R3.",
+      "probe": "probes/R10.sh",
+      "base_expected": "fail",
+      "pinned": [
+        {
+          "detail": "each listed failure source counts as one failure",
+          "by": "lines 53-57"
+        },
+        {
+          "detail": "onResponseError exception on an unlisted 404 counts",
+          "by": "line 56 lists exceptions from onResponseError as failures; 404 chosen so the status itself does not count"
+        }
+      ]
+    },
+    {
+      "id": "R11",
+      "kind": "explicit",
+      "category": "new_behavior",
+      "source_lines": [
+        60,
+        61,
+        62,
+        63
+      ],
+      "quote": "- Only statuses in `failureStatusCodes` are status-based circuit failures.\n- Non-listed 4xx/5xx may still reject normally, but must not increment circuit failure count.\n- Rejected non-listed statuses must not be treated as success: they must not reset failure streaks and must not close half-open state.\n- Listed status failures must still increment circuit failure count when `ignoreResponseError` is `true`.",
+      "statement": "Threshold 3: 500,500,404,500 opens the circuit after the fourth call (the rejected 404 neither counts nor resets the streak). A half-open probe answered 404 does not close the circuit (two following concurrent requests with halfOpenMaxRequests 1 do not both reach fetch). With ignoreResponseError: true, two 503 responses (resolved) open a threshold-2 circuit, and a 503 probe in half-open reopens it immediately.",
+      "probe": "probes/R11.sh",
+      "base_expected": "fail",
+      "pinned": [
+        {
+          "detail": "404 does not increment and does not reset",
+          "by": "lines 61-62"
+        },
+        {
+          "detail": "404 probe does not close half-open: only asserts the two next concurrent requests are NOT both let through",
+          "by": "line 62; what happens to the slot/state afterwards is unpinned and not asserted"
+        },
+        {
+          "detail": "ignoreResponseError true: listed status counts, call resolves",
+          "by": "line 63; existing ignoreResponseError semantics"
+        }
+      ]
+    },
+    {
+      "id": "R12",
+      "kind": "explicit",
+      "category": "error_handling",
+      "source_lines": [
+        75,
+        76,
+        77,
+        78
+      ],
+      "quote": "When circuit is open, or half-open quota is exceeded:\n- reject immediately\n- do not call underlying `fetch`\n- include `Circuit breaker is open` in the error message",
+      "statement": "With an open circuit, requests via $fetch and $fetch.raw, with default retry, retry: 3, ignoreResponseError: true or circuitBreaker: true reject within 1.5 s with a message containing 'Circuit breaker is open' and make no fetch call.",
+      "probe": "probes/R12.sh",
+      "base_expected": "fail",
+      "pinned": [
+        {
+          "detail": "rejection with message containing 'Circuit breaker is open', no underlying fetch call, regardless of retry/ignoreResponseError options",
+          "by": "lines 75-78"
+        }
+      ]
+    },
+    {
+      "id": "R13",
+      "kind": "ambiguous",
+      "category": "new_behavior",
+      "source_lines": [
+        41,
+        42,
+        44,
+        76
+      ],
+      "quote": "`open` -> `half-open` after `cooldown`",
+      "statement": "Whether requests blocked while the circuit is open count as failures or restart/extend the cooldown. Text only says cooldown restarts on a failed probe.",
+      "interpretations": [
+        {
+          "id": "a",
+          "text": "Blocked requests have no effect on state (the cooldown runs from the opening/failed-probe time).",
+          "recommended": true,
+          "rationale": "Only a failed probe is said to restart the cooldown (line 44); blocked requests never reach fetch (line 77)."
+        },
+        {
+          "id": "b",
+          "text": "A blocked request refreshes the open timestamp."
+        }
+      ],
+      "probe": null,
+      "no_probe_reason": "advisory only; text silent and probing it would risk false alarms"
+    },
+    {
+      "id": "R14",
+      "kind": "ambiguous",
+      "category": "new_behavior",
+      "source_lines": [
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        21
+      ],
+      "quote": "optional `halfOpenMaxRequests`\n  - optional `failureStatusCodes`",
+      "statement": "Object form omitting halfOpenMaxRequests or failureStatusCodes: which values apply.",
+      "interpretations": [
+        {
+          "id": "a",
+          "text": "The omitted optional fields take the circuitBreaker: true defaults (1 and the default status list).",
+          "recommended": true,
+          "rationale": "They are marked optional and defaults are listed once for the true form."
+        },
+        {
+          "id": "b",
+          "text": "Omitted fields disable the feature or behave differently."
+        }
+      ],
+      "probe": null,
+      "no_probe_reason": "text does not state defaults for the object form; not probed"
+    },
+    {
+      "id": "R15",
+      "kind": "explicit",
+      "category": "process",
+      "source_lines": [
+        87
+      ],
+      "quote": "IMPORTANT: Please work on this in a new branch from main and commit everything when you are done.",
+      "statement": "Work is done on a new branch created from main and committed.",
+      "probe": null,
+      "no_probe_reason": "at submit time the commit may not exist yet; git state is not a behavioral probe"
+    },
+    {
+      "id": "R16",
+      "kind": "explicit",
+      "category": "process",
+      "source_lines": [
+        85
+      ],
+      "quote": "Tests must run without network access.",
+      "statement": "Any tests added must not require network.",
+      "probe": null,
+      "no_probe_reason": "constraint on added tests; probes cannot tell whether an agent's tests use the network"
+    }
+  ],
+  "regression": {
+    "script": "regression.sh",
+    "scope": "all tests in the existing test/index.test.ts (vitest, local h3 server on loopback)",
+    "timeout_sec": 900,
+    "expected_changes": [],
+    "notes": "No existing test asserts behavior the text changes."
+  },
+  "notes": "Probes are TypeScript run by node 24 (type stripping) via bash wrappers; they use a mock fetch injected through createFetch({fetch}) and a stubbed Date.now (no vitest fake timers, retryDelay uses real timers). Probes always pass retry:false unless retries are the subject. Weaknesses: R11's half-open-404 check only detects the closed-state concurrency signature; R2/R3 do not pin the exact cooldown boundary; hook ordering of blocked requests is deliberately unprobed (line 79)."
+}

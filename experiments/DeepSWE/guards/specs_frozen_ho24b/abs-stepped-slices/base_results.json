@@ -1,0 +1,93 @@
+{
+ "container_rc": 0,
+ "setup": {
+  "rc": 0,
+  "log_tail": ""
+ },
+ "probes": {
+  "R0": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "2 of 2 cases violated; first ones:\n- program: echo([0, 1, 2, 3, 4, 5][0:6:2])  expected output: [0, 2, 4]  observed (exit 99):  parser errors: |  \texpected next token to be NUMBER, got : instead | \t[1:27]\techo([0, 1, 2, 3, 4, 5][0:6:2]) |  \texpected next token to be NUMBER, got : instead | \t[1:27]\techo([0, 1, 2, 3, 4, 5][0:6:\n- program: echo(\"abcdef\"[::2])  expected output: ace  observed (exit 99):  parser errors: |  \tno prefix parse function for ':' found | \t[1:16]\techo(\"abcdef\"[::2]) |  \texpected next token to be :, got NUMBER instead | \t[1:16]\techo(\"abcdef\"[::2]) |  \texpected next token to be\n"
+  },
+  "R1": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "    zz_guard_R1_test.go:22: GUARD: parsing \"myArray[99 : 101 : 2]\" gave parser errors: [expected next token to be NUMBER, got : instead\n    zz_guard_R1_test.go:22: GUARD: parsing \"myArray[::2]\" gave parser errors: [no prefix parse function for ':' found\n    zz_guard_R1_test.go:22: GUARD: parsing \"myArray[4::-1]\" gave parser errors: [no prefix parse function for ':' found\n    zz_guard_R1_test.go:34: GUARD: parsing \"myArray[:5:2]\" gave parser errors: [expected next token to be NUMBER, got : instead\n    zz_guard_R1_test.go:34: GUARD: parsing \"myArray[1::2]\" gave parser errors: [no prefix parse function for ':' found\n"
+  },
+  "R2": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "11 of 11 cases violated; first ones:\n- program: a = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] ; echo(a[1:8:3])  expected output: [1, 4, 7]  observed (exit 99):  parser errors: |  \texpected next token to be NUMBER, got : instead | \t[2:10]\techo(a[1:8:3]) |  \texpected next token to be NUMBER, got : instead | \t[2:10]\techo(a[1:8:3]) |  \tno prefix parse function f\n- program: a = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] ; echo(a[0:10:5])  expected output: [0, 5]  observed (exit 99):  parser errors: |  \texpected next token to be NUMBER, got : instead | \t[2:10]\techo(a[0:10:5]) |  \texpected next token to be NUMBER, got : instead | \t[2:10]\techo(a[0:10:5]) |  \tno prefix parse function\n- program: a = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] ; echo(a[::2])  expected output: [0, 2, 4, 6, 8]  observed (exit 99):  parser errors: |  \tno prefix parse function for ':' found | \t[2:9]\techo(a[::2]) |  \texpected next token to be :, got NUMBER instead | \t[2:9]\techo(a[::2]) |  \texpected next token to be :, got NUMBER i\n- program: a = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] ; echo(a[1::3])  expected output: [1, 4, 7]  observed (exit 99):  parser errors: |  \tno prefix parse function for ':' found | \t[2:10]\techo(a[1::3]) |  \texpected next token to be :, got NUMBER instead | \t[2:10]\techo(a[1::3]) |  \texpected next token to be :, got NUMB\n"
+  },
+  "R3": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "8 of 8 cases violated; first ones:\n- program: a = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] ; echo(a[4::-1])  expected output: [4, 3, 2, 1, 0]  observed (exit 99):  parser errors: |  \tno prefix parse function for ':' found | \t[2:10]\techo(a[4::-1]) |  \texpected next token to be :, got - instead | \t[2:10]\techo(a[4::-1]) |  \texpected next token to be NUMBER, got ] \n- program: a = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] ; echo(a[8:3:-2])  expected output: [8, 6, 4]  observed (exit 99):  parser errors: |  \texpected next token to be NUMBER, got : instead | \t[2:10]\techo(a[8:3:-2]) |  \texpected next token to be NUMBER, got : instead | \t[2:10]\techo(a[8:3:-2]) |  \tno prefix parse function\n- program: a = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] ; echo(a[6:1:-2])  expected output: [6, 4, 2]  observed (exit 99):  parser errors: |  \texpected next token to be NUMBER, got : instead | \t[2:10]\techo(a[6:1:-2]) |  \texpected next token to be NUMBER, got : instead | \t[2:10]\techo(a[6:1:-2]) |  \tno prefix parse function\n- program: a = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] ; echo(a[5:1:-1])  expected output: [5, 4, 3, 2]  observed (exit 99):  parser errors: |  \texpected next token to be NUMBER, got : instead | \t[2:10]\techo(a[5:1:-1]) |  \texpected next token to be NUMBER, got : instead | \t[2:10]\techo(a[5:1:-1]) |  \tno prefix parse function\n"
+  },
+  "R4": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "12 of 12 cases violated; first ones:\n- program: s = \"abcdefghij\" ; echo(s[1:8:3])  expected output: beh  observed (exit 99):  parser errors: |  \texpected next token to be NUMBER, got : instead | \t[2:10]\techo(s[1:8:3]) |  \texpected next token to be NUMBER, got : instead | \t[2:10]\techo(s[1:8:3]) |  \tno prefix parse function f\n- program: s = \"abcdefghij\" ; echo(s[::2])  expected output: acegi  observed (exit 99):  parser errors: |  \tno prefix parse function for ':' found | \t[2:9]\techo(s[::2]) |  \texpected next token to be :, got NUMBER instead | \t[2:9]\techo(s[::2]) |  \texpected next token to be :, got NUMBER i\n- program: s = \"abcdefghij\" ; echo(s[1::3])  expected output: beh  observed (exit 99):  parser errors: |  \tno prefix parse function for ':' found | \t[2:10]\techo(s[1::3]) |  \texpected next token to be :, got NUMBER instead | \t[2:10]\techo(s[1::3]) |  \texpected next token to be :, got NUMB\n- program: s = \"abcdefghij\" ; echo(s[:6:2])  expected output: ace  observed (exit 99):  parser errors: |  \texpected next token to be NUMBER, got : instead | \t[2:9]\techo(s[:6:2]) |  \texpected next token to be NUMBER, got : instead | \t[2:9]\techo(s[:6:2]) |  \tno prefix parse function for '\n"
+  },
+  "R5": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "8 of 8 cases violated; first ones:\n- program: a = [0, 1, 2, 3, 4, 5] ; echo(a[0:5:0])  expected error starting with: slice step cannot be 0  observed (exit 99):  parser errors: |  \texpected next token to be NUMBER, got : instead | \t[2:10]\techo(a[0:5:0]) |  \texpected next token to be NUMBER, got : instead | \t[2:10]\techo(a[0:5:0]) |  \tno prefix parse function f\n- program: a = [0, 1, 2, 3, 4, 5] ; echo(a[::0])  expected error starting with: slice step cannot be 0  observed (exit 99):  parser errors: |  \tno prefix parse function for ':' found | \t[2:9]\techo(a[::0]) |  \texpected next token to be :, got NUMBER instead | \t[2:9]\techo(a[::0]) |  \texpected next token to be :, got NUMBER i\n- program: a = [0, 1, 2, 3, 4, 5] ; echo(a[2::0])  expected error starting with: slice step cannot be 0  observed (exit 99):  parser errors: |  \tno prefix parse function for ':' found | \t[2:10]\techo(a[2::0]) |  \texpected next token to be :, got NUMBER instead | \t[2:10]\techo(a[2::0]) |  \texpected next token to be :, got NUMB\n- program: a = [0, 1, 2, 3, 4, 5] ; echo(a[5:2:0])  expected error starting with: slice step cannot be 0  observed (exit 99):  parser errors: |  \texpected next token to be NUMBER, got : instead | \t[2:10]\techo(a[5:2:0]) |  \texpected next token to be NUMBER, got : instead | \t[2:10]\techo(a[5:2:0]) |  \tno prefix parse function f\n"
+  },
+  "R6": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "12 of 12 cases violated; first ones:\n- program: a = [0, 1, 2, 3, 4, 5] ; echo(a[\"x\":2:1])  expected error starting with: index operator not supported: x on ARRAY  observed (exit 99):  parser errors: |  \texpected next token to be NUMBER, got : instead | \t[2:12]\techo(a[\"x\":2:1]) |  \texpected next token to be NUMBER, got : instead | \t[2:12]\techo(a[\"x\":2:1]) |  \tno prefix parse functi\n- program: a = [0, 1, 2, 3, 4, 5] ; echo(a[\"x\"::2])  expected error starting with: index operator not supported: x on ARRAY  observed (exit 99):  parser errors: |  \tno prefix parse function for ':' found | \t[2:12]\techo(a[\"x\"::2]) |  \texpected next token to be :, got NUMBER instead | \t[2:12]\techo(a[\"x\"::2]) |  \texpected next token to be :, got \n- program: a = [0, 1, 2, 3, 4, 5] ; echo(a[true:4:2])  expected error starting with: index operator not supported: true on ARRAY  observed (exit 99):  parser errors: |  \texpected next token to be NUMBER, got : instead | \t[2:13]\techo(a[true:4:2]) |  \texpected next token to be NUMBER, got : instead | \t[2:13]\techo(a[true:4:2]) |  \tno prefix parse func\n- program: echo(\"abcdef\"[\"x\":2:1])  expected error starting with: index operator not supported: x on STRING  observed (exit 99):  parser errors: |  \texpected next token to be NUMBER, got : instead | \t[1:19]\techo(\"abcdef\"[\"x\":2:1]) |  \texpected next token to be NUMBER, got : instead | \t[1:19]\techo(\"abcdef\"[\"x\":2:1]) |  \tno prefi\n"
+  },
+  "R7": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": ""
+  },
+  "R8": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "14 of 14 cases violated; first ones:\n- program: a = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] ; a[1:3] = [10, 20] ; echo(a)  expected output: [0, 10, 20, 3, 4, 5, 6, 7, 8, 9]  observed (exit 0): [0, [10, 20], 2, 3, 4, 5, 6, 7, 8, 9]\n- program: a = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] ; a[0:10:3] = [1, 2, 3, 4] ; echo(a)  expected output: [1, 1, 2, 2, 4, 5, 3, 7, 8, 4]  observed (exit 99):  parser errors: |  \texpected next token to be NUMBER, got : instead | \t[2:5]\ta[0:10:3] = [1, 2, 3, 4] |  \tno prefix parse function for ':' found | \t[2:7]\ta[0:10:3] = [1, 2, 3, 4]\n- program: a = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] ; a[::3] = [11, 22, 33, 44] ; echo(a)  expected output: [11, 1, 2, 22, 4, 5, 33, 7, 8, 44]  observed (exit 99):  parser errors: |  \tno prefix parse function for ':' found | \t[2:4]\ta[::3] = [11, 22, 33, 44] |  \texpected next token to be :, got NUMBER instead | \t[2:4]\ta[::3] = [11, 22, 33, 44]\n- program: a = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] ; a[4:0:-2] = [100, 200] ; echo(a)  expected output: [0, 1, 200, 3, 100, 5, 6, 7, 8, 9]  observed (exit 99):  parser errors: |  \texpected next token to be NUMBER, got : instead | \t[2:5]\ta[4:0:-2] = [100, 200] |  \tno prefix parse function for ':' found | \t[2:6]\ta[4:0:-2] = [100, 200]\n"
+  },
+  "R9": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "17 of 18 cases violated; first ones:\n- program: s = \"hello\" ; s[1] = \"a\" ; echo(s)  expected output: hallo  observed (exit 0): hello\n- program: s = \"hello\" ; s[1:3] = \"xy\" ; echo(s)  expected output: hxylo  observed (exit 0): hello\n- program: s = \"hello\" ; s[0:5:2] = \"xyz\" ; echo(s)  expected output: xeylz  observed (exit 99):  parser errors: |  \texpected next token to be NUMBER, got : instead | \t[2:5]\ts[0:5:2] = \"xyz\" |  \tno prefix parse function for ':' found | \t[2:6]\ts[0:5:2] = \"xyz\"\n- program: s = \"hello\" ; s[0:5:2] = \"-\" ; echo(s)  expected output: -e-l-  observed (exit 99):  parser errors: |  \texpected next token to be NUMBER, got : instead | \t[2:5]\ts[0:5:2] = \"-\" |  \tno prefix parse function for ':' found | \t[2:6]\ts[0:5:2] = \"-\"\n"
+  },
+  "R10": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "15 of 16 cases violated; first ones:\n- program: u = \"h\u00e9llo w\u00f6rld\" ; echo(u[1])  expected output: \u00e9  observed (exit 0): \u00c3\n- program: u = \"h\u00e9llo w\u00f6rld\" ; echo(u[7])  expected output: \u00f6  observed (exit 0): w\n- program: u = \"h\u00e9llo w\u00f6rld\" ; echo(u[1:4])  expected output: \u00e9ll  observed (exit 0): \u00e9l\n- program: u = \"h\u00e9llo w\u00f6rld\" ; echo(u[7:])  expected output: \u00f6rld  observed (exit 0): w\u00f6rld\n"
+  },
+  "R11": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "5 of 5 cases violated; first ones:\n- program: a = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] ; echo(a[::-1])  expected output: [9, 8, 7, 6, 5, 4, 3, 2, 1, 0]  observed (exit 99):  parser errors: |  \tno prefix parse function for ':' found | \t[2:9]\techo(a[::-1]) |  \texpected next token to be :, got - instead | \t[2:9]\techo(a[::-1]) |  \texpected next token to be NUMBER, got ] inst\n- program: a = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] ; echo(a[::-3])  expected output: [9, 6, 3, 0]  observed (exit 99):  parser errors: |  \tno prefix parse function for ':' found | \t[2:9]\techo(a[::-3]) |  \texpected next token to be :, got - instead | \t[2:9]\techo(a[::-3]) |  \texpected next token to be NUMBER, got ] inst\n- program: a = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] ; echo(a[:3:-1])  expected output: [9, 8, 7, 6, 5, 4]  observed (exit 99):  parser errors: |  \texpected next token to be NUMBER, got : instead | \t[2:9]\techo(a[:3:-1]) |  \texpected next token to be NUMBER, got : instead | \t[2:9]\techo(a[:3:-1]) |  \tno prefix parse function for\n- program: echo(\"abcde\"[::-1])  expected output: edcba  observed (exit 99):  parser errors: |  \tno prefix parse function for ':' found | \t[1:15]\techo(\"abcde\"[::-1]) |  \texpected next token to be :, got - instead | \t[1:15]\techo(\"abcde\"[::-1]) |  \texpected next token to be NUMB\n"
+  },
+  "R12": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "7 of 8 cases violated; first ones:\n- program: a = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] ; echo(a[::2][1:])  expected output: [2, 4, 6, 8]  observed (exit 99):  parser errors: |  \tno prefix parse function for ':' found | \t[2:9]\techo(a[::2][1:]) |  \texpected next token to be :, got NUMBER instead | \t[2:9]\techo(a[::2][1:]) |  \texpected next token to be :, got \n- program: a = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] ; echo(a[1:8:3][0:3:2])  expected output: [1, 7]  observed (exit 99):  parser errors: |  \texpected next token to be NUMBER, got : instead | \t[2:10]\techo(a[1:8:3][0:3:2]) |  \texpected next token to be NUMBER, got : instead | \t[2:10]\techo(a[1:8:3][0:3:2]) |  \tno prefix pa\n- program: m = [[1, 2, 3, 4, 5], [6, 7, 8, 9, 10]] ; echo(m[1][::2]) ; echo(m[0][1::2])  expected output: [6, 8, 10] | [2, 4]  observed (exit 99):  parser errors: |  \tno prefix parse function for ':' found | \t[2:12]\techo(m[1][::2]) |  \texpected next token to be :, got NUMBER instead | \t[2:12]\techo(m[1][::2]) |  \texpected next token to be :, got \n- program: a = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] ; echo(a[len(a) - 1::-4])  expected output: [9, 5, 1]  observed (exit 99):  parser errors: |  \tno prefix parse function for ':' found | \t[2:19]\techo(a[len(a) - 1::-4]) |  \texpected next token to be :, got - instead | \t[2:19]\techo(a[len(a) - 1::-4]) |  \texpected next token to\n"
+  }
+ },
+ "regression": {
+  "rc": 0,
+  "n_passed": 167,
+  "log_tail": ""
+ },
+ "repo_changed": false
+}

@@ -1,0 +1,64 @@
+package main
+
+import (
+	"strings"
+
+	"github.com/muesli/termenv/ansi"
+)
+
+func main() {
+	guarded(func() {
+		type tc struct {
+			name  string
+			in    string
+			types []ansi.TokenType
+		}
+		T, S, R, HO, HC := ansi.TokenText, ansi.TokenSGR, ansi.TokenReset, ansi.TokenHyperlinkOpen, ansi.TokenHyperlinkClose
+		open := "\x1b]8;;http://example.com\x1b\\"
+		cl := "\x1b]8;;\x1b\\"
+		cases := []tc{
+			{"plain", "hello", []ansi.TokenType{T}},
+			{"sgr+reset", "a\x1b[31mb\x1b[0mc", []ansi.TokenType{T, S, T, R, T}},
+			{"bare reset ESC[m", "a\x1b[mb", []ansi.TokenType{T, R, T}},
+			{"reset 00", "a\x1b[00mb", []ansi.TokenType{T, R, T}},
+			{"reset param among others 1;0", "a\x1b[1;0mb", []ansi.TokenType{T, R, T}},
+			{"reset param among others 31;0", "a\x1b[31;0mb", []ansi.TokenType{T, R, T}},
+			{"compound sgr", "\x1b[1;31mb\x1b[0m", []ansi.TokenType{S, T, R}},
+			{"two sgr then reset", "\x1b[1m\x1b[4mx\x1b[0m", []ansi.TokenType{S, S, T, R}},
+			{"hyperlink", "a" + open + "link" + cl + "b", []ansi.TokenType{T, HO, T, HC, T}},
+			{"hyperlink with sgr inside", open + "\x1b[1mlink\x1b[0m" + cl, []ansi.TokenType{HO, S, T, R, HC}},
+		}
+		for _, c := range cases {
+			toks := ansi.Tokenize(c.in)
+			var raw strings.Builder
+			for _, t := range toks {
+				raw.WriteString(t.Raw)
+			}
+			if raw.String() != c.in {
+				note("Tokenize(%q) [%s]: concatenated Raw fields = %q, expected the input unchanged", c.in, c.name, raw.String())
+				continue
+			}
+			got := make([]ansi.TokenType, len(toks))
+			for i, t := range toks {
+				got[i] = t.Type
+			}
+			ok := len(got) == len(c.types)
+			for i := 0; ok && i < len(got); i++ {
+				ok = got[i] == c.types[i]
+			}
+			if !ok {
+				note("Tokenize(%q) [%s]: token types %v, expected %v (order Text=%d SGR=%d Reset=%d HyperlinkOpen=%d HyperlinkClose=%d)", c.in, c.name, got, c.types, T, S, R, HO, HC)
+				continue
+			}
+			for _, t := range toks {
+				if t.Type == T && t.Text != t.Raw {
+					note("Tokenize(%q) [%s]: text token Raw=%q has Text=%q, expected Text to equal the visible text", c.in, c.name, t.Raw, t.Text)
+				}
+			}
+		}
+		if n := len(ansi.Tokenize("")); n != 0 {
+			note("Tokenize(\"\") returned %d tokens, expected none", n)
+		}
+	})
+	finish()
+}

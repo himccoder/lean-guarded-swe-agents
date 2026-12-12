@@ -1,0 +1,165 @@
+{
+ "container_rc": 0,
+ "setup": {
+  "rc": 0,
+  "log_tail": "built /tmp/guard/shared/scc\n"
+ },
+ "probes": {
+  "R1": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "scc rejected the new CLI flag (unknown flag: --bounded-memory): the --bounded-memory* flags are not implemented\n"
+  },
+  "R2": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "scc rejected the new CLI flag (unknown flag: --bounded-memory): the --bounded-memory* flags are not implemented\n"
+  },
+  "R3": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "scc rejected the new CLI flag (unknown flag: --bounded-memory): the --bounded-memory* flags are not implemented\n"
+  },
+  "R4": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "scc rejected the new CLI flag (unknown flag: --bounded-memory): the --bounded-memory* flags are not implemented\n"
+  },
+  "R5": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "scc rejected the new CLI flag (unknown flag: --bounded-memory): the --bounded-memory* flags are not implemented\n"
+  },
+  "R6": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "scc rejected the new CLI flag (unknown flag: --bounded-memory): the --bounded-memory* flags are not implemented\n"
+  },
+  "R7": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "scc rejected the new CLI flag (unknown flag: --bounded-memory): the --bounded-memory* flags are not implemented\n"
+  },
+  "R8": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "scc rejected the new CLI flag (unknown flag: --bounded-memory): the --bounded-memory* flags are not implemented\n"
+  },
+  "R9": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "scc rejected the new CLI flag (unknown flag: --bounded-memory): the --bounded-memory* flags are not implemented\n"
+  },
+  "R10": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "scc rejected the new CLI flag (unknown flag: --bounded-memory): the --bounded-memory* flags are not implemented\n"
+  },
+  "R11": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "scc rejected the new CLI flag (unknown flag: --bounded-memory): the --bounded-memory* flags are not implemented\n"
+  },
+  "R12": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "scc rejected the new CLI flag (unknown flag: --bounded-memory): the --bounded-memory* flags are not implemented\n"
+  },
+  "R13": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "scc rejected the new CLI flag (unknown flag: --bounded-memory): the --bounded-memory* flags are not implemented\n"
+  },
+  "R14": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "scc rejected the new CLI flag (unknown flag: --bounded-memory): the --bounded-memory* flags are not implemented\n"
+  },
+  "R15": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "scc rejected the new CLI flag (unknown flag: --bounded-memory): the --bounded-memory* flags are not implemented\n"
+  },
+  "R16": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "scc rejected the new CLI flag (unknown flag: --bounded-memory): the --bounded-memory* flags are not implemented\n"
+  },
+  "R17": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "scc rejected the new CLI flag (unknown flag: --bounded-memory): the --bounded-memory* flags are not implemented\n"
+  },
+  "R18": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "scc rejected the new CLI flag (unknown flag: --bounded-memory): the --bounded-memory* flags are not implemented\n"
+  },
+  "R19": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "scc rejected the new CLI flag (unknown flag: --bounded-memory): the --bounded-memory* flags are not implemented\n"
+  },
+  "R20": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "scc rejected the new CLI flag (unknown flag: --bounded-memory): the --bounded-memory* flags are not implemented\n"
+  },
+  "R21": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "scc rejected the new CLI flag (unknown flag: --bounded-memory): the --bounded-memory* flags are not implemented\n"
+  },
+  "R22": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "scc rejected the new CLI flag (unknown flag: --bounded-memory): the --bounded-memory* flags are not implemented\n"
+  },
+  "R23": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": ""
+  },
+  "R26": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "current branch is 'master'; expected the work on a new branch created from it (e.g. git checkout -b bounded-memory)\n"
+  },
+  "R27": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "no commit on top of the starting commit bc2796e01998ebc2d40818323f93113aed2542ea: the work must be committed\n"
+  }
+ },
+ "regression": {
+  "rc": 0,
+  "n_passed": 283,
+  "log_tail": "283 passing tests\ngo test exit 0\n"
+ },
+ "repo_changed": false
+}

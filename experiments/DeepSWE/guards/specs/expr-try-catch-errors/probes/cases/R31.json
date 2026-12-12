@@ -1,0 +1,30 @@
+[
+ {
+  "desc": "error raised in a catch handler propagates",
+  "expr": "try { throw(\"a\") } catch { throw(\"hand\" + \"ler\") }",
+  "want_runtime_error": true,
+  "error_contains": "handler"
+ },
+ {
+  "desc": "error raised in a catch handler propagates",
+  "expr": "try { [1][5] } catch { int(\"x\") }",
+  "want_runtime_error": true,
+  "error_contains": "int(x)"
+ },
+ {
+  "desc": "error raised by the try() fallback propagates",
+  "expr": "try(int(\"x\"), throw(\"fall\" + \"back\"))",
+  "want_runtime_error": true,
+  "error_contains": "fallback"
+ },
+ {
+  "desc": "handler error reaches an enclosing catch",
+  "expr": "try { try { throw(\"a\") } catch { throw(\"b\") } } catch { \"outer\" }",
+  "want": "outer"
+ },
+ {
+  "desc": "fallback error reaches an enclosing try()",
+  "expr": "try(try(int(\"x\"), int(\"y\")), 7)",
+  "want": 7
+ }
+]

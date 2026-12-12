@@ -1,0 +1,69 @@
+package main
+
+import (
+	"github.com/muesli/termenv"
+)
+
+// Style.PreserveResets: the enclosing style is re-opened after each reset run.
+func main() {
+	guarded(func() {
+		resets := []string{"\x1b[0m", "\x1b[m", "\x1b[00m", "\x1b[1;0m", "\x1b[31;0m", "\x1b[0m\x1b[0m", "\x1b[0m\x1b[m\x1b[00m"}
+		ansi := termenv.ANSI
+		red := ansi.Color("1")
+		type builder struct {
+			name string
+			f    func(in string) string
+			pred func(Cell) bool
+			desc string
+		}
+		isBold := func(c Cell) bool { return c.S.Bold }
+		isBoldRed := func(c Cell) bool { return c.S.Bold && c.S.Fg == "31" }
+		isULFg := func(c Cell) bool { return c.S.Underline && c.S.Fg != "" }
+		builders := []builder{
+			{"String(in).Bold().PreserveResets()", func(in string) string { return ansi.String(in).Bold().PreserveResets().String() }, isBold, "bold"},
+			{"String(in).PreserveResets().Bold()", func(in string) string { return ansi.String(in).PreserveResets().Bold().String() }, isBold, "bold"},
+			{"String(in).Bold().Foreground(red).PreserveResets()", func(in string) string { return ansi.String(in).Bold().Foreground(red).PreserveResets().String() }, isBoldRed, "bold and red"},
+			{"String(in).Underline().Foreground(ANSI256 200).PreserveResets()", func(in string) string {
+				return termenv.ANSI256.String(in).Underline().Foreground(termenv.ANSI256.Color("200")).PreserveResets().String()
+			}, isULFg, "underlined with a foreground color"},
+			{"String(\"x\").Bold().PreserveResets().Styled(in)", func(in string) string { return ansi.String("x").Bold().PreserveResets().Styled(in) }, isBold, "bold"},
+		}
+		for _, rst := range resets {
+			ins := []struct{ in, text string }{
+				{"a" + rst + "b" + rst + "c", "abc"},
+				{rst + "ab", "ab"},
+				{"ab" + rst, "ab"},
+				{"a" + rst + rst + "b", "ab"},
+			}
+			for _, in := range ins {
+				for _, b := range builders {
+					out := b.f(in.in)
+					e := Emulate(out)
+					if e.Broken || e.Text() != in.text {
+						note("%s on %q: output %q renders text %q, expected %q", b.name, in.in, out, e.Text(), in.text)
+						continue
+					}
+					if !checkAllCells(b.name+" on "+termenvQ(in.in), out, b.pred, b.desc+" (reset sequences inside the text must not drop the style)") {
+						continue
+					}
+					if !e.End.Default() {
+						note("%s on %q: output %q leaves styles active at the end [%s]; expected the closing reset", b.name, in.in, out, e.End)
+					}
+				}
+			}
+		}
+		// inner styles survive; enclosing style comes back after the reset
+		in := "a\x1b[31mb\x1b[0mc"
+		out := ansi.String(in).Bold().PreserveResets().String()
+		e := Emulate(out)
+		if len(e.Cells) != 3 || !e.Cells[0].S.Bold || e.Cells[0].S.Fg != "" ||
+			!(e.Cells[1].S.Bold && e.Cells[1].S.Fg == "31") || !e.Cells[2].S.Bold || e.Cells[2].S.Fg != "" {
+			note("String(%q).Bold().PreserveResets() = %q: expected a bold, b bold+red (inner style kept), c bold only; got %v", in, out, e.Cells)
+		}
+		// Ascii: no styling at all
+		if got := termenv.Ascii.String("a\x1b[0mb plain").Bold().PreserveResets().String(); got != "a\x1b[0mb plain" {
+			note("Ascii profile: String(...).Bold().PreserveResets().String() = %q, expected the text unchanged", got)
+		}
+	})
+	finish()
+}

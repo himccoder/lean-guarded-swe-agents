@@ -1,0 +1,57 @@
+# TYPE scc_files gauge
+# HELP scc_files Number of sourcecode files.
+# TYPE scc_lines gauge
+# HELP scc_lines Number of lines.
+# TYPE scc_code gauge
+# HELP scc_code Number of lines of actual code.
+# TYPE scc_comments gauge
+# HELP scc_comments Number of comments.
+# TYPE scc_blanks gauge
+# HELP scc_blanks Number of blank lines.
+# TYPE scc_complexity gauge
+# HELP scc_complexity Code complexity.
+# TYPE scc_bytes gauge
+# UNIT scc_bytes bytes
+# HELP scc_bytes Size in bytes.
+scc_files{language="C"} 4
+scc_lines{language="C"} 172
+scc_code{language="C"} 64
+scc_comments{language="C"} 52
+scc_blanks{language="C"} 56
+scc_complexity{language="C"} 32
+scc_bytes{language="C"} 2249
+scc_files{language="Go"} 4
+scc_lines{language="Go"} 160
+scc_code{language="Go"} 52
+scc_comments{language="Go"} 56
+scc_blanks{language="Go"} 52
+scc_complexity{language="Go"} 48
+scc_bytes{language="Go"} 2216
+scc_files{language="JavaScript"} 4
+scc_lines{language="JavaScript"} 168
+scc_code{language="JavaScript"} 60
+scc_comments{language="JavaScript"} 56
+scc_blanks{language="JavaScript"} 52
+scc_complexity{language="JavaScript"} 40
+scc_bytes{language="JavaScript"} 2281
+scc_files{language="Python"} 4
+scc_lines{language="Python"} 164
+scc_code{language="Python"} 56
+scc_comments{language="Python"} 52
+scc_blanks{language="Python"} 56
+scc_complexity{language="Python"} 22
+scc_bytes{language="Python"} 2114
+scc_files{language="Rust"} 4
+scc_lines{language="Rust"} 176
+scc_code{language="Rust"} 68
+scc_comments{language="Rust"} 56
+scc_blanks{language="Rust"} 52
+scc_complexity{language="Rust"} 32
+scc_bytes{language="Rust"} 2388
+scc_files{language="Shell"} 4
+scc_lines{language="Shell"} 180
+scc_code{language="Shell"} 48
+scc_comments{language="Shell"} 64
+scc_blanks{language="Shell"} 68
+scc_complexity{language="Shell"} 36
+scc_bytes{language="Shell"} 2288

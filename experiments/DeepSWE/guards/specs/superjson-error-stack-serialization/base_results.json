@@ -1,0 +1,87 @@
+{
+ "container_rc": 0,
+ "setup": {
+  "rc": 0,
+  "log_tail": ""
+ },
+ "probes": {
+  "R0": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "module src/error-stack.ts missing or not importable: Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/tmp/guard/shared/lib/error-stack.js' imported from /guard/probes/common.mjs\n"
+  },
+  "R1": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": ""
+  },
+  "R2": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "new SuperJSON({errorStack:{}}) with allowErrorProps('stack','stackFrames'): expected behaving like mode=off (no stack data serialized), observed json={\"name\":\"Error\",\"message\":\"boom\",\"stack\":\"Error: boom\\n    at a (/x/a.js:1:1)\\n    at b (/x/b.js:2:2)\",\"stackFrames\":null}\n"
+  },
+  "R3": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "errorStack {mode:'string'}, stack allowed: expected annotation 'Error/stack', observed {\"values\":[\"Error\"],\"v\":1}\n"
+  },
+  "R4": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "errorStack {mode:'string', ...{\"maxStackLines\":3}} on a 5-line stack (header + 4 frames): expected header counted in maxStackLines:3 = [\"Error: boom\",\"at one (node:internal/modules/cjs/loader:1:1)\",\"at two (/app/lib/b.js:2:2)\"], observed [\"Error: boom\",\"at one (node:internal/modules/cjs/loader:1:1)\",\"at two (/app/lib/b.js:2:2)\",\"at three (/app/lib/c.js:3:3)\",\"at four (/app/lib/d.js:4:4)\"]\n"
+  },
+  "R5": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "errorStack {mode:'string', redactPaths:'basename'}: expected 3 lines, header unchanged, frames keeping only file names a.js / b.js (no '/opt/zz/mod' directories), observed [\"Error: boom\",\"at a (/opt/zz/mod/a.js:1:1)\",\"at b (/opt/zz/mod/b.js:2:2)\"]\n"
+  },
+  "R6": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "errorStack {mode:'frames'}, stackFrames allowed: expected annotation 'Error/frames', observed {\"values\":[\"Error\",{\"stackFrames\":[\"undefined\"]}],\"v\":1}\n"
+  },
+  "R7": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "errorStack {\"mode\":\"string\",\"classFilter\":[\"TypeError\"],\"sanitizeMessage\":true}: a TypeError matches classFilter: expected annotation 'Error/stack' and message 'contact [redacted] now', observed annotation {\"values\":[\"Error\",{\"stackFrames\":[\"undefined\"]}],\"v\":1} message \"contact bob@example.com now\"\n"
+  },
+  "R8": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "errorStack {mode:'string'} (includeCauses defaults to none): expected Error 'e0' without cause, observed cause=\"e1 bob@example.com\"\n"
+  },
+  "R9": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "AggregateError (includeCauses undefined): expected .errors restored as an array of 2 Errors with messages ea, eb, observed undefined\n"
+  },
+  "R10": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "SuperJSON instance has no registerErrorStackProcessor(className, fn)\n"
+  },
+  "R11": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "src/error-options.ts is missing or not importable: Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/tmp/guard/shared/lib/error-options.js' imported from /guard/probes/common.mjs\n"
+  }
+ },
+ "regression": {
+  "rc": 0,
+  "n_passed": 82,
+  "log_tail": ""
+ },
+ "repo_changed": false
+}

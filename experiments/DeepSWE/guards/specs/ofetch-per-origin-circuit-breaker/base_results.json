@@ -1,0 +1,90 @@
+{
+ "container_rc": 0,
+ "setup": null,
+ "probes": {
+  "R0": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "6th call after 5 consecutive 500 failures with circuitBreaker: true: expected rejection containing \"Circuit breaker is open\" with no underlying fetch call; observed error ([GET] \"http://h1.guard.test/x\": 500 ), underlying fetch calls: 1\n"
+  },
+  "R1": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": ""
+  },
+  "R2": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "default threshold 5: 6th call: expected rejection containing \"Circuit breaker is open\" with no underlying fetch call; observed error ([GET] \"http://h1.guard.test/t\": 500 ), underlying fetch calls: 1\n"
+  },
+  "R3": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "threshold 1: call after 1 consecutive 500 failures: expected rejection containing \"Circuit breaker is open\" with no underlying fetch call; observed error ([GET] \"http://h1.guard.test/p\": 500 ), underlying fetch calls: 1\n"
+  },
+  "R4": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "origin http://a1.guard.test: failures on /one and /two, then request to /three: expected rejection containing \"Circuit breaker is open\" with no underlying fetch call; observed error ([GET] \"http://a1.guard.test/three\": 500 ), underlying fetch calls: 1\n"
+  },
+  "R5": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "two relative requests with baseURL http://base1.guard.test, then absolute http://base1.guard.test/z: expected rejection containing \"Circuit breaker is open\" with no underlying fetch call; observed error ([GET] \"http://base1.guard.test/z\": 500 ), underlying fetch calls: 1\n"
+  },
+  "R6": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "3 failures recorded through two .create() children and a grandchild of one parent, then a request through the parent: expected rejection containing \"Circuit breaker is open\" with no underlying fetch call; observed error ([GET] \"http://sh1.guard.test/d\": 500 ), underlying fetch calls: 1\n"
+  },
+  "R7": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "after F F S F F F (three consecutive failures since the success): expected rejection containing \"Circuit breaker is open\" with no underlying fetch call; observed error ([GET] \"http://t1.guard.test/x\": 500 ), underlying fetch calls: 1\n"
+  },
+  "R8": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "half-open with halfOpenMaxRequests 1 and a probe in flight: additional request ($fetch) must be rejected immediately with \"Circuit breaker is open\" and no fetch call; observed no settlement within 1.5 s\n"
+  },
+  "R9": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "third logical request after two failed logical requests (threshold 2): expected rejection containing \"Circuit breaker is open\" with no underlying fetch call; observed error ([GET] \"http://rx1.guard.test/x\": 500 ), underlying fetch calls: 3\n"
+  },
+  "R10": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "network/fetch rejection counts as a circuit failure: with threshold 1, the request after one such failure: expected rejection containing \"Circuit breaker is open\" with no underlying fetch call; observed error ([GET] \"http://fa1.guard.test/x\": <no response> fetch failed), underlying fetch calls: 1\n"
+  },
+  "R11": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "after 500, 500, 404, 500 (the rejected non-listed 404 must not reset the failure streak, so 3 failures = threshold): expected rejection containing \"Circuit breaker is open\" with no underlying fetch call; observed error ([GET] \"http://ns1.guard.test/x\": 500 ), underlying fetch calls: 1\n"
+  },
+  "R12": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "open circuit, request ($fetch): rejected with a message lacking \"Circuit breaker is open\": [GET] \"http://ff1.guard.test/x\": 500 \n"
+  }
+ },
+ "regression": {
+  "rc": 0,
+  "n_passed": 27,
+  "log_tail": "27 passing tests\n"
+ },
+ "repo_changed": false
+}

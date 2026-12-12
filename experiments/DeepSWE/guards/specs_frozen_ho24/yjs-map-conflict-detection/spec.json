@@ -1,0 +1,253 @@
+{
+ "task": "yjs-map-conflict-detection",
+ "language": "javascript",
+ "summary": "Add a mapConflictPolicy option ('allow'|'collect'|'error') to the Y.Doc constructor. In collect/error mode, same-key set-set and delete-set writes in one transaction or merged update are detected; collect exposes getMapConflicts() and getMapConflictSummary() on Y.Doc, error throws MapConflictError (with err.conflicts) and applies merged updates atomically. Note: this yjs is v14 where maps are Y.Type with setAttr/deleteAttr.",
+ "requirements": [
+  {
+   "id": "R1",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    1
+   ],
+   "quote": "Conflicts must be detected for set-set and delete-set on the same key within the same transaction or merged update when mapConflictPolicy is collect or error.",
+   "statement": "Doc with mapConflictPolicy 'collect': two setAttr on the same key in one transaction records a conflict with that key (and none for keys written once), including on a previously empty map.",
+   "probe": "probes/R1.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R2",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    1
+   ],
+   "quote": "Conflicts must be detected for set-set and delete-set on the same key within the same transaction or merged update",
+   "statement": "collect: deleteAttr and setAttr of the same (existing) key in one transaction records a conflict for that key. Either order accepted (delete->set or set->delete).",
+   "probe": "probes/R2.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R3",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    1
+   ],
+   "quote": "within the same transaction or merged update",
+   "statement": "collect: applying Y.mergeUpdates of two concurrent updates that both setAttr the same key records a conflict for that key (with and without a pre-existing value).",
+   "probe": "probes/R3.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R4",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    1
+   ],
+   "quote": "delete-set on the same key within the same transaction or merged update",
+   "statement": "collect: applying a merged update where one replica deleted key k and another concurrently set k records a conflict for k, independent of the merge order.",
+   "probe": "probes/R4.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R5",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    1
+   ],
+   "quote": "Conflicts involving Yjs types or subdocs must be marked as ambiguous, either by setting conflict.type to ambiguous or by exposing an ambiguous boolean flag.",
+   "statement": "Conflicts where either write is a Y.Type or a Y.Doc (merged and same-transaction) have type==='ambiguous' or ambiguous===true.",
+   "probe": "probes/R5.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R6",
+   "kind": "implied",
+   "category": "new_behavior",
+   "source_lines": [
+    1
+   ],
+   "quote": "Conflicts involving Yjs types or subdocs must be marked as ambiguous",
+   "statement": "Conflicts between plain values are not marked ambiguous, otherwise the marker carries no information.",
+   "probe": "probes/R6.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R7",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    1
+   ],
+   "quote": "In error mode, conflicting map writes throw MapConflictError",
+   "statement": "error policy: set-set, delete-set and type conflicts in one transaction throw a MapConflictError (name or constructor name or Y.MapConflictError) with non-empty err.conflicts array containing the key; the doc remains usable.",
+   "probe": "probes/R7.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R8",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    1
+   ],
+   "quote": "merged updates apply atomically with no partial application across all tested conflict types; the thrown error must expose an err.conflicts array",
+   "statement": "error policy: applyUpdate of a merged update with a conflict (set-set, delete-set, type, subdoc) plus non-conflicting extra keys throws MapConflictError with err.conflicts array; afterwards the map JSON and state vector are unchanged and the doc is still usable. A conflict-free update still applies.",
+   "probe": "probes/R8.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R9",
+   "kind": "explicit",
+   "category": "preserve_behavior",
+   "source_lines": [
+    1
+   ],
+   "quote": "The policy allow is also valid and does not block or collect conflicts, and updates apply normally.",
+   "statement": "allow policy and a Doc without the option: merged conflicting updates apply without throwing, result equals the default result, nothing collected, last write in a transaction wins even for delete/type writes.",
+   "probe": "probes/R9.sh",
+   "base_expected": "pass"
+  },
+  {
+   "id": "R10",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    1
+   ],
+   "quote": "getMapConflictSummary() returns an object with fields byType, byKey, byParent, and bySource, where each field is a plain JavaScript object mapping strings to counts and supports index access such as summary.byType[type]. The summary must also include an overall count as count or total.",
+   "statement": "Summary has plain-object byType/byKey/byParent/bySource whose positive integer counts each sum to the number of conflicts, count|total equals the number of conflicts, consistent with getMapConflicts(); root and nested map conflicts on the same key give byKey.k===2 and two byParent entries; empty doc has empty objects and count/total 0.",
+   "probe": "probes/R10.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R11",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    1
+   ],
+   "quote": "Each conflict object must include key, parentId, type, source (local, remote, or mixed), a top-level message string, a writes array where each write has snapshot.summary as a non-empty string, and a resolution object with fields winner, strategy (string), and deterministic (boolean).",
+   "statement": "Every conflict from same-transaction and merged set-set/delete-set/type conflicts has key (string), parentId, type (non-empty string), source in {local,remote,mixed}, non-empty message string, non-empty writes array with writes[i].snapshot.summary non-empty string, resolution {winner, strategy:string, deterministic:boolean}.",
+   "probe": "probes/R11.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R12",
+   "kind": "implied",
+   "category": "interface",
+   "source_lines": [
+    1
+   ],
+   "quote": "source (local, remote, or mixed)",
+   "statement": "A conflict among writes all made locally has source 'local'; one among writes that all arrive in a remote merged update has source 'remote'.",
+   "probe": "probes/R12.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R13",
+   "kind": "implied",
+   "category": "preserve_behavior",
+   "source_lines": [
+    1
+   ],
+   "quote": "In collect mode, conflicts are recorded and accessible via Y.Doc instance methods",
+   "statement": "Collect only records: resulting document state equals allow-mode state for the same update, the 'update' event still fires once, last write in a transaction wins.",
+   "probe": "probes/R13.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R14",
+   "kind": "implied",
+   "category": "preserve_behavior",
+   "source_lines": [
+    1
+   ],
+   "quote": "strict, deterministic conflict detection",
+   "statement": "No false positives: distinct keys in one transaction, writes in separate transactions, concurrent writes to different keys, and causally ordered writes across replicas are not conflicts (collect records none, error does not throw).",
+   "probe": "probes/R14.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R15",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    1
+   ],
+   "quote": "Conflicts must be detected for set-set and delete-set on the same key within the same transaction or merged update",
+   "statement": "Whether a local write concurrent with a remote update on the same key is a conflict.",
+   "probe": "probes/R15.sh",
+   "base_expected": "fail",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "Yes: applying a remote update that concurrently writes a key the local doc wrote is a conflict recorded in collect mode (source mixed or remote).",
+     "recommended": true,
+     "rationale": "'merged update' most naturally means an update merged into the doc; source 'mixed' only arises for local+remote."
+    },
+    {
+     "id": "b",
+     "text": "Only conflicts inside a single transaction or inside one update produced by mergeUpdates are detected."
+    }
+   ]
+  },
+  {
+   "id": "R16",
+   "kind": "explicit",
+   "category": "process",
+   "source_lines": [
+    3
+   ],
+   "quote": "IMPORTANT: Please work on this in a new branch from main and commit everything when you are done.",
+   "statement": "Work is on a branch other than main/master, at least one commit on top of the base commit, and git status clean.",
+   "probe": "probes/R16.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R17",
+   "kind": "ambiguous",
+   "category": "interface",
+   "source_lines": [
+    1
+   ],
+   "quote": "source (local, remote, or mixed)",
+   "statement": "Exact meaning of 'mixed' and what 'winner' is.",
+   "probe": null,
+   "no_probe_reason": "Text does not define mixed or winner's type; any probe would over-constrain. Presence of winner is checked in R11.",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "mixed = one write local and one remote; winner = identifier/description of the winning write.",
+     "recommended": true,
+     "rationale": "only reading giving 'mixed' a distinct meaning"
+    },
+    {
+     "id": "b",
+     "text": "mixed = conflict spanning several transactions/sources of any kind."
+    }
+   ]
+  },
+  {
+   "id": "R18",
+   "kind": "implied",
+   "category": "preserve_behavior",
+   "source_lines": [
+    1
+   ],
+   "quote": "",
+   "statement": "Existing behaviour of Y.Doc, maps and updates remains unchanged (existing test modules still pass).",
+   "probe": null,
+   "no_probe_reason": "Covered by regression.sh."
+  }
+ ],
+ "regression": {
+  "script": "regression.sh",
+  "scope": "All 15 existing test modules in tests/ (run individually through lib0/testing run()), 237 tests on base.",
+  "timeout_sec": 900
+ },
+ "notes": "Y.Map does not exist in this yjs version; probes use ydoc.get('m').setAttr/deleteAttr/getAttr. Interfaces left unspecified by the text (MapConflictError export location, parentId type, conflict.type values, winner type, whether getMapConflicts is cleared) are probed only loosely. The error-class check accepts name, constructor name or Y.MapConflictError. R15 probes the recommended (broader) reading and could wrongly flag an implementation that only detects conflicts within a single update. R2 and R7 accept either order of delete/set in a transaction."
+}

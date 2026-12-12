@@ -1,0 +1,111 @@
+{
+ "container_rc": 0,
+ "setup": {
+  "rc": 0,
+  "log_tail": "main: iface  name: iface\n"
+ },
+ "probes": {
+  "R1": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "Code using the task's API did not compile (expected Config::generate_coredump(bool), Config::coredump_executable_name(..) and wasmi::Error::coredump() -> Option<&[u8]>):\n  error[E0599]: no method named `generate_coredump` found for struct `Config` in the current scope  [in: config.generate_coredump(true);]\n  error[E0599]: no method named `coredump` found for reference `&wasmi::Error` in the current scope  [in: let cd: Option<&[u8]> = err.coredump();]\n"
+  },
+  "R2": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "Code using the task's API did not compile (expected Config::generate_coredump(bool), Config::coredump_executable_name(..) and wasmi::Error::coredump() -> Option<&[u8]>):\n  error[E0599]: no method named `generate_coredump` found for struct `Config` in the current scope  [in: config.generate_coredump(true);]\n  error[E0599]: no method named `coredump` found for reference `&wasmi::Error` in the current scope  [in: let cd: Option<&[u8]> = err.coredump();]\n"
+  },
+  "R3": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "Code using the task's API did not compile (expected Config::generate_coredump(bool), Config::coredump_executable_name(..) and wasmi::Error::coredump() -> Option<&[u8]>):\n  error[E0599]: no method named `generate_coredump` found for struct `Config` in the current scope  [in: config.generate_coredump(true);]\n  error[E0599]: no method named `coredump` found for reference `&wasmi::Error` in the current scope  [in: let cd: Option<&[u8]> = err.coredump();]\n"
+  },
+  "R4": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "Code using the task's API did not compile (expected Config::generate_coredump(bool), Config::coredump_executable_name(..) and wasmi::Error::coredump() -> Option<&[u8]>):\n  error[E0599]: no method named `generate_coredump` found for struct `Config` in the current scope  [in: config.generate_coredump(true);]\n  error[E0599]: no method named `coredump` found for reference `&wasmi::Error` in the current scope  [in: let cd: Option<&[u8]> = err.coredump();]\n"
+  },
+  "R5": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "Code using the task's API did not compile (expected Config::generate_coredump(bool), Config::coredump_executable_name(..) and wasmi::Error::coredump() -> Option<&[u8]>):\n  error[E0599]: no method named `generate_coredump` found for struct `Config` in the current scope  [in: config.generate_coredump(true);]\n  error[E0599]: no method named `coredump` found for reference `&wasmi::Error` in the current scope  [in: let cd: Option<&[u8]> = err.coredump();]\n"
+  },
+  "R6": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "Code using the task's API did not compile (expected Config::generate_coredump(bool), Config::coredump_executable_name(..) and wasmi::Error::coredump() -> Option<&[u8]>):\n  error[E0599]: no method named `coredump_executable_name` found for struct `Config` in the current scope  [in: config.coredump_executable_name(\"guard-ex\u00e9\");]\n  error[E0599]: no method named `generate_coredump` found for struct `Config` in the current scope  [in: config.generate_coredump(true);]\n  error[E0599]: no method named `coredump` found for struct `wasmi::Error` in the current scope  [in: let cd: Option<&[u8]> = err.coredump();]\n"
+  },
+  "R8": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "Code using the task's API did not compile (expected Config::generate_coredump(bool), Config::coredump_executable_name(..) and wasmi::Error::coredump() -> Option<&[u8]>):\n  error[E0599]: no method named `generate_coredump` found for struct `Config` in the current scope  [in: config.generate_coredump(true);]\n  error[E0599]: no method named `coredump` found for reference `&wasmi::Error` in the current scope  [in: let cd: Option<&[u8]> = err.coredump();]\n"
+  },
+  "R9": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "Code using the task's API did not compile (expected Config::generate_coredump(bool), Config::coredump_executable_name(..) and wasmi::Error::coredump() -> Option<&[u8]>):\n  error[E0599]: no method named `generate_coredump` found for struct `Config` in the current scope  [in: config.generate_coredump(true);]\n  error[E0599]: no method named `coredump` found for reference `&wasmi::Error` in the current scope  [in: let cd: Option<&[u8]> = err.coredump();]\n"
+  },
+  "R10": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "Code using the task's API did not compile (expected Config::generate_coredump(bool), Config::coredump_executable_name(..) and wasmi::Error::coredump() -> Option<&[u8]>):\n  error[E0599]: no method named `generate_coredump` found for struct `Config` in the current scope  [in: config.generate_coredump(true);]\n  error[E0599]: no method named `coredump` found for reference `&wasmi::Error` in the current scope  [in: let cd: Option<&[u8]> = err.coredump();]\n"
+  },
+  "R11": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "Code using the task's API did not compile (expected Config::generate_coredump(bool), Config::coredump_executable_name(..) and wasmi::Error::coredump() -> Option<&[u8]>):\n  error[E0599]: no method named `generate_coredump` found for struct `Config` in the current scope  [in: config.generate_coredump(true);]\n  error[E0599]: no method named `coredump` found for reference `&wasmi::Error` in the current scope  [in: let cd: Option<&[u8]> = err.coredump();]\n"
+  },
+  "R12": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "Code using the task's API did not compile (expected Config::generate_coredump(bool), Config::coredump_executable_name(..) and wasmi::Error::coredump() -> Option<&[u8]>):\n  error[E0599]: no method named `generate_coredump` found for struct `Config` in the current scope  [in: config.generate_coredump(true);]\n  error[E0599]: no method named `coredump` found for reference `&wasmi::Error` in the current scope  [in: let cd: Option<&[u8]> = err.coredump();]\n"
+  },
+  "R14": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "Code using the task's API did not compile (expected Config::generate_coredump(bool), Config::coredump_executable_name(..) and wasmi::Error::coredump() -> Option<&[u8]>):\n  error[E0599]: no method named `generate_coredump` found for struct `Config` in the current scope  [in: config.generate_coredump(true);]\n  error[E0599]: no method named `coredump` found for reference `&wasmi::Error` in the current scope  [in: let cd: Option<&[u8]> = err.coredump();]\n"
+  },
+  "R15": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "Code using the task's API did not compile (expected Config::generate_coredump(bool), Config::coredump_executable_name(..) and wasmi::Error::coredump() -> Option<&[u8]>):\n  error[E0599]: no method named `generate_coredump` found for struct `Config` in the current scope  [in: config.generate_coredump(true);]\n  error[E0599]: no method named `coredump` found for reference `&wasmi::Error` in the current scope  [in: let cd: Option<&[u8]> = err.coredump();]\n"
+  },
+  "R16": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "Code using the task's API did not compile (expected Config::generate_coredump(bool), Config::coredump_executable_name(..) and wasmi::Error::coredump() -> Option<&[u8]>):\n  error[E0599]: no method named `generate_coredump` found for struct `Config` in the current scope  [in: config.generate_coredump(true);]\n  error[E0599]: no method named `coredump` found for reference `&wasmi::Error` in the current scope  [in: let cd: Option<&[u8]> = err.coredump();]\n"
+  },
+  "R17": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "Code using the task's API did not compile (expected Config::generate_coredump(bool), Config::coredump_executable_name(..) and wasmi::Error::coredump() -> Option<&[u8]>):\n  error[E0599]: no method named `generate_coredump` found for struct `Config` in the current scope  [in: config.generate_coredump(true);]\n  error[E0599]: no method named `coredump` found for reference `&wasmi::Error` in the current scope  [in: let cd: Option<&[u8]> = err.coredump();]\n"
+  },
+  "R18": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "current branch is 'main'; the task asks to work on a new branch created from main and commit everything\n"
+  }
+ },
+ "regression": {
+  "rc": 0,
+  "n_passed": 744,
+  "log_tail": "wasmi: nextest exit 0\n        PASS [   0.100s] wasmi::mod integration::host_call_error::test_throw_host_error_in_host_call\n     Summary [   4.464s] 111 tests run: 111 passed, 0 skipped\n111 passing tests recorded\nwasmi_wast: nextest exit 0\n     Summary [   4.464s] 111 tests run: 111 passed, 0 skipped\n     Summary [  66.772s] 633 tests run: 633 passed, 0 skipped\n633 passing tests recorded\n"
+ },
+ "repo_changed": false
+}

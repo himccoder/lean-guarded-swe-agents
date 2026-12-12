@@ -1,0 +1,383 @@
+{
+  "task": "textual-kitty-key-phases",
+  "language": "python",
+  "summary": "Extend Textual's key event (textual.events.Key) with stored fields phase ('press'/'repeat'/'release', default 'press'), modifiers (sorted tuple), base_key, shifted_key and base_layout_key plus properties is_press/is_repeat/is_release/shift/alt/ctrl/super/hyper/meta, and make XTermParser fill them from full Kitty keyboard-protocol sequences (event types, alternate keys, associated text, key code 0) and from the legacy ESC-prefixed fallback (alt+Enter/Space/Backspace/Ctrl+letter). Printable/shortcut key names must stay stable, and a new example app examples/kitty_keyboard_protocol.py logs key events.",
+  "setup": null,
+  "requirements": [
+    {
+      "id": "R1",
+      "kind": "ambiguous",
+      "category": "interface",
+      "source_lines": [
+        3
+      ],
+      "quote": "Extend Keys public API with exact stored fields phase, modifiers, base_key, shifted_key, and base_layout_key",
+      "statement": "textual.events.Key instances (both constructed as Key(key, character) and produced by XTermParser for legacy and Kitty input) have the attributes phase, modifiers, base_key, shifted_key and base_layout_key, and these are stored fields, i.e. none of them is a @property on the class.",
+      "interpretations": [
+        {
+          "id": "a",
+          "text": "'Keys public API' means the key event class textual.events.Key (the per-keystroke object).",
+          "recommended": true,
+          "rationale": "Per-event fields such as phase/modifiers and properties such as is_release only make sense on the event; textual.keys.Keys is a str Enum of key names that cannot carry per-event state. The fields are filled by the XTermParser that already builds events.Key."
+        },
+        {
+          "id": "b",
+          "text": "It means the textual.keys.Keys enum."
+        }
+      ],
+      "probe": "probes/R1.sh",
+      "base_expected": "fail"
+    },
+    {
+      "id": "R2",
+      "kind": "explicit",
+      "category": "new_behavior",
+      "source_lines": [
+        3
+      ],
+      "quote": "phase is \"press\", \"repeat\", or \"release\" defaulting to \"press\"",
+      "statement": "phase is 'press' when no event type is given: Key('a','a'), Key('ctrl+a',None), Key('enter','\\r'); legacy parsed input ('a', '\\r', '\\x01', ESC a, CSI A, CSI 3~, SS3 P ...); and Kitty sequences without the ':event-type' sub-field (CSI 97u, CSI 97;5u, CSI 13;3u, CSI 1;5A, CSI 15~, CSI 97:65;2u, CSI 97;1;97u, ...).",
+      "probe": "probes/R2.sh",
+      "base_expected": "fail"
+    },
+    {
+      "id": "R3",
+      "kind": "explicit",
+      "category": "new_behavior",
+      "source_lines": [
+        1,
+        3
+      ],
+      "quote": "apps cannot distinguish press/repeat/release for Kitty keyboard protocol sequences",
+      "statement": "A Kitty sequence whose modifier field carries an event type (CSI code[:alts] ; mods:type [; text] u|~|A-D|H|F|P-S) is parsed into exactly ONE Key event with phase 'press' for type 1, 'repeat' for 2, 'release' for 3. Checked on printable (97), modified (ctrl/alt), functional CSI-u keys (13,27,127,9,32), cursor keys (1;1:3A, 1;5:2D), tilde keys (15;1:3~, 3;5:2~), F1 (1;1:3P), and combined with alternate keys and associated text (97:65;2:2;65u, 97;1:2;97u, 61:43;6:3u).",
+      "probe": "probes/R3.sh",
+      "base_expected": "fail"
+    },
+    {
+      "id": "R4",
+      "kind": "implied",
+      "category": "preserve_behavior",
+      "source_lines": [
+        1,
+        3
+      ],
+      "quote": "apps cannot distinguish press/repeat/release for Kitty keyboard protocol sequences",
+      "statement": "phase is a separate field, so the public key name of a repeat/release event equals the name of the corresponding press event: e.g. CSI 97;5:3u -> 'ctrl+a', CSI 13;1:3u -> 'enter', CSI 1;1:3A -> 'up', CSI 15;1:3~ -> 'f5', CSI 3;5:2~ -> 'ctrl+delete', CSI 97;1:3u -> 'a'.",
+      "probe": "probes/R4.sh",
+      "base_expected": "fail"
+    },
+    {
+      "id": "R5",
+      "kind": "explicit",
+      "category": "interface",
+      "source_lines": [
+        3
+      ],
+      "quote": "Also expose convenience properties is_press, is_repeat, is_release",
+      "statement": "is_press/is_repeat/is_release are True exactly when phase is 'press'/'repeat'/'release', on parsed Kitty events of each phase, on legacy events and on Key('a','a') (press).",
+      "probe": "probes/R5.sh",
+      "base_expected": "fail"
+    },
+    {
+      "id": "R6",
+      "kind": "explicit",
+      "category": "output_format",
+      "source_lines": [
+        3
+      ],
+      "quote": "and modifiers is a sorted tuple",
+      "statement": "modifiers is a tuple (type tuple) of the modifier names present, sorted alphabetically, using the names shift/alt/ctrl/super/hyper/meta from the Kitty modifier bits (1,2,4,8,16,32): CSI 97u -> (), CSI 97;4u -> ('alt','shift'), CSI 120;7u -> ('alt','ctrl'), CSI 97;64u -> ('alt','ctrl','hyper','meta','shift','super'), CSI 1;6A -> ('ctrl','shift'), also for release/repeat events, alternate-key and text forms. Lock bits are not used in these checks.",
+      "probe": "probes/R6.sh",
+      "base_expected": "fail"
+    },
+    {
+      "id": "R7",
+      "kind": "explicit",
+      "category": "interface",
+      "source_lines": [
+        3
+      ],
+      "quote": "shift, alt, ctrl, super, hyper, and meta",
+      "statement": "The properties shift/alt/ctrl/super/hyper/meta are True exactly when that modifier is present: all True for CSI 97;64u, all False for CSI 97u, only the matching one for single-modifier sequences (97;2u, 97;3u, 97;5u, 97;9u, 97;17u, 97;33u), and the right pair for 120;7u and 1;6A.",
+      "probe": "probes/R7.sh",
+      "base_expected": "fail"
+    },
+    {
+      "id": "R8",
+      "kind": "explicit",
+      "category": "new_behavior",
+      "source_lines": [
+        1,
+        5
+      ],
+      "quote": "shift-only printable Kitty events must preserve the shifted character and metadata, so character stays \"A\", modifiers reports (\"shift\",), and base_key stays \"a\"; the public key may be either \"A\" or \"shift+a\"",
+      "statement": "For shift+a Kitty events that carry the shifted character (alternate key 97:65 and/or associated text 65, incl. base-layout field and press/repeat types): character == 'A', modifiers == ('shift',), base_key == 'a', key in {'A','shift+a'}. For bare CSI 97;2u and the release event CSI 97:65;2:3u only modifiers, base_key and key are checked (character not checked).",
+      "probe": "probes/R8.sh",
+      "base_expected": "fail"
+    },
+    {
+      "id": "R9",
+      "kind": "implied",
+      "category": "new_behavior",
+      "source_lines": [
+        5
+      ],
+      "quote": "shift-only printable Kitty events must preserve the shifted character and metadata",
+      "statement": "The shift-only rule holds for non-letter printables too: shift+1 sent as CSI 49:33;2u, CSI 49;2;33u or CSI 49:33;2;33u gives character '!', modifiers ('shift',), base_key '1', key 'exclamation_mark' (Textual name of the shifted char, analogous to 'A') or 'shift+1'.",
+      "probe": "probes/R9.sh",
+      "base_expected": "fail"
+    },
+    {
+      "id": "R10",
+      "kind": "explicit",
+      "category": "preserve_behavior",
+      "source_lines": [
+        5
+      ],
+      "quote": "Non-shift modified printable shortcuts must keep names like \"alt+shift+a\" with character=None",
+      "statement": "Printable keys with any non-shift modifier keep the existing sorted modifier+lowercase-key names and have character None, also when alternate-key/text fields or repeat/release types are present: CSI 97;4u, 65;4u, 97:65;4u, 97:65;4;65u, 97:65:97;4u, 97:65;4:2u -> 'alt+shift+a'; 97;3u, 97;3;97u -> 'alt+a'; 97;5u, 97;5:3u -> 'ctrl+a'; 97:65;6u -> 'ctrl+shift+a'; 120;7u -> 'alt+ctrl+x'; 97;9u -> 'super+a'; 49:33;4u -> 'alt+shift+1'.",
+      "probe": "probes/R10.sh",
+      "base_expected": "fail"
+    },
+    {
+      "id": "R11",
+      "kind": "implied",
+      "category": "new_behavior",
+      "source_lines": [
+        1,
+        5
+      ],
+      "quote": "text-reporting keys lose stable metadata",
+      "statement": "base_key is the Textual key name of the primary (unshifted) key code, regardless of modifiers, event type, alternate keys or associated text: 97 -> 'a' (incl. 97;1;97u, 97;;97u, 97;1:3u, 97:65;4u), 120 -> 'x', 61 -> 'equals_sign', 49 -> '1', 1092 -> 'ф', 32 -> 'space'. For functional keys (13;3u, 1;5A, 15;5~, 127;3u) base_key may be None or the plain key name.",
+      "probe": "probes/R11.sh",
+      "base_expected": "fail"
+    },
+    {
+      "id": "R12",
+      "kind": "explicit",
+      "category": "new_behavior",
+      "source_lines": [
+        5
+      ],
+      "quote": "associated-text-only key-code 0 uses its text as both key and character",
+      "statement": "CSI 0;1;97u, CSI 0;;97u, CSI 0;1;233u and CSI 0;;120u each produce one Key event whose key and character both equal the text ('a', 'a', 'é', 'x'). Both the explicit '1' and the empty modifier field are valid Kitty encodings.",
+      "probe": "probes/R12.sh",
+      "base_expected": "fail"
+    },
+    {
+      "id": "R13",
+      "kind": "explicit",
+      "category": "output_format",
+      "source_lines": [
+        5
+      ],
+      "quote": "alternate metadata uses Textual names like shifted_key=\"plus\"",
+      "statement": "shifted_key is the Textual key name of the shifted alternate key code: CSI 61:43;6u / 61:43;2u / 61:43;4u / 61:43:61;6u / 61:43;6:3u -> 'plus'; 97:65;2u and 97:65;6u -> 'A'; 49:33;2;33u -> 'exclamation_mark'.",
+      "probe": "probes/R13.sh",
+      "base_expected": "fail"
+    },
+    {
+      "id": "R14",
+      "kind": "explicit",
+      "category": "new_behavior",
+      "source_lines": [
+        1,
+        5
+      ],
+      "quote": "and alias ctrl+plus",
+      "statement": "CSI 61:43;6u (ctrl+shift+'=' whose shifted key is '+') yields one Key event with 'ctrl+plus' in event.aliases and shifted_key 'plus'. The public key name itself is not checked.",
+      "probe": "probes/R14.sh",
+      "base_expected": "fail"
+    },
+    {
+      "id": "R15",
+      "kind": "implied",
+      "category": "new_behavior",
+      "source_lines": [
+        1
+      ],
+      "quote": "alternate-key shortcuts stop matching shifted forms",
+      "statement": "The shifted-form alias generalises: aliases contain <non-shift modifiers>+<Textual name of shifted key>: CSI 61:43;4u -> 'alt+plus', 61:43;6:2u (repeat) and 61:43:61;6u -> 'ctrl+plus', 49:33;6u -> 'ctrl+exclamation_mark', 61:43;2u -> 'plus' (key itself or alias).",
+      "probe": "probes/R15.sh",
+      "base_expected": "fail"
+    },
+    {
+      "id": "R16",
+      "kind": "implied",
+      "category": "output_format",
+      "source_lines": [
+        3,
+        5
+      ],
+      "quote": "alternate metadata uses Textual names",
+      "statement": "base_layout_key is the Textual name of the Kitty base-layout alternate key: CSI 1092::97;5u, 1092:1060:97;2u, 1092::97;5:3u -> 'a'; CSI 61:43:61;6u -> 'equals_sign'.",
+      "probe": "probes/R16.sh",
+      "base_expected": "fail"
+    },
+    {
+      "id": "R17",
+      "kind": "implied",
+      "category": "preserve_behavior",
+      "source_lines": [
+        5
+      ],
+      "quote": "Preserve printable semantics",
+      "statement": "Kitty sequences already supported keep their public key names: e.g. CSI 97u -> 'a' (character 'a'), 97;5u -> 'ctrl+a', 65;4u -> 'alt+shift+a', 120;7u -> 'alt+ctrl+x', 13;3u -> 'alt+enter', 32;3u -> 'alt+space', 127;3u -> 'alt+backspace', 1;5A -> 'ctrl+up', 15;5~ -> 'ctrl+f5', 57376u -> 'f13', 61;5u -> 'ctrl+equals_sign', 43;5u -> 'ctrl+plus'; and caps_lock/num_lock bits stay out of names (97;65u -> 'a', 97;69u -> 'ctrl+a', 13;129u -> 'enter', 1;133A -> 'ctrl+up').",
+      "probe": "probes/R17.sh",
+      "base_expected": "pass"
+    },
+    {
+      "id": "R18",
+      "kind": "implied",
+      "category": "preserve_behavior",
+      "source_lines": [
+        5,
+        7
+      ],
+      "quote": "Legacy ESC-prefixed fallback must preserve the existing public key names",
+      "statement": "Legacy input not named by the task keeps its exact (key, character) output: 'a','A','1','abc','+','!', ESC a -> ('alt+a','a'), ESC z, ESC A -> ('alt+shift+a','A'), '\\r' -> ('enter','\\r'), ' ', '\\x7f', '\\x08' -> backspace, '\\x01' -> ('ctrl+a','\\x01'), '\\t', ESC -> escape, ESC ESC -> two escapes, CSI A, CSI Z, ESC TAB -> shift+tab, CSI 3~, SS3 P, and the mixed stream 'abc' CSI 13~ '123'.",
+      "probe": "probes/R18.sh",
+      "base_expected": "pass"
+    },
+    {
+      "id": "R19",
+      "kind": "ambiguous",
+      "category": "new_behavior",
+      "source_lines": [
+        1,
+        7
+      ],
+      "quote": "Legacy ESC-prefixed fallback must preserve the existing public key names for Enter, Space, Backspace, and Ctrl+letter",
+      "statement": "Through the ESC-prefixed legacy fallback, ESC+CR -> 'alt+enter', ESC+space -> 'alt+space', ESC+^H -> 'alt+backspace', ESC+^A..^Z (except ^H, ^I, ^M) -> 'alt+ctrl+<letter>' (one Key event each). On base the alt is dropped ('enter', 'space', 'backspace', 'ctrl+a').",
+      "interpretations": [
+        {
+          "id": "a",
+          "text": "The fallback keeps Textual's existing names for these keys ('enter', 'space', 'backspace', 'ctrl+<letter>', the same names the Kitty path already gives) and prefixes the alt modifier: 'alt+enter', 'alt+space', 'alt+backspace', 'alt+ctrl+a'.",
+          "recommended": true,
+          "rationale": "Line 1 calls the current alt-dropping output a bug ('loses stable public key output ... for Enter, Space, Backspace, and Ctrl+letter'); line 7's example is a legacy event whose public key is 'alt+ctrl+a' with modifiers ('alt','ctrl'), and 'character=\" \" for alt+space' is only a noteworthy rule if the key is the modified 'alt+space'. Only this reading makes all of lines 1 and 7 hold together; 'existing names' = the Keys names enter/space/backspace/ctrl+x (not e.g. 'alt+\\r' or 'alt+ctrl+h')."
+        },
+        {
+          "id": "b",
+          "text": "Keep the base output unchanged ('enter', 'space', 'backspace', 'ctrl+a'), dropping alt.",
+          "rationale": "Literal 'preserve the existing public key names'; but then the 'alt+ctrl+a reports modifiers (\"alt\",\"ctrl\")' example could not agree with the public key 'ctrl+a', contradicting the same sentence."
+        }
+      ],
+      "probe": "probes/R19.sh",
+      "base_expected": "fail"
+    },
+    {
+      "id": "R20",
+      "kind": "explicit",
+      "category": "preserve_behavior",
+      "source_lines": [
+        7
+      ],
+      "quote": "including character=\" \" for alt+space",
+      "statement": "Legacy ESC+space yields one Key event with character ' ' (whatever its key name).",
+      "probe": "probes/R20.sh",
+      "base_expected": "pass"
+    },
+    {
+      "id": "R21",
+      "kind": "explicit",
+      "category": "new_behavior",
+      "source_lines": [
+        7
+      ],
+      "quote": "when these legacy events populate the new metadata it must agree with the public key name, e.g. alt+ctrl+a reports modifiers (\"alt\", \"ctrl\") and base_key \"a\"",
+      "statement": "ESC+^A has modifiers ('alt','ctrl') and base_key 'a'. Every ESC+Ctrl+letter event has modifiers == sorted modifier prefixes of its key name and base_key == the last '+' part. For ESC+CR, ESC+space and ESC+^H, modifiers is () (unpopulated) or equals the key name's sorted prefixes, and base_key is None or the key's last part.",
+      "probe": "probes/R21.sh",
+      "base_expected": "fail"
+    },
+    {
+      "id": "R22",
+      "kind": "ambiguous",
+      "category": "interface",
+      "source_lines": [
+        3
+      ],
+      "quote": "phase is \"press\", \"repeat\", or \"release\" defaulting to \"press\"",
+      "statement": "events.Key accepts the new fields as keyword arguments and stores them: Key('a','a',phase='release') is a release (is_release True); Key('ctrl+a',None,phase='repeat',modifiers=('ctrl',),base_key='a') and Key('ctrl+shift+equals_sign',None,modifiers=('ctrl','shift'),base_key='equals_sign',shifted_key='plus',base_layout_key='equals_sign') report those values and matching convenience properties; phase defaults to 'press'.",
+      "interpretations": [
+        {
+          "id": "a",
+          "text": "'defaulting to \"press\"' describes a constructor parameter: the stored fields are keyword arguments of events.Key with phase='press' by default (positional order unspecified, so only keywords are probed).",
+          "recommended": true,
+          "rationale": "'stored fields' with a default value is how events.Key already models key/character (constructor args stored in __init__); apps and tests need to create release/repeat events (e.g. the example app, Pilot)."
+        },
+        {
+          "id": "b",
+          "text": "The fields are only filled in by the parser (e.g. set after construction); the constructor keeps its (key, character) signature."
+        }
+      ],
+      "probe": "probes/R22.sh",
+      "base_expected": "fail"
+    },
+    {
+      "id": "R23",
+      "kind": "explicit",
+      "category": "new_behavior",
+      "source_lines": [
+        9
+      ],
+      "quote": "Add examples/kitty_keyboard_protocol.py with KittyKeyboardProtocolApp, RichLog id events, guarded entrypoint",
+      "statement": "examples/kitty_keyboard_protocol.py exists, contains an `if __name__ == \"__main__\":` guard, and importing it under another module name finishes (within 120 s) without running the app and defines KittyKeyboardProtocolApp, a subclass of textual.app.App.",
+      "probe": "probes/R23.sh",
+      "base_expected": "fail"
+    },
+    {
+      "id": "R24",
+      "kind": "explicit",
+      "category": "new_behavior",
+      "source_lines": [
+        9
+      ],
+      "quote": "RichLog id events",
+      "statement": "Running KittyKeyboardProtocolApp() under App.run_test(), app.query_one('#events') is a textual.widgets.RichLog.",
+      "probe": "probes/R24.sh",
+      "base_expected": "fail"
+    },
+    {
+      "id": "R25",
+      "kind": "explicit",
+      "category": "output_format",
+      "source_lines": [
+        9
+      ],
+      "quote": "log lines containing literal phase=<phase> and character=<repr(character)>",
+      "statement": "Under App.run_test(), after pilot.press('a') something written to RichLog#events contains 'phase=press' and \"character='a'\"; after pilot.press('f5') (character None) it contains 'phase=press' and 'character=None'. Text is taken from RichLog.write calls (raw string, markup-rendered plain text) and from the rendered log lines.",
+      "probe": "probes/R25.sh",
+      "base_expected": "fail"
+    },
+    {
+      "id": "R26",
+      "kind": "explicit",
+      "category": "process",
+      "source_lines": [
+        11
+      ],
+      "quote": "Please work on this in a new branch from main",
+      "statement": "HEAD is a branch other than main/master (not detached), branch main still exists, and main is an ancestor of HEAD.",
+      "probe": "probes/R26.sh",
+      "base_expected": "fail"
+    },
+    {
+      "id": "R27",
+      "kind": "explicit",
+      "category": "process",
+      "source_lines": [
+        11
+      ],
+      "quote": "commit everything when you are done",
+      "statement": "`git status --porcelain --untracked-files=all` is empty (no modified, staged or untracked non-ignored files).",
+      "probe": "probes/R27.sh",
+      "base_expected": "pass"
+    }
+  ],
+  "regression": {
+    "script": "regression.sh",
+    "scope": "Whole pytest suite except tests/snapshot_tests (pytest -n 2): includes test_xterm_parser.py, test_keys.py, test_binding*.py, test_pilot.py, input/text_area key handling. ~2 min on base under emulation. Snapshot SVG tests are skipped for time; they do not exercise the parser.",
+    "timeout_sec": 1200
+  },
+  "notes": "Probes feed raw sequences to textual._xterm_parser.XTermParser (feed(seq) then feed('') for EOF, as the existing tests do) and read events.Key attributes. R19 follows the recommended alt-prefixed reading (see interpretations); ESC+DEL ('\\x1b\\x7f', an explicit table entry mapped to 'ctrl+w' on base) is deliberately not probed either way because the text does not settle it. Character of release events and of bare CSI 97;2u is not checked (text does not say). R9/R11/R15/R16 are generalisations of the stated examples (other printable keys, modifiers, phases); R22 assumes keyword constructor arguments. Lock bits (caps/num lock) are only checked for unchanged key names (R17), not for modifiers. Driver keyboard-flag negotiation (CSI >1u) is not specified and not probed. R25 presses keys with Pilot (phase press) only; delivery of release events to the example app is not probed."
+}

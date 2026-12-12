@@ -1,0 +1,60 @@
+[
+ {
+  "desc": "finally runs after a successful body",
+  "expr": "try { 1 } catch { 2 } finally { bump(\"f\") }",
+  "want": 1,
+  "counts": {
+   "f": 1
+  }
+ },
+ {
+  "desc": "finally runs after a caught error",
+  "expr": "try { throw(\"x\") } catch { 2 } finally { bump(\"f\") }",
+  "want": 2,
+  "counts": {
+   "f": 1
+  }
+ },
+ {
+  "desc": "finally runs when the error is not caught; error still propagates",
+  "expr": "try { throw(\"dis\" + \"k\") } catch e is \"network\" { 2 } finally { bump(\"f\") }",
+  "want_runtime_error": true,
+  "error_contains": "disk",
+  "counts": {
+   "f": 1
+  }
+ },
+ {
+  "desc": "finally runs when the handler throws; handler error propagates",
+  "expr": "try { throw(\"x\") } catch { throw(\"hand\" + \"ler\") } finally { bump(\"f\") }",
+  "want_runtime_error": true,
+  "error_contains": "handler",
+  "counts": {
+   "f": 1
+  }
+ },
+ {
+  "desc": "finally runs after (not before) the body",
+  "expr": "try { bump(\"o\") } catch { 0 } finally { bump(\"o\") }",
+  "want": 1,
+  "counts": {
+   "o": 2
+  }
+ },
+ {
+  "desc": "finally runs after (not before) the handler",
+  "expr": "try { throw(\"x\") } catch { bump(\"o\") } finally { bump(\"o\") }",
+  "want": 1,
+  "counts": {
+   "o": 2
+  }
+ },
+ {
+  "desc": "finally with a named catch",
+  "expr": "try { [1][5] } catch e { errtype(e) } finally { bump(\"f\") }",
+  "want": "index",
+  "counts": {
+   "f": 1
+  }
+ }
+]

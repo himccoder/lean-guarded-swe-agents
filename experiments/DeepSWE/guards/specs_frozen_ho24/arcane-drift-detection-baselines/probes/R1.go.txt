@@ -1,0 +1,111 @@
+package models_test
+
+import (
+	"encoding/json"
+	"path/filepath"
+	"reflect"
+	"testing"
+	"time"
+
+	"github.com/getarcaneapp/arcane/backend/internal/models"
+	glsqlite "github.com/glebarez/sqlite"
+	"gorm.io/gorm"
+)
+
+func TestGuardR1(t *testing.T) {
+	// ContainerConfig field types
+	cc := models.ContainerConfig{
+		Image: "nginx:1", RestartPolicy: "always", NetworkMode: "bridge",
+		Env: []string{"A=1", "B=2"}, Ports: []string{"80:80"}, Volumes: []string{"/a:/b"},
+		Labels: map[string]string{"k": "v"}, MemoryLimit: int64(1024), CpuLimit: float64(1.5),
+	}
+	raw, _ := json.Marshal(cc)
+	var m map[string]any
+	_ = json.Unmarshal(raw, &m)
+	for _, k := range []string{"image", "restartPolicy", "networkMode", "env", "ports", "volumes", "labels", "memoryLimit", "cpuLimit"} {
+		if _, ok := m[k]; !ok {
+			t.Errorf("VIOLATION: ContainerConfig JSON should use lowerCamelCase key %q; marshaled keys were %v", k, reflect.ValueOf(m).MapKeys())
+		}
+	}
+
+	// table names
+	if got := (models.EnvironmentBaseline{}).TableName(); got != "environment_baselines" {
+		t.Errorf("VIOLATION: EnvironmentBaseline.TableName() = %q, want environment_baselines", got)
+	}
+	if got := (models.DriftRecord{}).TableName(); got != "drift_records" {
+		t.Errorf("VIOLATION: DriftRecord.TableName() = %q, want drift_records", got)
+	}
+	if got := (models.ComplianceSnapshot{}).TableName(); got != "compliance_snapshots" {
+		t.Errorf("VIOLATION: ComplianceSnapshot.TableName() = %q, want compliance_snapshots", got)
+	}
+
+	// field types by compile-time assignment
+	now := time.Now()
+	var jsonField models.JSON
+	b := models.EnvironmentBaseline{
+		EnvironmentID: "e", Name: "n", Description: "d", CreatedBy: "u",
+		ContainerConfigs: jsonField, CapturedAt: now, ContainerCount: 1, IsActive: true,
+	}
+	b.ID = "id1"
+	dr := models.DriftRecord{
+		BaselineID: "b", EnvironmentID: "e", ContainerName: "c", ContainerID: "cid", DriftType: "image_changed",
+		Field: "", ExpectedValue: "x", ActualValue: "y", Severity: "critical", Status: "detected",
+		DetectedAt: now, ResolvedAt: (*time.Time)(nil),
+	}
+	dr.ID = "d1"
+	snap := models.ComplianceSnapshot{
+		EnvironmentID: "e", BaselineID: "b", TotalContainers: 1, CompliantContainers: 1, DriftedContainers: 0,
+		MissingContainers: 0, AddedContainers: 0, CriticalDrifts: 0, HighDrifts: 0, MediumDrifts: 0, LowDrifts: 0,
+		ComplianceScore: float64(100),
+	}
+	snap.ID = "s1"
+
+	// Get/Set round trip
+	in := map[string]models.ContainerConfig{"web": cc, "db": {Image: "pg:15"}}
+	if err := b.SetContainerConfigs(in); err != nil {
+		t.Fatalf("VIOLATION: SetContainerConfigs returned error: %v", err)
+	}
+
+	// persist + reload with gorm
+	db, err := gorm.Open(glsqlite.Open("file:"+filepath.Join(t.TempDir(), "m.db")), &gorm.Config{})
+	if err != nil {
+		t.Fatalf("PROBE_ERROR %v", err)
+	}
+	if err := db.AutoMigrate(&models.EnvironmentBaseline{}, &models.DriftRecord{}, &models.ComplianceSnapshot{}); err != nil {
+		t.Fatalf("VIOLATION: AutoMigrate failed for the new models: %v", err)
+	}
+	if err := db.Create(&b).Error; err != nil {
+		t.Fatalf("VIOLATION: cannot save EnvironmentBaseline: %v", err)
+	}
+	if err := db.Create(&dr).Error; err != nil {
+		t.Fatalf("VIOLATION: cannot save DriftRecord: %v", err)
+	}
+	if err := db.Create(&snap).Error; err != nil {
+		t.Fatalf("VIOLATION: cannot save ComplianceSnapshot: %v", err)
+	}
+	var back models.EnvironmentBaseline
+	if err := db.First(&back, "id = ?", "id1").Error; err != nil {
+		t.Fatalf("VIOLATION: cannot reload EnvironmentBaseline: %v", err)
+	}
+	out, err := back.GetContainerConfigs()
+	if err != nil {
+		t.Fatalf("VIOLATION: GetContainerConfigs after reload returned error: %v", err)
+	}
+	if len(out) != 2 || !reflect.DeepEqual(out["web"], cc) || out["db"].Image != "pg:15" {
+		t.Errorf("VIOLATION: SetContainerConfigs/GetContainerConfigs round trip through the database lost data: got %+v", out)
+	}
+	var col string
+	if ct, err := db.Migrator().ColumnTypes(&models.EnvironmentBaseline{}); err == nil {
+		for _, c := range ct {
+			if c.Name() == "container_configs" {
+				col = c.DatabaseTypeName()
+			}
+		}
+	}
+	if col == "" {
+		t.Errorf("VIOLATION: environment_baselines has no column container_configs")
+	}
+	if !db.Migrator().HasIndex(&models.DriftRecord{}, "BaselineID") {
+		t.Errorf("VIOLATION: DriftRecord.BaselineID should be indexed (gorm index tag)")
+	}
+}

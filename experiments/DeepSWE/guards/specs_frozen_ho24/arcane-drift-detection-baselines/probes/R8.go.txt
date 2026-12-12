@@ -1,0 +1,106 @@
+package services_test
+
+import (
+	"testing"
+	"time"
+
+	"github.com/getarcaneapp/arcane/backend/internal/models"
+)
+
+func TestGuardR8(t *testing.T) {
+	ctx := gctx()
+	svc, _ := gnewSvc(t)
+	lab := func(v string) map[string]string { return map[string]string{"k": v} }
+	base := map[string]models.ContainerConfig{
+		"a": {Image: "x"}, "b": {Image: "x"}, "c": {Image: "x"}, "d": {Image: "x", Labels: lab("v")},
+	}
+	if _, err := svc.CaptureBaselineFromConfigs(ctx, "env", "b", "", "u", base); err != nil {
+		t.Fatalf("VIOLATION: capture failed: %v", err)
+	}
+	drifted := map[string]models.ContainerConfig{
+		"a": {Image: "y"}, "b": {Image: "y"}, "c": {Image: "y"}, "d": {Image: "y", Labels: lab("w")},
+	}
+	if _, err := svc.DetectDriftFromConfigs(ctx, "env", drifted); err != nil {
+		t.Fatalf("VIOLATION: detect failed: %v", err)
+	}
+	recs, err := svc.GetActiveDrifts(ctx, "env")
+	if err != nil || len(recs) != 5 {
+		t.Fatalf("VIOLATION: expected 5 active drift records after first detect (a,b,c,d image + d label); got %d err=%v: %s", len(recs), err, gtypes(recs))
+	}
+	idOf := func(name, typ string) string {
+		for _, r := range recs {
+			if r.ContainerName == name && r.DriftType == typ {
+				return r.ID
+			}
+		}
+		t.Fatalf("PROBE_ERROR no %s record for %s", typ, name)
+		return ""
+	}
+	aID, bID := idOf("a", "image_changed"), idOf("b", "image_changed")
+	if err := svc.AcknowledgeDrift(ctx, aID); err != nil {
+		t.Errorf("VIOLATION: AcknowledgeDrift returned error: %v", err)
+	}
+	if err := svc.IgnoreDrift(ctx, bID); err != nil {
+		t.Errorf("VIOLATION: IgnoreDrift returned error: %v", err)
+	}
+	active, _ := svc.GetActiveDrifts(ctx, "env")
+	for _, r := range active {
+		if r.ID == aID || r.ID == bID || r.Status != "detected" {
+			t.Errorf("VIOLATION: GetActiveDrifts must return only Status=\"detected\" records; it returned %s", gtypes(active))
+			break
+		}
+	}
+	if len(active) != 3 {
+		t.Errorf("VIOLATION: after acknowledging one and ignoring one of 5 records GetActiveDrifts should return 3, got %d: %s", len(active), gtypes(active))
+	}
+	all, _, _ := svc.GetDriftRecords(ctx, "env", 50, 0)
+	st := map[string]string{}
+	for _, r := range all {
+		st[r.ID] = r.Status
+	}
+	if st[aID] != "acknowledged" || st[bID] != "ignored" {
+		t.Errorf("VIOLATION: after AcknowledgeDrift/IgnoreDrift statuses should be \"acknowledged\"/\"ignored\"; got %q / %q", st[aID], st[bID])
+	}
+
+	// condition clears for everything except d's label
+	fixed := map[string]models.ContainerConfig{
+		"a": {Image: "x"}, "b": {Image: "x"}, "c": {Image: "x"}, "d": {Image: "x", Labels: lab("w")},
+	}
+	before := time.Now().Add(-time.Second)
+	if _, err := svc.DetectDriftFromConfigs(ctx, "env", fixed); err != nil {
+		t.Fatalf("VIOLATION: detect failed: %v", err)
+	}
+	after := time.Now().Add(time.Second)
+	all, total, _ := svc.GetDriftRecords(ctx, "env", 50, 0)
+	if total < 5 {
+		t.Errorf("VIOLATION: GetDriftRecords must keep resolved/acknowledged/ignored records (all statuses); total=%d", total)
+	}
+	byID := map[string]models.DriftRecord{}
+	for _, r := range all {
+		byID[r.ID] = r
+	}
+	if r := byID[aID]; r.Status != "acknowledged" || r.ResolvedAt != nil {
+		t.Errorf("VIOLATION: an \"acknowledged\" record must never auto-resolve; got status=%q resolvedAt=%v", r.Status, r.ResolvedAt)
+	}
+	if r := byID[bID]; r.Status != "ignored" || r.ResolvedAt != nil {
+		t.Errorf("VIOLATION: an \"ignored\" record must never auto-resolve; got status=%q resolvedAt=%v", r.Status, r.ResolvedAt)
+	}
+	cID := idOf("c", "image_changed")
+	if r := byID[cID]; r.Status != "resolved" || r.ResolvedAt == nil || r.ResolvedAt.Before(before) || r.ResolvedAt.After(after) {
+		t.Errorf("VIOLATION: a \"detected\" record whose condition cleared (container c image back to x) must become Status \"resolved\" with ResolvedAt=now; got status=%q resolvedAt=%v", r.Status, r.ResolvedAt)
+	}
+	dImg := idOf("d", "image_changed")
+	if r := byID[dImg]; r.Status != "resolved" || r.ResolvedAt == nil {
+		t.Errorf("VIOLATION: d's image drift cleared and must be resolved even though d's label drift persists; got status=%q", r.Status)
+	}
+	active, _ = svc.GetActiveDrifts(ctx, "env")
+	if len(active) < 1 {
+		t.Errorf("VIOLATION: d's label drift persists and must stay detected/active; GetActiveDrifts returned none")
+	}
+	for _, r := range active {
+		if r.ContainerName != "d" || r.DriftType != "label_changed" {
+			t.Errorf("VIOLATION: after the fix only d's label_changed should remain active; got %s", gtypes(active))
+			break
+		}
+	}
+}

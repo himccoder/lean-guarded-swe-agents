@@ -1,0 +1,78 @@
+{
+ "container_rc": 0,
+ "setup": null,
+ "probes": {
+  "R0": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "config with a `retry` object (attempts/delay/max_delay) was rejected: yaml: unmarshal errors:\nconfig with a `retry` object (attempts/delay/max_delay) was rejected: yaml: unmarshal errors:\n"
+  },
+  "R1": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "GUARD_NOINFO: config rejected: yaml: unmarshal errors:\n"
+  },
+  "R2": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "GUARD_NOINFO: config rejected: yaml: unmarshal errors:\n"
+  },
+  "R3": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "GUARD_NOINFO: config rejected: yaml: unmarshal errors:\n"
+  },
+  "R4": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "GUARD_NOINFO: config rejected: yaml: unmarshal errors:\n"
+  },
+  "R5": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "GUARD_NOINFO: config rejected: yaml: unmarshal errors:\n"
+  },
+  "R6": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "GUARD_NOINFO: config rejected: yaml: unmarshal errors:\n"
+  },
+  "R7": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "GUARD_NOINFO: config rejected: yaml: unmarshal errors:\n"
+  },
+  "R8": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "GUARD_NOINFO: config rejected: yaml: unmarshal errors:\nGUARD_NOINFO: config rejected: yaml: unmarshal errors:\n"
+  },
+  "R9": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "GUARD_NOINFO: config rejected: yaml: unmarshal errors:\nGUARD_NOINFO: config rejected: yaml: unmarshal errors:\n"
+  },
+  "R10": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": ""
+  }
+ },
+ "regression": {
+  "rc": 0,
+  "n_passed": 203,
+  "log_tail": ""
+ },
+ "repo_changed": false
+}

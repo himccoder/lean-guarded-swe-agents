@@ -1,0 +1,34 @@
+[
+ {
+  "desc": "retry re-executes the body; its success value is the result",
+  "expr": "try { flaky(\"a\", 2) } catch { retry }",
+  "want": 2,
+  "counts": {
+   "a": 2
+  }
+ },
+ {
+  "desc": "retry from a named catch",
+  "expr": "try { flaky(\"a\", 3) } catch e { retry }",
+  "want": 3,
+  "counts": {
+   "a": 3
+  }
+ },
+ {
+  "desc": "retry from a filtered catch",
+  "expr": "try { flaky(\"a\", 3) } catch e is \"transient\" { retry }",
+  "want": 3,
+  "counts": {
+   "a": 3
+  }
+ },
+ {
+  "desc": "retry nested inside an expression of the catch block",
+  "expr": "let limit = 5; try { flaky(\"a\", 2) } catch { limit > 0 ? retry : -1 }",
+  "want": 2,
+  "counts": {
+   "a": 2
+  }
+ }
+]

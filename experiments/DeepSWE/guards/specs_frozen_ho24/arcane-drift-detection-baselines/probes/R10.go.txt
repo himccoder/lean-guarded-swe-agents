@@ -1,0 +1,79 @@
+package services_test
+
+import (
+	"testing"
+
+	"github.com/getarcaneapp/arcane/backend/internal/services"
+)
+
+func TestGuardR10(t *testing.T) {
+	ctx := gctx()
+	db := gdb(t)
+
+	// nil settings service => enabled
+	svcNil := services.NewDriftDetectionService(db, nil, nil, nil, nil, nil)
+	if !svcNil.IsEnabled(ctx) {
+		t.Errorf("VIOLATION: IsEnabled must return true when the settingsService dependency is nil")
+	}
+	if err := svcNil.RunAllEnvironments(ctx); err != nil {
+		t.Errorf("VIOLATION: RunAllEnvironments with nil dockerService/containerService must return nil; got %v", err)
+	}
+
+	st, err := services.NewSettingsService(ctx, db)
+	if err != nil {
+		t.Fatalf("PROBE_ERROR NewSettingsService: %v", err)
+	}
+	if err := st.EnsureDefaultSettings(ctx); err != nil {
+		t.Fatalf("PROBE_ERROR EnsureDefaultSettings: %v", err)
+	}
+	if err := st.LoadDatabaseSettings(ctx); err != nil {
+		t.Fatalf("PROBE_ERROR LoadDatabaseSettings: %v", err)
+	}
+	// defaults
+	if v := st.GetBoolSetting(ctx, "driftDetectionEnabled", false); !v {
+		t.Errorf("VIOLATION: settings key \"driftDetectionEnabled\" should exist with default \"true\" (GetBoolSetting with fallback false returned false)")
+	}
+	if v := st.GetStringSetting(ctx, "driftDetectionInterval", "FALLBACK"); v != "0 0 * * * *" {
+		t.Errorf("VIOLATION: settings key \"driftDetectionInterval\" should exist with default \"0 0 * * * *\"; got %q", v)
+	}
+	var cnt int64
+	db.WithContext(ctx).Table("settings").Where("key IN ?", []string{"driftDetectionEnabled", "driftDetectionInterval"}).Count(&cnt)
+	if cnt != 2 {
+		t.Errorf("VIOLATION: EnsureDefaultSettings should persist both driftDetectionEnabled and driftDetectionInterval rows; found %d", cnt)
+	}
+
+	svc := services.NewDriftDetectionService(db, nil, nil, nil, st, nil)
+	if !svc.IsEnabled(ctx) {
+		t.Errorf("VIOLATION: IsEnabled with default settings should be true (driftDetectionEnabled defaults to true)")
+	}
+	if err := st.SetBoolSetting(ctx, "driftDetectionEnabled", false); err != nil {
+		t.Fatalf("VIOLATION: setting \"driftDetectionEnabled\" to false failed (setting not registered?): %v", err)
+	}
+	if svc.IsEnabled(ctx) {
+		t.Errorf("VIOLATION: IsEnabled must read the \"driftDetectionEnabled\" setting; it returned true after setting it to false")
+	}
+	// disabled + non-nil docker/container services: returns nil immediately without touching them
+	svcDis := services.NewDriftDetectionService(db, &services.DockerClientService{}, &services.ContainerService{}, nil, st, nil)
+	if err := svcDis.RunAllEnvironments(ctx); err != nil {
+		t.Errorf("VIOLATION: RunAllEnvironments when disabled must return nil; got %v", err)
+	}
+	if err := st.SetBoolSetting(ctx, "driftDetectionEnabled", true); err != nil {
+		t.Fatalf("VIOLATION: re-enabling setting failed: %v", err)
+	}
+	if !svc.IsEnabled(ctx) {
+		t.Errorf("VIOLATION: IsEnabled should return true again after setting driftDetectionEnabled=true")
+	}
+	// nil docker, enabled: returns nil
+	if err := svc.RunAllEnvironments(ctx); err != nil {
+		t.Errorf("VIOLATION: RunAllEnvironments with nil docker/container services must return nil even when enabled; got %v", err)
+	}
+	// only one of docker/container nil
+	svcHalf := services.NewDriftDetectionService(db, &services.DockerClientService{}, nil, nil, st, nil)
+	if err := svcHalf.RunAllEnvironments(ctx); err != nil {
+		t.Errorf("VIOLATION: RunAllEnvironments with a nil containerService must return nil immediately; got %v", err)
+	}
+	svcHalf2 := services.NewDriftDetectionService(db, nil, &services.ContainerService{}, nil, st, nil)
+	if err := svcHalf2.RunAllEnvironments(ctx); err != nil {
+		t.Errorf("VIOLATION: RunAllEnvironments with a nil dockerService must return nil immediately; got %v", err)
+	}
+}

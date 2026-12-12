@@ -1,0 +1,375 @@
+{
+ "container_rc": 0,
+ "setup": {
+  "rc": 0,
+  "log_tail": "core probe suite: vitest rc=1\nprompts probe suite: vitest rc=1\n"
+ },
+ "probes": {
+  "R1": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": ""
+  },
+  "R2": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": ""
+  },
+  "R3": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "new AutocompletePrompt({options: <function>, ...}) threw: TypeError: options is not iterable\n"
+  },
+  "R4": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "new AutocompletePrompt({options: <function>, ...}) threw: TypeError: options is not iterable\n"
+  },
+  "R5": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "new AutocompletePrompt({options: <function>, ...}) threw: TypeError: options is not iterable\n"
+  },
+  "R6": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "new AutocompletePrompt({options: <function>, ...}) threw: TypeError: options is not iterable\n"
+  },
+  "R7": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "new AutocompletePrompt({options: <function>, ...}) threw: TypeError: options is not iterable\n"
+  },
+  "R8": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "new AutocompletePrompt({options: <function>, ...}) threw: TypeError: options is not iterable\n"
+  },
+  "R9": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "new AutocompletePrompt({options: <function>, ...}) threw: TypeError: options is not iterable\n"
+  },
+  "R10": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "new AutocompletePrompt({options: <function>, ...}) threw: TypeError: options is not iterable\n"
+  },
+  "R11": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "new AutocompletePrompt({options: <function>, ...}) threw: TypeError: options is not iterable\n"
+  },
+  "R12": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "new AutocompletePrompt({options: <function>, ...}) threw: TypeError: options is not iterable\n"
+  },
+  "R13": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "new AutocompletePrompt({options: <function>, ...}) threw: TypeError: options is not iterable\n"
+  },
+  "R14": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "new AutocompletePrompt({options: <function>, ...}) threw: TypeError: options is not iterable\n"
+  },
+  "R15": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "new AutocompletePrompt({options: <function>, ...}) threw: TypeError: options is not iterable\n"
+  },
+  "R16": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "new AutocompletePrompt({options: <function>, ...}) threw: TypeError: options is not iterable\n"
+  },
+  "R17": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "new AutocompletePrompt({options: <function>, ...}) threw: TypeError: options is not iterable\n"
+  },
+  "R18": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "new AutocompletePrompt({options: <function>, ...}) threw: TypeError: options is not iterable\n"
+  },
+  "R19": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "new AutocompletePrompt({options: <function>, ...}) threw: TypeError: options is not iterable\n"
+  },
+  "R20": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "new AutocompletePrompt({options: <function>, ...}) threw: TypeError: options is not iterable\n"
+  },
+  "R21": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "new AutocompletePrompt({options: <function>, ...}) threw: TypeError: options is not iterable\n"
+  },
+  "R22": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "new AutocompletePrompt({options: <function>, ...}) threw: TypeError: options is not iterable\n"
+  },
+  "R23": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "new AutocompletePrompt({options: <function>, ...}) threw: TypeError: options is not iterable\n"
+  },
+  "R24": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "new AutocompletePrompt({options: <function>, ...}) threw: TypeError: options is not iterable\n"
+  },
+  "R25": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "new AutocompletePrompt({options: <function>, ...}) threw: TypeError: options is not iterable\n"
+  },
+  "R26": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "new AutocompletePrompt({options: <function>, ...}) threw: TypeError: options is not iterable\n"
+  },
+  "R27": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "new AutocompletePrompt({options: <function>, ...}) threw: TypeError: options is not iterable\n"
+  },
+  "R29": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "new AutocompletePrompt({options: <function>, ...}) threw: TypeError: options is not iterable\n"
+  },
+  "R30": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "new AutocompletePrompt({options: <function>, ...}) threw: TypeError: options is not iterable\n"
+  },
+  "R31": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "new AutocompletePrompt({options: <function>, ...}) threw: TypeError: options is not iterable\n"
+  },
+  "R32": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "new AutocompletePrompt({options: <function>, ...}) threw: TypeError: options is not iterable\n"
+  },
+  "R33": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "new AutocompletePrompt({options: <function>, ...}) threw: TypeError: options is not iterable\n"
+  },
+  "R34": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "new AutocompletePrompt({options: <function>, ...}) threw: TypeError: options is not iterable\n"
+  },
+  "R35": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "new AutocompletePrompt({options: <function>, ...}) threw: TypeError: options is not iterable\n"
+  },
+  "R36": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "new AutocompletePrompt({options: <function>, ...}) threw: TypeError: options is not iterable\n"
+  },
+  "R37": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "new AutocompletePrompt({options: <function>, ...}) threw: TypeError: options is not iterable\n"
+  },
+  "R38": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "new AutocompletePrompt({options: <function>, ...}) threw: TypeError: options is not iterable\n"
+  },
+  "R39": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "new AutocompletePrompt({options: <function>, ...}) threw: TypeError: options is not iterable\n"
+  },
+  "R40": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "new AutocompletePrompt({options: <function>, ...}) threw: TypeError: options is not iterable\n"
+  },
+  "R41": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "new AutocompletePrompt({options: <function>, ...}) threw: TypeError: options is not iterable\n"
+  },
+  "R42": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "new AutocompletePrompt({options: <function>, ...}) threw: TypeError: options is not iterable\n"
+  },
+  "R43": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "new AutocompletePrompt({options: <function>, ...}) threw: TypeError: options is not iterable\n"
+  },
+  "R44": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "[submit aborts the in-flight fetch] new AutocompletePrompt({options: <function>, ...}) threw: TypeError: options is not iterable\n[cancel aborts the in-flight fetch] new AutocompletePrompt({options: <function>, ...}) threw: TypeError: options is not iterable\n[close (prompt signal aborted) aborts the in-flight fetch] new AutocompletePrompt({options: <function>, ...}) threw: TypeError: options is not iterable\n"
+  },
+  "R45": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "[submit clears the debounce timer] new AutocompletePrompt({options: <function>, ...}) threw: TypeError: options is not iterable\n[cancel clears the debounce timer] new AutocompletePrompt({options: <function>, ...}) threw: TypeError: options is not iterable\n[close (prompt signal aborted) clears the debounce timer] new AutocompletePrompt({options: <function>, ...}) threw: TypeError: options is not iterable\n"
+  },
+  "R46": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "[submit clears the retry timer] new AutocompletePrompt({options: <function>, ...}) threw: TypeError: options is not iterable\n[cancel clears the retry timer] new AutocompletePrompt({options: <function>, ...}) threw: TypeError: options is not iterable\n[close (prompt signal aborted) clears the retry timer] new AutocompletePrompt({options: <function>, ...}) threw: TypeError: options is not iterable\n"
+  },
+  "R47": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "[submit clears the min-duration timer (deferred result never applied or rendered)] new AutocompletePrompt({options: <function>, ...}) threw: TypeError: options is not iterable\n[cancel clears the min-duration timer (deferred result never applied or rendered)] new AutocompletePrompt({options: <function>, ...}) threw: TypeError: options is not iterable\n[close (prompt signal aborted) clears the min-duration timer (deferred result never applied or rendered)] new AutocompletePrompt({options: <function>, ...}) threw: TypeError: options is not iterable\n"
+  },
+  "R48": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "new AutocompletePrompt({options: <function>, ...}) threw: TypeError: options is not iterable\n"
+  },
+  "R49": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "new AutocompletePrompt({options: <function>, ...}) threw: TypeError: options is not iterable\n"
+  },
+  "R50": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "new AutocompletePrompt({options: <function>, ...}) threw: TypeError: options is not iterable\n"
+  },
+  "R51": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "new AutocompletePrompt({options: <function>, ...}) threw: TypeError: options is not iterable\n"
+  },
+  "R52": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "[autocomplete passes debounceMs through to the core prompt] autocomplete({options: <async fn>, ...}) threw: TypeError: options is not iterable\n[autocomplete passes cacheResults through to the core prompt] autocomplete({options: <async fn>, ...}) threw: TypeError: options is not iterable\n[autocomplete passes maxCacheSize through to the core prompt] autocomplete({options: <async fn>, ...}) threw: TypeError: options is not iterable\n[autocomplete passes minSearchLength through to the core prompt] autocomplete({options: <async fn>, ...}) threw: TypeError: options is not iterable\n[autocomplete passes maxRetries through to the core prompt] autocomplete({options: <async fn>, ...}) threw: TypeError: options is not iterable\n"
+  },
+  "R53": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "[autocompleteMultiselect passes debounceMs through to the core prompt] autocompleteMultiselect({options: <async fn>, ...}) threw: TypeError: options is not iterable\n[autocompleteMultiselect passes cacheResults through to the core prompt] autocompleteMultiselect({options: <async fn>, ...}) threw: TypeError: options is not iterable\n[autocompleteMultiselect passes maxCacheSize through to the core prompt] autocompleteMultiselect({options: <async fn>, ...}) threw: TypeError: options is not iterable\n[autocompleteMultiselect passes minSearchLength through to the core prompt] autocompleteMultiselect({options: <async fn>, ...}) threw: TypeError: options is not iterable\n[autocompleteMultiselect passes maxRetries through to the core prompt] autocompleteMultiselect({options: <async fn>, ...}) threw: TypeError: options is not iterable\n"
+  },
+  "R54": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "[autocomplete shows \"Type at least N characters\" when the search is too short] autocomplete({options: <async fn>, ...}) threw: TypeError: options is not iterable\n[autocompleteMultiselect shows \"Type at least N characters\" when the search is too short] autocompleteMultiselect({options: <async fn>, ...}) threw: TypeError: options is not iterable\n"
+  },
+  "R55": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "[autocomplete honors loadingMessage] autocomplete({options: <async fn>, ...}) threw: TypeError: options is not iterable\n[autocompleteMultiselect honors loadingMessage] autocompleteMultiselect({options: <async fn>, ...}) threw: TypeError: options is not iterable\n"
+  },
+  "R56": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "[autocomplete honors noResultsMessage] autocomplete({options: <async fn>, ...}) threw: TypeError: options is not iterable\n[autocompleteMultiselect honors noResultsMessage] autocompleteMultiselect({options: <async fn>, ...}) threw: TypeError: options is not iterable\n"
+  },
+  "R57": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": ""
+  },
+  "R58": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": ""
+  },
+  "R59": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "TypeScript rejects the async-options interface (options: async (search, {signal}) => ..., debounceMs, cacheResults, ..., loadingMessage, noResultsMessage; loading/loadError/searchTooShort/retryCount/clearCache):\n(22,59): error TS2322: Type '(search: string, { signal }: { signal: AbortSignal; }) => Promise<Opt[]>' is not assignable to type 'Opt[] | ((this: AutocompletePrompt<Opt>) => Opt[])'.\n(23,49): error TS2322: Type '() => Promise<Opt[]>' is not assignable to type 'Opt[] | ((this: AutocompletePrompt<Opt>) => Opt[])'.\n(24,31): error TS2339: Property 'loading' does not exist on type 'AutocompletePrompt<Opt>'.\n(24,42): error TS2339: Property 'loadError' does not exist on type 'AutocompletePrompt<Opt>'.\n"
+  },
+  "R60": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "expected the work on a new branch created from main; HEAD is 'main'\n"
+  },
+  "R61": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "nothing committed: HEAD is still main's base commit 8a96e2d; commit the work\n"
+  }
+ },
+ "regression": {
+  "rc": 0,
+  "n_passed": 640,
+  "log_tail": "core: rc=0, passing=103\nprompts: rc=0, passing=537\n"
+ },
+ "repo_changed": false
+}

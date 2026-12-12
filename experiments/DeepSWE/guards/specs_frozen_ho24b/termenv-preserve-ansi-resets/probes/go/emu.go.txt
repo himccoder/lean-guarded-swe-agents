@@ -1,0 +1,278 @@
+package main
+
+import (
+	"fmt"
+	"os"
+	"strings"
+)
+
+// ---- tiny terminal emulator: tracks SGR state and OSC 8 link per visible rune ----
+
+type State struct {
+	Bold, Faint, Italic, Underline, Blink, Reverse, Cross, Over bool
+	Fg, Bg                                                     string
+}
+
+func (s State) Default() bool { return s == State{} }
+func (s State) String() string {
+	var p []string
+	add := func(b bool, n string) {
+		if b {
+			p = append(p, n)
+		}
+	}
+	add(s.Bold, "bold")
+	add(s.Faint, "faint")
+	add(s.Italic, "italic")
+	add(s.Underline, "underline")
+	add(s.Blink, "blink")
+	add(s.Reverse, "reverse")
+	add(s.Cross, "crossout")
+	add(s.Over, "overline")
+	if s.Fg != "" {
+		p = append(p, "fg="+s.Fg)
+	}
+	if s.Bg != "" {
+		p = append(p, "bg="+s.Bg)
+	}
+	if len(p) == 0 {
+		return "plain"
+	}
+	return strings.Join(p, "+")
+}
+
+type Cell struct {
+	R    rune
+	S    State
+	Link string
+}
+
+type Emu struct {
+	Cells  []Cell
+	End    State
+	Link   string // link open at end of string
+	Broken bool   // an escape sequence was cut off / malformed
+}
+
+func (e Emu) Text() string {
+	var b strings.Builder
+	for _, c := range e.Cells {
+		b.WriteRune(c.R)
+	}
+	return b.String()
+}
+
+func applySGR(st *State, params string) {
+	if params == "" {
+		*st = State{}
+		return
+	}
+	ps := strings.Split(params, ";")
+	num := func(i int) int {
+		if i >= len(ps) || ps[i] == "" {
+			return 0
+		}
+		n := 0
+		for _, c := range ps[i] {
+			if c < '0' || c > '9' {
+				return -1
+			}
+			n = n*10 + int(c-'0')
+		}
+		return n
+	}
+	for i := 0; i < len(ps); i++ {
+		n := num(i)
+		switch {
+		case n == 0:
+			*st = State{}
+		case n == 1:
+			st.Bold = true
+		case n == 2:
+			st.Faint = true
+		case n == 3:
+			st.Italic = true
+		case n == 4:
+			st.Underline = true
+		case n == 5:
+			st.Blink = true
+		case n == 7:
+			st.Reverse = true
+		case n == 9:
+			st.Cross = true
+		case n == 53:
+			st.Over = true
+		case n == 22:
+			st.Bold, st.Faint = false, false
+		case n == 23:
+			st.Italic = false
+		case n == 24:
+			st.Underline = false
+		case n == 25:
+			st.Blink = false
+		case n == 27:
+			st.Reverse = false
+		case n == 29:
+			st.Cross = false
+		case n == 55:
+			st.Over = false
+		case (n >= 30 && n <= 37) || (n >= 90 && n <= 97):
+			st.Fg = fmt.Sprint(n)
+		case (n >= 40 && n <= 47) || (n >= 100 && n <= 107):
+			st.Bg = fmt.Sprint(n)
+		case n == 39:
+			st.Fg = ""
+		case n == 49:
+			st.Bg = ""
+		case n == 38 || n == 48:
+			v := fmt.Sprint(n)
+			k := 0
+			if num(i+1) == 5 {
+				k = 2
+			} else if num(i+1) == 2 {
+				k = 4
+			}
+			spec := strings.Join(ps[i:min(len(ps), i+1+k)], ":")
+			i += k
+			if n == 38 {
+				st.Fg = spec
+			} else {
+				st.Bg = spec
+			}
+			_ = v
+		}
+	}
+}
+
+func min(a, b int) int {
+	if a < b {
+		return a
+	}
+	return b
+}
+
+func Emulate(s string) Emu {
+	var e Emu
+	var st State
+	link := ""
+	rs := []rune(s)
+	for i := 0; i < len(rs); {
+		r := rs[i]
+		if r == 0x1b {
+			if i+1 >= len(rs) {
+				e.Broken = true
+				break
+			}
+			switch rs[i+1] {
+			case '[':
+				j := i + 2
+				for j < len(rs) && !(rs[j] >= 0x40 && rs[j] <= 0x7e) {
+					j++
+				}
+				if j >= len(rs) {
+					e.Broken = true
+					i = len(rs)
+					continue
+				}
+				if rs[j] == 'm' {
+					applySGR(&st, string(rs[i+2:j]))
+				}
+				i = j + 1
+				continue
+			case ']':
+				j := i + 2
+				end := -1
+				for j < len(rs) {
+					if rs[j] == 0x07 {
+						end = j + 1
+						break
+					}
+					if rs[j] == 0x1b && j+1 < len(rs) && rs[j+1] == '\\' {
+						end = j + 2
+						break
+					}
+					j++
+				}
+				if end < 0 {
+					e.Broken = true
+					i = len(rs)
+					continue
+				}
+				body := string(rs[i+2 : j])
+				if strings.HasPrefix(body, "8;") {
+					parts := strings.SplitN(body, ";", 3)
+					if len(parts) == 3 {
+						link = parts[2]
+					}
+				}
+				i = end
+				continue
+			default:
+				e.Broken = true
+				i += 2
+				continue
+			}
+		}
+		i++
+		if r == 0x200b {
+			continue
+		}
+		e.Cells = append(e.Cells, Cell{R: r, S: st, Link: link})
+	}
+	e.End = st
+	e.Link = link
+	return e
+}
+
+// ---- reporting ----
+
+var lines []string
+
+func note(format string, a ...interface{}) {
+	lines = append(lines, fmt.Sprintf(format, a...))
+}
+
+func finish() {
+	if len(lines) == 0 {
+		os.Exit(0)
+	}
+	if len(lines) > 5 {
+		lines = lines[:5]
+	}
+	for _, l := range lines {
+		if len(l) > 300 {
+			l = l[:300] + "..."
+		}
+		fmt.Println(l)
+	}
+	os.Exit(1)
+}
+
+func precondition(format string, a ...interface{}) {
+	fmt.Printf("probe precondition failed: "+format+"\n", a...)
+	os.Exit(2)
+}
+
+func guarded(f func()) {
+	defer func() {
+		if r := recover(); r != nil {
+			fmt.Printf("probe aborted by panic: %v\n", r)
+			os.Exit(2)
+		}
+	}()
+	f()
+}
+
+// checkAll: every visible cell must satisfy pred; returns false (and notes) on first violation.
+func checkAllCells(label, out string, pred func(Cell) bool, want string) bool {
+	e := Emulate(out)
+	for _, c := range e.Cells {
+		if !pred(c) {
+			note("%s: expected %s for every visible character; character %q has style [%s] (output %q)", label, want, c.R, c.S, out)
+			return false
+		}
+	}
+	return true
+}
+
+func termenvQ(s string) string { return fmt.Sprintf("%q", s) }

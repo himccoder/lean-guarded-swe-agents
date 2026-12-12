@@ -1,0 +1,17 @@
+[
+ {
+  "desc": "int() of a non-numeric string",
+  "expr": "try { int(\"abc\") } catch e { errtype(e) }",
+  "want": "conversion"
+ },
+ {
+  "desc": "float() of a non-numeric string",
+  "expr": "try { float(\"xyz\") } catch e { errtype(e) }",
+  "want": "conversion"
+ },
+ {
+  "desc": "int() of a float-looking string",
+  "expr": "try { int(\"1.5\") } catch e { errtype(e) }",
+  "want": "conversion"
+ }
+]

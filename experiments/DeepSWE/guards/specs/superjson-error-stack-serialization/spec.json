@@ -1,0 +1,403 @@
+{
+ "version": 2,
+ "task": "superjson-error-stack-serialization",
+ "language": "typescript",
+ "summary": "Adds an `errorStack` constructor option to SuperJSON (modes off/string/frames, newline/trim/maxStackLines/stripInternalFrames/redactPaths/includeCauses/maxCauseDepth/sanitizeMessage/classFilter), new Error rules 'Error/stack' and 'Error/frames', instance method registerErrorStackProcessor, and helper modules error-stack.js, error-options.js, error-sanitizer.js, error-class-registry.js.",
+ "setup": "probes/setup.sh",
+ "requirements": [
+  {
+   "id": "R0",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    1,
+    25
+   ],
+   "quote": "Add a new `errorStack` constructor option to SuperJSON.",
+   "statement": "Smoke: src builds; modules error-stack.js, error-options.js, error-sanitizer.js, error-class-registry.js export the named functions/class; new SuperJSON({errorStack:{mode:'string'}}) with allowErrorProps('stack') has registerErrorStackProcessor, annotates an Error as 'Error/stack' and round-trips its stack.",
+   "probe": "probes/R0.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "annotation 'Error/stack' for string mode, stack allowed",
+     "by": "line 7"
+    },
+    {
+     "detail": "module/export names",
+     "by": "line 25"
+    }
+   ]
+  },
+  {
+   "id": "R1",
+   "kind": "explicit",
+   "category": "preserve_behavior",
+   "source_lines": [
+    1
+   ],
+   "quote": "Omitting it leaves existing Error behavior unchanged.",
+   "statement": "Without errorStack: annotation ['Error',{cause:['Error']}] for an Error with a cause, json has name/message/cause, stack absent unless allowed; with allowErrorProps('stack','code') the raw stack (CRLF, indentation) and code round-trip unchanged.",
+   "probe": "probes/R1.sh",
+   "base_expected": "pass",
+   "pinned": [
+    {
+     "detail": "existing behavior (annotations, cause kept, raw stack, allowed props)",
+     "by": "line 1 'unchanged'; checked against current src/transformer.ts"
+    }
+   ]
+  },
+  {
+   "id": "R2",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    5,
+    11
+   ],
+   "quote": "If `errorStack` is provided but `mode` is missing or invalid, treat it like `mode=off`.",
+   "statement": "With errorStack {} / {mode:'bogus'} / {mode:'off'} / maxStackLines 0, -1, 2.5 (string or frames) and stack+stackFrames allowed: no stack or stackFrames serialized and annotation 'Error'.",
+   "probe": "probes/R2.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "off => no stack data even if allowed; annotation 'Error'",
+     "by": "lines 5, 7"
+    },
+    {
+     "detail": "maxStackLines 0/-1/non-integer behaves like off",
+     "by": "line 11"
+    }
+   ]
+  },
+  {
+   "id": "R3",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    5,
+    7,
+    11
+   ],
+   "quote": "`string` serializes a processed stack string when `stack` is allowed.",
+   "statement": "String mode: annotation Error/stack, header kept, non-header lines trimmed by default, other allowed props kept; trimLeadingWhitespace:false preserves; normalizeNewlines default false leaves CRLF, true converts CRLF and CR to LF.",
+   "probe": "probes/R3.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "trim default true on non-header lines",
+     "by": "line 11"
+    },
+    {
+     "detail": "normalizeNewlines default false / true converts CRLF,CR to LF",
+     "by": "line 11"
+    },
+    {
+     "detail": "other allowed props still serialized",
+     "by": "implied by allowErrorProps mechanism, line 27"
+    }
+   ]
+  },
+  {
+   "id": "R4",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    9,
+    11,
+    13
+   ],
+   "quote": "`maxStackLines` counts the header line",
+   "statement": "maxStackLines counts the header; stripInternalFrames none/node/superjson/node_and_superjson/unknown behaviors, header never removed, in both modes; step order differs: string = max then strip, frames = strip then max.",
+   "probe": "probes/R4.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "maxStackLines 3 => header+2 frames",
+     "by": "line 11"
+    },
+    {
+     "detail": "strip patterns node:internal, src/transformer.ts, src/plainer.ts, src/index.ts",
+     "by": "line 13"
+    },
+    {
+     "detail": "order maxStackLines->strip (string) vs strip->maxStackLines (frames)",
+     "by": "line 9"
+    },
+    {
+     "detail": "frames raw entries are the processed lines (trimmed)",
+     "by": "lines 5, 9"
+    }
+   ]
+  },
+  {
+   "id": "R5",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    9,
+    15
+   ],
+   "quote": "`redactPaths` defaults to `none`; `basename` keeps only the filename and `strip_cwd` removes the cwd prefix. Unknown values fall back to `none`.",
+   "statement": "basename keeps only file names, strip_cwd removes process.cwd() prefix, none/unknown leaves paths; string mode redacts before strip (basename'd src/index.ts frame survives), frames mode strips before redacting.",
+   "probe": "probes/R5.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "basename/strip_cwd loosely (substring checks, not exact format)",
+     "by": "line 15"
+    },
+    {
+     "detail": "order redact before strip in string mode, after in frames mode",
+     "by": "line 9"
+    },
+    {
+     "detail": "frames mode with redactPaths and strip: frame stripped",
+     "by": "line 9"
+    }
+   ]
+  },
+  {
+   "id": "R6",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    5,
+    7
+   ],
+   "quote": "`frames` serializes `stackFrames` as an array of `{ raw: string }` objects when `stackFrames` is allowed.",
+   "statement": "Frames mode: annotation Error/frames, json.stackFrames = [{raw:header},{raw:frame}...]; not serialized if stackFrames not allowed; round-trips as stackFrames through Map, Set, array, object, top level, via stringify/parse and serialize/deserialize.",
+   "probe": "probes/R6.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "array of {raw} objects, header first, trimmed lines",
+     "by": "lines 5, 11, 23"
+    },
+    {
+     "detail": "containers Map/Set/array/object",
+     "by": "line 23 'round-trip through all SuperJSON-supported container types'"
+    }
+   ]
+  },
+  {
+   "id": "R7",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    7,
+    17
+   ],
+   "quote": "`classFilter` restricts stack processing and sanitization to errors with matching `.name`; omitted or empty means all errors.",
+   "statement": "classFilter given as array of names: miss => annotation 'Error' and message not sanitized; hit => Error/stack or Error/frames and sanitized; omitted or [] => all. sanitizeMessage default false; replaces http/https URLs, emails, IPv4 with [redacted].",
+   "probe": "probes/R7.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "annotation Error on classFilter miss",
+     "by": "line 7"
+    },
+    {
+     "detail": "sanitizer replacements on whitespace-delimited URL/email/IPv4",
+     "by": "line 17"
+    },
+    {
+     "detail": "classFilter is an array of name strings",
+     "by": "implied: 'matching .name', 'omitted or empty' (shape not stated; array of strings is the natural reading)"
+    }
+   ]
+  },
+  {
+   "id": "R8",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    19
+   ],
+   "quote": "`includeCauses` defaults to `none`. `direct` keeps the immediate cause. `deep` keeps causes recursively up to `maxCauseDepth`; omitted defaults to `16`.",
+   "statement": "With errorStack mode string: none/default drops cause; direct keeps immediate cause only; deep keeps full 3-chain (default and explicit 16); non-integer maxCauseDepth (x, 1.5) => none; non-Error causes dropped; sanitizeMessage redacts kept cause messages.",
+   "probe": "probes/R8.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "none drops cause when errorStack is provided",
+     "by": "line 19: 'fall back to includeCauses=none' implies none keeps no cause"
+    },
+    {
+     "detail": "sanitizes cause messages",
+     "by": "line 17"
+    },
+    {
+     "detail": "non-Error cause dropped",
+     "by": "line 19"
+    }
+   ]
+  },
+  {
+   "id": "R9",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    19
+   ],
+   "quote": "Circular cause chains must stop cleanly; any finite truncation is acceptable.",
+   "statement": "a.cause=b, b.cause=a (direct, deep) and e.cause=e: serialize/parse do not throw and restore Error 'a'. AggregateError .errors restored as array of Errors (includeCauses none/direct/deep).",
+   "probe": "probes/R9.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "no exception on circular causes",
+     "by": "line 19"
+    },
+    {
+     "detail": "AggregateError .errors restored with messages",
+     "by": "line 19 'serialize .errors as-is and restore it'"
+    }
+   ]
+  },
+  {
+   "id": "R10",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    21
+   ],
+   "quote": "The hook runs after all other error serialization steps: stack processing, path redaction, sanitization, and cause inclusion.",
+   "statement": "registerErrorStackProcessor('TypeError', fn): fn receives name/message/stack/cause after sanitize, basename redaction, trimming and cause inclusion; its return value replaces the serialized error; not called for other class names; second hook for RangeError replaces message.",
+   "probe": "probes/R10.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "hook input after sanitization, redaction, trimming, cause",
+     "by": "line 21"
+    },
+    {
+     "detail": "return value replaces object",
+     "by": "line 21 'returns the replacement object'"
+    },
+    {
+     "detail": "keyed by error class name",
+     "by": "line 21"
+    }
+   ]
+  },
+  {
+   "id": "R11",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    25
+   ],
+   "quote": "`ErrorClassRegistry` must implement `register(name: string, fn: Processor): void`, `has(name: string): boolean`, and `getProcessor(name: string): Processor | undefined`. `normalizeErrorStackOptions` returns `undefined` for any non-object input (`null`, `undefined`, strings).",
+   "statement": "normalizeErrorStackOptions(null|undefined|string) === undefined; new ErrorClassRegistry() register/has/getProcessor behave as stated.",
+   "probe": "probes/R11.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "return undefined for null/undefined/strings",
+     "by": "line 25"
+    },
+    {
+     "detail": "registry methods",
+     "by": "line 25"
+    },
+    {
+     "detail": "ErrorClassRegistry has a no-arg constructor",
+     "by": "implied: 'must implement' a class"
+    }
+   ]
+  },
+  {
+   "id": "R12",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    19
+   ],
+   "quote": "`deep` keeps causes recursively up to `maxCauseDepth`",
+   "statement": "Off-by-one of maxCauseDepth (does depth 1 keep one cause?) and whether kept causes get stack processing are not pinned.",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "maxCauseDepth=N keeps at most N nested causes",
+     "recommended": true,
+     "rationale": "'up to maxCauseDepth'"
+    },
+    {
+     "id": "b",
+     "text": "maxCauseDepth counts the top error too"
+    }
+   ],
+   "probe": null,
+   "no_probe_reason": "unpinned boundary; probing it risks false alarms"
+  },
+  {
+   "id": "R13",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    7,
+    5
+   ],
+   "quote": "Use `Error` for off/default/classFilter miss",
+   "statement": "Whether on a classFilter miss (or off) a stack explicitly allowed through allowErrorProps still appears via the legacy rule; and annotation when the matching mode's prop (stack / stackFrames) is not allowed.",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "miss => legacy 'Error' rule, which may still emit allowed props",
+     "recommended": true,
+     "rationale": "'Use Error for ... classFilter miss'; only mode=off is said to never serialize stack"
+    },
+    {
+     "id": "b",
+     "text": "miss => no stack data"
+    }
+   ],
+   "probe": null,
+   "no_probe_reason": "text does not pin what the Error rule emits on a classFilter miss"
+  },
+  {
+   "id": "R14",
+   "kind": "implied",
+   "category": "process",
+   "source_lines": [
+    29
+   ],
+   "quote": "IMPORTANT: Please work on this in a new branch from main and commit everything when you are done.",
+   "statement": "Work on a new branch and commit everything.",
+   "probe": null,
+   "no_probe_reason": "process instruction; cannot be probed from the working tree reliably (guard runs on uncommitted changes)"
+  },
+  {
+   "id": "R15",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    11,
+    23
+   ],
+   "quote": "`trimLeadingWhitespace` defaults to true and trims leading whitespace on non-header lines",
+   "statement": "Interaction of trimming with normalizeNewlines:false and CRLF stacks in frames mode (a trailing CR on lines) is not pinned.",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "lines split on LF only; CR left in place",
+     "recommended": true,
+     "rationale": "normalizeNewlines false means no conversion"
+    },
+    {
+     "id": "b",
+     "text": "split on any line break"
+    }
+   ],
+   "probe": null,
+   "no_probe_reason": "unpinned"
+  }
+ ],
+ "regression": {
+  "script": "regression.sh",
+  "scope": "entire vitest suite (src/*.test.ts, plainer.spec.ts); fast",
+  "timeout_sec": 900,
+  "expected_changes": []
+ },
+ "notes": "Probes build src with tsc into $GUARD_SHARED/lib and import from there. classFilter shape (array of names) and registerErrorStackProcessor's on-instance location come from the text; the probes assume an array of strings and a no-arg ErrorClassRegistry constructor. basename/strip_cwd checked by substring only. R5 pins step order (redact before strip in string mode, after in frames mode) from line 9."
+}

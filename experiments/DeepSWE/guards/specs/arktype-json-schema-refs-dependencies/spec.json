@@ -1,0 +1,491 @@
+{
+ "version": 2,
+ "task": "arktype-json-schema-refs-dependencies",
+ "language": "typescript",
+ "summary": "Extend @ark/json-schema's jsonSchemaToType with dependentRequired/dependencies (array), dependentSchemas, local '#/$defs/<name>' $ref resolution (recursive, usable in dependentSchemas and anyOf) with two specific error messages, deep equality for object/array enum members, if/then/else conditional schemas, and an implicit type:object fallback for typeless schemas with object keywords.",
+ "requirements": [
+  {
+   "id": "R0",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "quote": "Expected Feature:\ndependencies/dependentRequired: if trigger key present, require dependent keys.",
+   "statement": "jsonSchemaToType (from @ark/json-schema) accepts the simplest example of each new feature: an object schema with dependentRequired, a root schema with $defs and $ref, and a bare if/then/else; and it validates them correctly.",
+   "probe": "probes/R0.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "dependentRequired {a:[b]}: {a,b} ok, {a} rejected, {} ok",
+     "by": "line 2"
+    },
+    {
+     "detail": "$ref '#/$defs/S' resolves to the root def S",
+     "by": "line 4"
+    },
+    {
+     "detail": "if string then minLength 2 else number",
+     "by": "lines 14-16"
+    }
+   ]
+  },
+  {
+   "id": "R1",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    2
+   ],
+   "quote": "dependencies/dependentRequired: if trigger key present, require dependent keys.",
+   "statement": "In an object schema, dependentRequired maps trigger keys to arrays of keys; an object containing a trigger key must contain all its dependents; otherwise unconstrained. Holds with several dependents, chained triggers, empty dependent list, together with properties/required/additionalProperties:false, nested in a property, and inside allOf.",
+   "probe": "probes/R1.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "object with trigger key but missing a dependent is rejected; with all dependents accepted; without trigger accepted",
+     "by": "line 2"
+    },
+    {
+     "detail": "empty dependents array imposes nothing",
+     "by": "every reading: no dependents to require"
+    },
+    {
+     "detail": "combination with properties/required/additionalProperties:false keeps those rules",
+     "by": "existing object keywords stay in force; line 2 adds a constraint"
+    },
+    {
+     "detail": "chained d->a->[b,c] requires all (d needs a; a is present so needs b,c)",
+     "by": "line 2 applied per key independently"
+    }
+   ]
+  },
+  {
+   "id": "R2",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    2
+   ],
+   "quote": "dependencies/dependentRequired: if trigger key present, require dependent keys.",
+   "statement": "The keyword `dependencies` with array values behaves exactly like dependentRequired.",
+   "probe": "probes/R2.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "`dependencies` with array values requires the dependent keys",
+     "by": "line 2 pairs 'dependencies' with 'dependentRequired' under the same description"
+    }
+   ]
+  },
+  {
+   "id": "R3",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "dependencies/dependentSchemas: if trigger key present, validate against schema.",
+   "statement": "dependentSchemas maps trigger keys to schemas; if the trigger key is present in the object, the WHOLE object must validate against that schema; absent trigger imposes nothing. Several triggers apply independently; combined with properties/required/dependentRequired; boolean schemas allowed (false rejects any object holding the key).",
+   "probe": "probes/R3.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "dependent schema validates the whole object (e.g. sibling key b), not the trigger's value",
+     "by": "JSON Schema semantics of dependentSchemas; line 3 'validate against schema' with 'if trigger key present' (data object)"
+    },
+    {
+     "detail": "boolean dependent schemas: false rejects, true accepts",
+     "by": "line 24 states boolean schemas are schemas; implied for any schema position"
+    },
+    {
+     "detail": "multiple triggers apply independently",
+     "by": "line 3 per trigger key"
+    }
+   ]
+  },
+  {
+   "id": "R4",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    2,
+    3
+   ],
+   "quote": "dependencies/dependentRequired: if trigger key present, require dependent keys.",
+   "statement": "`dependencies` with a schema (non-array) value: the text only describes array form for 'dependencies'.",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "schema-valued dependencies entries act like dependentSchemas (draft-07 semantics)",
+     "recommended": true,
+     "rationale": "JSON Schema draft-07 defines dependencies as array|schema; line 3 pairs dependencies with dependentSchemas"
+    },
+    {
+     "id": "b",
+     "text": "only array form supported; schema form unsupported/ignored/error"
+    }
+   ],
+   "probe": "probes/R4.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R5",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    4
+   ],
+   "quote": "$ref: local #/$defs/<name> only, supports recursion and use in dependentSchemas.",
+   "statement": "A $ref of the form '#/$defs/<name>' resolves to root-level $defs[name], and is usable (implied: anywhere a schema is accepted) at the root, in properties, items, additionalProperties, patternProperties, allOf, oneOf, not, and from one def to another.",
+   "probe": "probes/R5.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "root $defs lookup",
+     "by": "line 4, line 8 ('from root $defs')"
+    },
+    {
+     "detail": "$ref usable at schema positions properties/items/additionalProperties/patternProperties/allOf/oneOf/not",
+     "by": "implied: a $ref is a schema; line 23 'Supports $ref in any of the three schemas' shows it is meant as a general schema; every reasonable reading resolves it to the def's schema"
+    },
+    {
+     "detail": "def referencing another def",
+     "by": "local $defs refs; line 4"
+    }
+   ]
+  },
+  {
+   "id": "R6",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    4
+   ],
+   "quote": "$ref: local #/$defs/<name> only, supports recursion and use in dependentSchemas.",
+   "statement": "Recursive defs work: self-referential via array items, mutual recursion, deep nesting validated at every level.",
+   "probe": "probes/R6.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "recursive Node validates arbitrarily deep nested data and rejects invalid deep nodes",
+     "by": "line 4 'supports recursion'"
+    }
+   ]
+  },
+  {
+   "id": "R7",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    4
+   ],
+   "quote": "$ref: local #/$defs/<name> only, supports recursion and use in dependentSchemas.",
+   "statement": "A $ref can be the dependent schema in dependentSchemas, including a recursive def whose properties refer to itself and uses dependentSchemas, and a def containing dependentRequired.",
+   "probe": "probes/R7.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "dependentSchemas value may be a $ref to a def, applied to the whole object",
+     "by": "line 4 'use in dependentSchemas' + line 3"
+    }
+   ]
+  },
+  {
+   "id": "R8",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    7
+   ],
+   "quote": "Invalid ref format: \"Only local $ref values of the form #/$defs/<name> are supported\"",
+   "statement": "A $ref that is not of the form #/$defs/<name> (e.g. '#/definitions/Foo', a URL, 'other.json', 'Foo') raises an error whose message contains: Only local $ref values of the form #/$defs/<name> are supported. Checked at parse or (if deferred) validation time.",
+   "probe": "probes/R8.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "message text contains the quoted string",
+     "by": "line 7"
+    },
+    {
+     "detail": "error may be thrown at parse or first validation, either accepted",
+     "by": "text does not say when"
+    }
+   ]
+  },
+  {
+   "id": "R9",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    8
+   ],
+   "quote": "Non-existent ref: \"Unable to resolve $ref \\\"#/$defs/NonExistentDef\\\" from root $defs\"",
+   "statement": "A $ref '#/$defs/<name>' where <name> is not in root $defs (including a root with no $defs) raises an error whose message contains: Unable to resolve $ref \"#/$defs/<name>\" from root $defs, with the actual name.",
+   "probe": "probes/R9.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "message format with name interpolated",
+     "by": "line 8 example with NonExistentDef"
+    },
+    {
+     "detail": "no-$defs-at-all root also yields this error",
+     "by": "line 8: 'Non-existent ref'; no def exists"
+    }
+   ]
+  },
+  {
+   "id": "R10",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    11
+   ],
+   "quote": "Ensure enum deep equality with object/array values",
+   "statement": "enum members that are objects or arrays match by deep structural equality: a distinct but equal object/array is accepted; any structural difference (extra key, different nested value, different array element) rejected; primitive members of the same enum are accepted (note: on the base repo even primitive enums reject every value, so this probe also covers basic enum membership).",
+   "probe": "probes/R10.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "equal-structure values (same key order) match",
+     "by": "line 11 'deep equality'"
+    },
+    {
+     "detail": "different nested values do not match",
+     "by": "deep equality means differing values differ"
+    },
+    {
+     "detail": "primitive members of the enum ('x', 3, null) are accepted",
+     "by": "every reasonable reading of enum: a listed value is valid"
+    }
+   ]
+  },
+  {
+   "id": "R11",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    24
+   ],
+   "quote": "- if: evaluate schema silently (no validation failure) against the data",
+   "statement": "if/then/else semantics: matching if requires then; non-matching if requires else; if alone imposes nothing; then/else without if are ignored; applies to any JSON type (a schema consisting only of if/then/else is valid); boolean schemas for if/then/else (if:true always matches, if:false never).",
+   "probe": "probes/R11.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "then/else enforcement per branch",
+     "by": "lines 15-16"
+    },
+    {
+     "detail": "missing then or else means no constraint on that branch",
+     "by": "lines 15-17: only stated constraints"
+    },
+    {
+     "detail": "a schema with only if/then/else keys (no type) is accepted",
+     "by": "line 19 'Applies to any JSON value type'; implied"
+    },
+    {
+     "detail": "if:true/false",
+     "by": "line 24"
+    }
+   ]
+  },
+  {
+   "id": "R12",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    20,
+    21,
+    22,
+    23
+   ],
+   "quote": "- Can nest: if/then/else inside then or else schemas",
+   "statement": "if/then/else nests inside then and else, combines with type/properties/required, enum, anyOf in the same schema, chains via allOf, accepts $ref in if/then/else, and works with the new dependentRequired inside then.",
+   "probe": "probes/R12.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "nesting in then/else",
+     "by": "line 20"
+    },
+    {
+     "detail": "combination with type, properties, required, enum, anyOf on the same schema; all constraints apply conjunctively",
+     "by": "line 21 'combined with ... all other keywords'"
+    },
+    {
+     "detail": "allOf chain",
+     "by": "line 22"
+    },
+    {
+     "detail": "$ref in all three",
+     "by": "line 23"
+    }
+   ]
+  },
+  {
+   "id": "R13",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    27
+   ],
+   "quote": "add a fallback in parseJsonSchema that treats schemas containing object keywords (properties, required, patternProperties, additionalProperties, maxProperties, minProperties, propertyNames, dependencies, dependentRequired, dependentSchemas) but no 'type' as implicit type: \"object\" schemas.",
+   "statement": "A schema without 'type' containing any of the listed object keywords behaves exactly as the same schema with type:\"object\" (including rejecting non-objects); in particular if/then/else subschemas holding only properties/required parse and apply.",
+   "probe": "probes/R13.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "implicit schema behaves identically to explicit type:object on a sample set (including non-object values)",
+     "by": "line 27 'treats ... as implicit type: \"object\"'"
+    },
+    {
+     "detail": "keyword list used",
+     "by": "line 27"
+    }
+   ]
+  },
+  {
+   "id": "R14",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    28
+   ],
+   "quote": "Recursive $ref inside anyOf composition can produce buggy results: ensure alias nodes are fully resolved before composition so that anyOf branches referencing $defs do not short-circuit or double-wrap the resolved type.",
+   "statement": "anyOf whose branches are/contain $refs (including recursive refs back to the def containing the anyOf) accepts exactly the union of branches and rejects everything else.",
+   "probe": "probes/R14.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "anyOf branches referencing defs accept the union and reject others",
+     "by": "line 28 'do not short-circuit or double-wrap'"
+    }
+   ]
+  },
+  {
+   "id": "R15",
+   "kind": "implied",
+   "category": "preserve_behavior",
+   "source_lines": [],
+   "quote": "",
+   "statement": "Existing keyword behavior and error messages are unchanged: object/array/string/number schemas, const, type arrays, allOf/anyOf/not/oneOf, and parse errors for {}, unsupported type, const+enum.",
+   "probe": "probes/R15.sh",
+   "base_expected": "pass",
+   "pinned": [
+    {
+     "detail": "all asserted behaviors exist on base and are not touched by the text",
+     "by": "existing tests in ark/json-schema/__tests__; the text only adds keywords"
+    },
+    {
+     "detail": "{} still errors with 'must have at least one of the keys' prefix (only prefix checked, since the key list may grow)",
+     "by": "existing errors.ts; text does not change it"
+    }
+   ]
+  },
+  {
+   "id": "R16",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    11
+   ],
+   "quote": "Ensure enum deep equality with object/array values",
+   "statement": "const with object/array values: text only names enum.",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "const also deep-equals (JSON Schema semantics)",
+     "recommended": true,
+     "rationale": "consistent with JSON Schema; harmless"
+    },
+    {
+     "id": "b",
+     "text": "const unchanged"
+    }
+   ],
+   "probe": null,
+   "no_probe_reason": "advisory; text names only enum"
+  },
+  {
+   "id": "R17",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    17,
+    18
+   ],
+   "quote": "- if alone (no then/else): valid no-op, imposes no constraints",
+   "statement": "Whether a schema consisting solely of `if` (or solely then/else) with no type and no other key must parse as valid (vs. 'at least one key' error).",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "schema {if:X} alone parses and accepts everything",
+     "recommended": true,
+     "rationale": "'valid no-op'"
+    },
+    {
+     "id": "b",
+     "text": "error: insufficient keys because if alone does not count as a key"
+    }
+   ],
+   "probe": null,
+   "no_probe_reason": "parser behavior for typeless lone if/then/else unpinned"
+  },
+  {
+   "id": "R18",
+   "kind": "ambiguous",
+   "category": "error_handling",
+   "source_lines": [
+    4,
+    7
+   ],
+   "quote": "$ref: local #/$defs/<name> only",
+   "statement": "Boundary refs such as '#', '#/$defs/', '#/$defs/a/b'.",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "all treated as invalid format",
+     "recommended": true,
+     "rationale": "not exactly #/$defs/<name>"
+    },
+    {
+     "id": "b",
+     "text": "'#/$defs/a/b' treated as a missing def name 'a/b'"
+    }
+   ],
+   "probe": null,
+   "no_probe_reason": "boundary behavior unpinned"
+  },
+  {
+   "id": "R19",
+   "kind": "explicit",
+   "category": "process",
+   "source_lines": [
+    30
+   ],
+   "quote": "IMPORTANT: Please work on this in a new branch from main and commit everything when you are done.",
+   "statement": "Work happens on a new branch and everything is committed.",
+   "probe": null,
+   "no_probe_reason": "process instruction; the state of git at guard time is not a reliable signal (agent may commit right after)"
+  }
+ ],
+ "regression": {
+  "script": "regression.sh",
+  "scope": "existing mocha tests of ark/json-schema/__tests__ (the package the task changes)",
+  "timeout_sec": 900,
+  "expected_changes": []
+ },
+ "notes": "Probes run TS via `node --conditions=ark-ts --import=tsx` against repo sources; helper probes/h.mts imports /app/ark/json-schema/index.ts. Validation uses allows() only; error message wording of then/else/dependent failures is not probed. Probes avoid then/else subschemas with 'required' but no 'properties' (existing parser rejects that independently)."
+}

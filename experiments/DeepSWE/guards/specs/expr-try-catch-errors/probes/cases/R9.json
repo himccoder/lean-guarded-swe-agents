@@ -1,0 +1,38 @@
+[
+ {
+  "desc": "non-matching filter must not catch; original error propagates",
+  "expr": "try { throw(\"disk\" + \" full\") } catch e is \"network\" { 1 }",
+  "want_runtime_error": true,
+  "error_contains": "disk full"
+ },
+ {
+  "desc": "non-matching filter must not catch a built-in error",
+  "expr": "try { [1, 2, 3][5] } catch e is \"zzz\" { 1 }",
+  "want_runtime_error": true,
+  "error_contains": "index out of range"
+ },
+ {
+  "desc": "uncaught error reaches an enclosing try()",
+  "expr": "try(try { throw(\"disk\") } catch e is \"net\" { 1 }, \"outer\")",
+  "want": "outer"
+ },
+ {
+  "desc": "propagated error keeps its kind",
+  "expr": "try { try { [1][5] } catch e is \"zzz\" { 1 } } catch e { errtype(e) }",
+  "want": "index"
+ },
+ {
+  "desc": "propagated error keeps its message",
+  "expr": "try { try { throw(\"disk\") } catch e is \"net\" { 1 } } catch e is \"disk\" { \"outer\" }",
+  "want": "outer"
+ },
+ {
+  "desc": "filter re-applied after retry: 2nd failure '#2' does not match and must propagate",
+  "expr": "try { flaky(\"a\", 9) } catch e is \"#1\" { retry }",
+  "want_runtime_error": true,
+  "error_contains": "#2",
+  "counts": {
+   "a": 2
+  }
+ }
+]

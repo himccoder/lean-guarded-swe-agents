@@ -1,0 +1,258 @@
+{
+ "task": "koota-pair-relation-tracking",
+ "language": "typescript",
+ "summary": "Koota ECS (packages/core). createAdded/createRemoved/createChanged modifier factories must accept a RelationPair (specific target or '*' wildcard) and track events per pair: non-first additions, non-last removals, exclusive replacement (removal+addition), entity destruction, cancellation of opposite events on the same target, Or composition, distinct cached queries per target, combination with trait params. entity.changed(pair) signals a pair-level change, and query result iteration resolves per-target relation data for pair-tracked traits.",
+ "requirements": [
+  {
+   "id": "R1",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    1,
+    3
+   ],
+   "quote": "Make tracking modifier factories accept new `RelationPair`.",
+   "statement": "createAdded()/createRemoved()/createChanged() factories accept a RelationPair (e.g. R(t1)) and the resulting modifier tracks only that pair: after a.add(R(t1)), query(Added(R(t1))) contains a and query(Added(R(t2))) does not; likewise Removed after a.remove(R(t1)) (a keeps R(t2)) and Changed after a.changed(R(t1)). Checked in a world with queries registered first, then events, then read.",
+   "probe": "probes/R1.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R2",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "The target `'*'` acts as a wildcard.",
+   "statement": "R('*') in Added/Removed/Changed matches an event on ANY target of that relation (including non-first additions and non-last removals), but not events of a different relation; it coexists with specific-target modifiers without interfering.",
+   "probe": "probes/R2.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R3",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "Non-first pair additions and non-last pair removals are detected at pair level.",
+   "statement": "When an entity already has the relation trait (other pairs), adding R(t2) still makes Added(R(t2)) match, and removing R(t2) while other pairs remain makes Removed(R(t2)) match; pairs that did not change do not match. Also holds for a.remove(R('*')) removing every pair at once (each pair reports a removal).",
+   "probe": "probes/R3.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R4",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "Exclusive replacement produces both a removal and an addition.",
+   "statement": "For an exclusive relation, a.add(R(t2)) when a has R(t1) yields Removed(R(t1)) and Added(R(t2)) in the same window (also under R('*') for both), and not Added(R(t1)) / Removed(R(t2)). First assignment yields no removal.",
+   "probe": "probes/R4.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R5",
+   "kind": "explicit",
+   "category": "preserve_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "Modifier factories are long-lived and reused across world resets.",
+   "statement": "Factories created once keep working after world.reset() (new entities, same factory), with no stale pair events surviving the reset, and in a world created after the factory.",
+   "probe": "probes/R5.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R6",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "Within an observation window, opposite pair events on the same target cancel.",
+   "statement": "add then remove of R(t1) in one window leaves Added(R(t1)) empty (also when the entity keeps another pair); remove then add leaves Removed(R(t1)) empty; opposite events on DIFFERENT targets do not cancel each other. Checked on the halves that every reading agrees on; see R7 for the other halves.",
+   "probe": "probes/R6.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R7",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "Within an observation window, opposite pair events on the same target cancel.",
+   "statement": "In the same add-then-remove window, Removed(R(t1)) also does not match, and in remove-then-add, Added(R(t1)) does not match (net-zero change, both events vanish).",
+   "probe": "probes/R7.sh",
+   "base_expected": "fail",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "Cancel means both events vanish: add+remove -> neither Added nor Removed fires; remove+add -> neither fires.",
+     "recommended": true,
+     "rationale": "'cancel' for opposite events means they annul each other; net state unchanged in the window."
+    },
+    {
+     "id": "b",
+     "text": "Only the earlier event is invalidated by the later one (as existing trait-level Added/Removed do): add+remove -> Removed fires; remove+add -> Added fires.",
+     "rationale": "Existing checkQueryTracking invalidates Added on remove and Removed on add, but still records the later event."
+    }
+   ]
+  },
+  {
+   "id": "R8",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "Entity destruction fires pair-level removal for all active pairs.",
+   "statement": "entity.destroy() on an entity with R(t1), R(t2) makes Removed(R(t1)), Removed(R(t2)) and Removed(R('*')) contain it (the destroyed entity id, as for trait-level Removed today), not Removed(R(t3)); destroying a target entity t1 makes Removed(R(t1)) contain the surviving source (implied by pair removal on cleanup), not Removed(R(t2)).",
+   "probe": "probes/R8.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R9",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "Pair modifiers compose with `Or`.",
+   "statement": "Or(Added(R(t1)), Added(R(t2))), Or(Added(R(t1)), Removed(R(t2))) and Or(Changed(R(t1)), Changed(R('*'))) as query parameters match entities having any of the nested pair events and no others.",
+   "probe": "probes/R9.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R10",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "Different pair targets produce distinct cached queries.",
+   "statement": "createQuery(Added(R(t1))), createQuery(Added(R(t2))) and createQuery(Added(R('*'))) are distinct refs with distinct hashes; Removed vs Added differ; same params return the same cached ref; queries differing only in a pair target (also nested in a second param) differ; world.query results with two live queries on different targets stay separate.",
+   "probe": "probes/R10.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R11",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "Pair modifiers combined with regular trait parameters in the same query must satisfy all constraints together.",
+   "statement": "query(Added(R(t1)), Foo) matches only entities with Foo AND the pair event (either order of the two); with Not(Foo), with Removed(pair)+Foo, with two pair modifiers (all must hold), and with a plain pair filter Q(t5).",
+   "probe": "probes/R11.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R12",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    5
+   ],
+   "quote": "The `entity.changed` method accepts a `RelationPair` for manual pair-level change signaling.",
+   "statement": "a.changed(R(t1)) makes Changed(R(t1)), Changed(R('*')) and trait-level Changed(R) match a, not Changed(R(t2)); it signals nothing when a does not have that pair; a.changed(Trait) still works; a.set(R(t1), value) makes Changed(R(t1)) match (implied: pair data writes are changes of that pair).",
+   "probe": "probes/R12.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R13",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    5
+   ],
+   "quote": "Query result iteration resolves per-target relation data for pair-tracked traits.",
+   "statement": "For a non-exclusive relation, readEach/updateEach on world.query(Added(R(t2))) (or Changed(R(t1))) passes as the relation's state the data of the tracked target (same shape as entity.get(R(t2)), e.g. {w:20}) instead of the raw per-target arrays ({w:[10,20]}); updateEach writes go only to that target's slot; exclusive relations keep scalar data.",
+   "probe": "probes/R13.sh",
+   "base_expected": "fail",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "State for the relation trait is the record of the tracked target, i.e. equals entity.get(R(target)).",
+     "recommended": true,
+     "rationale": "'resolves per-target relation data' for a pair-tracked trait; today the state is the raw per-target arrays (observed: {w:[6]}), which is not resolved."
+    },
+    {
+     "id": "b",
+     "text": "State remains the raw store view (arrays per target) but extra accessor info is provided.",
+     "rationale": "No new accessor is named in the text, so unlikely."
+    }
+   ]
+  },
+  {
+   "id": "R14",
+   "kind": "implied",
+   "category": "preserve_behavior",
+   "source_lines": [
+    1
+   ],
+   "quote": "Tracking modifiers detect trait-level additions and removals",
+   "statement": "Existing trait-level tracking is unchanged: Added/Removed/Changed(Foo) on plain traits behave as before (drained after read), and Added(R)/Removed(R) with the whole relation stay trait-level (do not fire on non-first additions / non-last removals); Added(Foo) still yields a modifier with type 'added-<id>' and traits [Foo], cached by createQuery.",
+   "probe": "probes/R14.sh",
+   "base_expected": "pass"
+  },
+  {
+   "id": "R15",
+   "kind": "explicit",
+   "category": "process",
+   "source_lines": [
+    7
+   ],
+   "quote": "IMPORTANT: Please work on this in a new branch from main and commit everything when you are done.",
+   "statement": "Final state: current branch is not main/master/detached, HEAD differs from the starting commit, and the working tree has no uncommitted or untracked changes.",
+   "probe": "probes/R15.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R16",
+   "kind": "implied",
+   "category": "new_behavior",
+   "source_lines": [
+    1,
+    3
+   ],
+   "quote": "",
+   "statement": "A pair-tracking query first created AFTER the pair event, inside the same window, should still report it (as trait-level Added(Foo) does today for late-registered queries).",
+   "probe": null,
+   "no_probe_reason": "Unclear whether the reference supports pair-level events for late-registered queries; a probe could wrongly reject a correct solution. Mentioned in notes."
+  },
+  {
+   "id": "R17",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "Different pair targets produce distinct cached queries.",
+   "statement": "Two Or(...) queries whose only difference is the pair target inside nested modifiers, e.g. Or(Added(R(t1)),Added(R(t2))) vs Or(Added(R(t3)),Added(R(t4))), must not share a cached query instance in a world.",
+   "probe": null,
+   "no_probe_reason": "Pre-existing hash collision for nested-modifier Ors; unclear if the task is meant to fix it, so a probe could reject correct solutions.",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "Nested pair targets inside Or are part of the query hash.",
+     "recommended": true,
+     "rationale": "'Different pair targets produce distinct cached queries' composes with 'compose with Or'; today Or hash ignores nested modifiers entirely (Or(Added(Foo)) and Or(Removed(Foo)) both hash to '')."
+    },
+    {
+     "id": "b",
+     "text": "Only top-level pair modifiers need distinct hashes.",
+     "rationale": "Existing Or hashing limitation is pre-existing; text may only mean top-level."
+    }
+   ]
+  }
+ ],
+ "regression": {
+  "script": "regression.sh",
+  "scope": "All existing vitest tests in packages/core/tests (relation, query-modifiers, query, entity, trait, world, ordered, actions, sparse-set); run as JSON reporter.",
+  "timeout_sec": 900
+ },
+ "notes": "Probes are tsx ESM scripts (probes/lib.mts + run.sh) importing /app/packages/core/src/index; CJS mode breaks the Number.prototype entity methods, hence .mts. Tracking queries only track after first being created, so each scenario primes (reads) the queries before the events; late-registration (R16) is deliberately not probed. R7 and R13 check the recommended readings and are the most likely false-positive sources; R13's updateEach write-back check is slightly stricter than the text. R8's target-destroyed case and R12's set(pair) case are implied readings. R6 'window' = interval between reads of that query (reading drains it)."
+}

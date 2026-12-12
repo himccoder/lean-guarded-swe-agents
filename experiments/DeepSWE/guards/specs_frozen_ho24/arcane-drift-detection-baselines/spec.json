@@ -1,0 +1,371 @@
+{
+ "task": "arcane-drift-detection-baselines",
+ "language": "go",
+ "summary": "Add a drift detection and compliance engine to the Arcane backend: models (ContainerConfig, EnvironmentBaseline, DriftRecord, ComplianceSnapshot) with migration 041 for sqlite/postgres, services.DriftDetectionService (capture/list/activate/delete baselines, DetectDriftFromConfigs producing per-field DriftRecords and a ComplianceSnapshot with auto-resolve, active/all drift lists, compliance history, IsEnabled, RunAllEnvironments), a scheduler job 'drift-detection', a native Gin ComplianceHandler under /environments/:id/compliance, and bootstrap/settings wiring.",
+ "setup": "probes/setup.sh",
+ "requirements": [
+  {
+   "id": "R1",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    5,
+    7,
+    9,
+    11
+   ],
+   "quote": "ContainerConfig: Image, RestartPolicy, NetworkMode (string), Env, Ports, Volumes ([]string), Labels (map[string]string), MemoryLimit (int64), CpuLimit (float64).",
+   "statement": "Package models defines ContainerConfig, EnvironmentBaseline (embeds BaseModel, table environment_baselines, ContainerConfigs models.JSON in column container_configs, GetContainerConfigs/SetContainerConfigs), DriftRecord (table drift_records, BaselineID indexed, ResolvedAt *time.Time, string Status/Severity/etc.) and ComplianceSnapshot (table compliance_snapshots, int counters, float64 ComplianceScore) with exactly the listed field names and types. Checked by compile-time assignments, TableName(), gorm AutoMigrate, save/reload round trip of SetContainerConfigs/GetContainerConfigs, BaselineID index, and lowerCamelCase JSON keys of ContainerConfig (implied by 'All JSON field names in data objects use lowerCamelCase' and Field=\"memoryLimit\"/\"cpuLimit\").",
+   "probe": "probes/R1.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R2",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    13
+   ],
+   "quote": "Create embedded SQL migration files numbered 041 in backend/resources/migrations/sqlite/ (up+down) and backend/resources/migrations/postgres/ (up+down).",
+   "statement": "resources.FS contains exactly one up and one down file matching migrations/sqlite/041_*.sql and migrations/postgres/041_*.sql (4 files). All embedded sqlite migrations apply via database.Initialize; tables environment_baselines, drift_records, compliance_snapshots exist and accept the models; the sqlite 041 down file executes and drops them. The postgres SQL cannot be executed here (no postgres) so only its presence/non-emptiness is checked.",
+   "probe": "probes/R2.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R3",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    15
+   ],
+   "quote": "CaptureBaselineFromConfigs(ctx, envID, name, desc, userID string, containers map[string]ContainerConfig) (*EnvironmentBaseline, error), deactivates prior active baselines; GetBaseline(ctx, baselineID) returns nil,nil for unknown; ListBaselines(ctx, envID, limit, offset) ([]EnvironmentBaseline, int64, error); SetActiveBaseline(ctx, baselineID) error; DeleteBaseline(ctx, baselineID) error",
+   "statement": "Capture stores the baseline (ID, EnvironmentID, Name, Description, CreatedBy=userID, ContainerCount=len, IsActive=true, CapturedAt set, configs round-trip), deactivating the previously active baseline of the SAME environment only (implied: an environment's baseline must not affect another environment). GetBaseline unknown -> nil,nil. ListBaselines filters by environment, honors limit/offset and returns the total of all matching baselines. SetActiveBaseline makes the given one active and the other baselines of its environment inactive. DeleteBaseline removes it.",
+   "probe": "probes/R3.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R4",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    15
+   ],
+   "quote": "DeleteBaseline(ctx, baselineID) error, application-level cascades: explicitly deletes associated drift_records and compliance_snapshots before deleting the baseline; DetectDriftFromConfigs(ctx, envID, containers) (*ComplianceSnapshot, error), error with \"no active baseline\" when none",
+   "statement": "DeleteBaseline removes that baseline's drift_records and compliance_snapshots rows (checked via raw table counts by baseline_id) and leaves other baselines' rows untouched. DetectDriftFromConfigs returns an error whose message contains \"no active baseline\" when the environment has no active baseline (never captured, or the active one was deleted). Detect persists drift records and a snapshot tagged with the active baseline id.",
+   "probe": "probes/R4.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R5",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    17
+   ],
+   "quote": "one DriftRecord per changed field. Types/severities: \"image_changed\"/\"container_missing\" critical; \"env_changed\"/\"network_changed\"/\"config_changed\" high; \"resource_changed\"/\"restart_policy_changed\"/\"container_added\" medium; \"label_changed\" low. Field: \"config_changed\" sets Field=\"ports\"/\"volumes\"; \"resource_changed\" sets Field=\"memoryLimit\"/\"cpuLimit\"; all others Field=\"\".",
+   "statement": "For one container, changing exactly one of Image, Env (changed element / added element), NetworkMode, Ports, Volumes, MemoryLimit, CpuLimit, RestartPolicy, Labels produces exactly one record in GetActiveDrifts with the listed DriftType, severity, Field, Status \"detected\", ContainerName, EnvironmentID, BaselineID, DetectedAt set, ResolvedAt nil; image record carries expected/actual image strings; snapshot severity counters count that one record. Changing all nine at once gives nine records (1 critical, 4 high, 3 medium, 1 low), score 0. An untouched second container stays compliant in each case.",
+   "probe": "probes/R5.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R6",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    17
+   ],
+   "quote": "Slice fields (Env, Ports, Volumes) are compared order-independently (sort before compare).",
+   "statement": "Same elements in different order for Env, Ports and Volumes (all three together) is not drift (0 records, score 100); combined with a real Image change only image_changed is reported; a real content change (443:443 vs 443:444) is still drift; the caller's input slice must not be reordered in place (implied by 'sort before compare' being internal; a correct implementation sorts copies).",
+   "probe": "probes/R6.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R7",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    17
+   ],
+   "quote": "TotalContainers counts baseline containers only; score=CompliantContainers/TotalContainers*100, 100.0 when TotalContainers=0.",
+   "statement": "Baseline {a,b,c}, live {a same, b image+label changed, d new}: records c container_missing(critical), d container_added(medium), b image_changed(critical), b label_changed(low); TotalContainers=3 (live-only d not counted), Compliant=1, Missing=1, Added=1, Drifted>=1, score 33.33 (abs tol 0.05), severity counters count all records incl. missing/added (critical 2, medium 1, low 1, high 0). Empty baseline + 1 live container: Total 0, Compliant 0, Added 1, score exactly 100.0. No live containers vs 3 baseline: Missing 3, Compliant 0, score 0. Snapshot returned has ID, EnvironmentID, BaselineID set.",
+   "probe": "probes/R7.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R8",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    15,
+    17
+   ],
+   "quote": "GetActiveDrifts(ctx, envID) ([]DriftRecord, error), Status=\"detected\" only; AcknowledgeDrift/IgnoreDrift(ctx, driftID) error;",
+   "statement": "Auto-resolve and status lifecycle. After detect finds 5 records, AcknowledgeDrift/IgnoreDrift set status \"acknowledged\"/\"ignored\" and remove them from GetActiveDrifts. When the condition clears on the next detect, \"detected\" records become \"resolved\" with ResolvedAt ~= now (also when only part of a container's drift clears while another persists: d's image resolves, d's label stays detected), while acknowledged/ignored records keep their status and ResolvedAt nil. GetDriftRecords still returns all statuses.",
+   "probe": "probes/R8.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R9",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    15
+   ],
+   "quote": "GetComplianceHistory(ctx, envID, limit, offset) ([]ComplianceSnapshot, error), newest-first, no total; GetDriftRecords(ctx, envID, limit, offset) ([]DriftRecord, int64, error), all statuses newest-first by DetectedAt;",
+   "statement": "Three detects 1.1 s apart (image+label drift, fixed, image drift) in env plus one detect in another env: GetDriftRecords returns the 3 records of that env only, newest-first by DetectedAt, with total 3 and working limit/offset; GetComplianceHistory returns the 3 snapshots of that env newest-first (distinguished by score and LowDrifts), limit/offset work, other env isolated.",
+   "probe": "probes/R9.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R10",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    15,
+    23
+   ],
+   "quote": "IsEnabled(ctx) bool, reads \"driftDetectionEnabled\" setting (default true); must also return true when the settingsService dependency itself is nil; RunAllEnvironments(ctx) error, returns nil immediately when dockerService or containerService is nil, also returns nil when disabled;",
+   "statement": "IsEnabled is true with nil settings service; with a real SettingsService it reads key driftDetectionEnabled (registered, default \"true\" persisted by EnsureDefaultSettings; driftDetectionInterval default \"0 0 * * * *\"), turning false when set false and true again after re-enabling. RunAllEnvironments returns nil when docker or container service is nil (each alone and both) and when disabled with non-nil (zero-value) docker/container services, never panicking.",
+   "probe": "probes/R10.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R11",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    19
+   ],
+   "quote": "NewDriftDetectionJob(driftSvc, settingsSvc). Name()=\"drift-detection\". Schedule(ctx) reads \"driftDetectionInterval\" (default \"0 0 * * * *\"). Run(ctx) must not panic with nil services, skips when disabled.",
+   "statement": "scheduler.NewDriftDetectionJob(svc, settings): Name()==\"drift-detection\"; Schedule returns the default \"0 0 * * * *\" and then the updated value \"0 */5 * * * *\" after the setting is changed; Run does not panic with (nil,nil), (svc,nil), (nil,settings), or when disabled.",
+   "probe": "probes/R11.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R12",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    21
+   ],
+   "quote": "RegisterRoutes(*gin.RouterGroup) using native Gin, not Huma. Under /environments/:id/compliance: POST /baselines (201) -- body: `{\"name\":\"...\",\"description\":\"...\",\"containers\":{...}}`; GET /baselines; GET /baselines/:baselineId (404 if missing); POST /baselines/:baselineId/activate; DELETE /baselines/:baselineId;",
+   "statement": "With RegisterRoutes called on a group mounted at /api: POST /api/environments/e1/compliance/baselines -> 201 {success:true,data:{id,environmentId,name,description,createdBy (from X-User-ID),containerCount,isActive,capturedAt}} ; second capture w/o description/header also 201; GET /baselines -> 200 {success,data:[..],total} honoring limit/offset (total counts all) and empty list for unknown env; GET /baselines/:id 200 (and isActive reflects deactivation), unknown -> 404; activate and DELETE succeed with {success:true}; deleted -> 404; malformed JSON -> 4xx. All data keys lowerCamelCase. Uses only the 'image' key inside containers (the only ContainerConfig JSON key the text fixes unambiguously).",
+   "probe": "probes/R12.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R13",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    21
+   ],
+   "quote": "POST /detect (body: `{\"containers\":{...}}`, returns 400 {\"success\":false,\"error\":\"...\"} when no baseline); GET /drifts (limit/offset params); POST /drifts/:driftId/acknowledge; POST /drifts/:driftId/ignore; GET /history. Envelopes: single {\"success\":true,\"data\":{...}}, lists {\"success\":true,\"data\":[...],\"total\":N}. All JSON field names in data objects use lowerCamelCase (e.g., containerCount, createdBy, isActive, capturedAt, complianceScore, criticalDrifts, driftedContainers).",
+   "statement": "POST /detect with no baseline -> 400 {success:false,error:non-empty}; after a baseline: 200 {success:true,data:snapshot} with totalContainers, compliantContainers, driftedContainers, addedContainers, missingContainers, criticalDrifts/highDrifts/mediumDrifts/lowDrifts, complianceScore (lowerCamelCase) correct for a 2-container baseline with one image change and one extra container; GET /drifts list envelope with total, limit/offset, record keys id/baselineId/environmentId/containerName/driftType/field/expectedValue/actualValue/severity/status/detectedAt; acknowledge/ignore succeed and are reflected in GET /drifts statuses; GET /history returns the snapshot with camelCase score fields (a list envelope; 'total' not asserted for history); other environments are isolated and give 400 on detect.",
+   "probe": "probes/R13.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R14",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    23
+   ],
+   "quote": "add DriftDetection field to Services in services_bootstrap.go and huma.go, initialize in services_bootstrap.go, register routes in router_bootstrap.go, register job in jobs_bootstrap.go",
+   "statement": "bootstrap.Services and huma.Services both have a DriftDetection *services.DriftDetectionService field (compile check); services_bootstrap.go calls NewDriftDetectionService, jobs_bootstrap.go calls NewDriftDetectionJob, router_bootstrap.go calls NewComplianceHandler and passes DriftDetection into the huma Services. The greps are file-specific because the text names those files; they are textual, so only gross omissions are detected.",
+   "probe": "probes/R14.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R15",
+   "kind": "explicit",
+   "category": "process",
+   "source_lines": [
+    25
+   ],
+   "quote": "IMPORTANT: Please work on this in a new branch from main and commit everything when you are done.",
+   "statement": "The working tree is on a branch other than main/master, at least one commit exists on top of the base commit d34a5e2a, and no uncommitted/untracked changes remain (ignoring zz_guard_* probe files).",
+   "probe": "probes/R15.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R16",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    15
+   ],
+   "quote": "NewDriftDetectionService(db, dockerSvc, containerSvc, eventSvc, settingsSvc, notificationSvc) accepts nil deps.",
+   "statement": "The six-argument constructor accepts nil for dockerSvc, containerSvc, eventSvc, settingsSvc, notificationSvc and the service works with only a database (all service probes construct it this way).",
+   "probe": null,
+   "no_probe_reason": "covered implicitly by every service probe (R3-R10), which construct the service with nil deps"
+  },
+  {
+   "id": "R17",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    15
+   ],
+   "quote": "DetectDriftFromConfigs(ctx, envID, containers) (*ComplianceSnapshot, error)",
+   "statement": "Detect compares the active baseline with the supplied containers, persists drift records and one ComplianceSnapshot per call and returns it. History gets one snapshot per call (even with no drift).",
+   "probe": null,
+   "no_probe_reason": "covered by R5, R7 and R9"
+  },
+  {
+   "id": "R18",
+   "kind": "implied",
+   "category": "interface",
+   "source_lines": [
+    21
+   ],
+   "quote": "All JSON field names in data objects use lowerCamelCase",
+   "statement": "The JSON tags of models.ContainerConfig, EnvironmentBaseline, DriftRecord and ComplianceSnapshot (as used by the handler) are lowerCamelCase: environmentId, baselineId, containerName, driftType, expectedValue, actualValue, detectedAt, resolvedAt, totalContainers etc.",
+   "probe": null,
+   "no_probe_reason": "the JSON keys of ContainerConfig other than image are only checked in R1; keys for baseline/record/snapshot are checked in R12/R13"
+  },
+  {
+   "id": "R19",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    17
+   ],
+   "quote": "Auto-resolve: \"detected\" records whose condition clears become \"resolved\" with ResolvedAt=now; \"acknowledged\"/\"ignored\" never auto-resolve.",
+   "statement": "See R8 (the probe for this requirement).",
+   "probe": null,
+   "no_probe_reason": "probed in R8"
+  },
+  {
+   "id": "R20",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    17
+   ],
+   "quote": "one DriftRecord per changed field.",
+   "statement": "When the same drift persists across two consecutive detect calls, how many 'detected' records exist afterwards: one per (container, type, field) (no duplicates) or one new record per detect call? Also: for a container whose Labels map changes in several keys, one label_changed record (one record per changed field = Labels) or one per label key.",
+   "probe": null,
+   "no_probe_reason": "ambiguous: duplicate behavior across repeated detects and per-key label records are not fixed by the text; probes (R5, R8) are written loosely (single label key changed; 'at least one' persistent record) so both readings pass",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "Re-running detect with a persisting drift does not create a duplicate record; Labels is one field so a single label_changed record covers all label differences of a container.",
+     "recommended": true,
+     "rationale": "'one DriftRecord per changed field' with Field=\"\" for label_changed means Labels is the field; auto-resolve is defined per record whose condition clears, which only makes sense with one live record per condition."
+    },
+    {
+     "id": "b",
+     "text": "Each detect call appends new records for every currently drifting field; or one label_changed record per changed label key.",
+     "rationale": "A naive implementation that always inserts records."
+    }
+   ]
+  },
+  {
+   "id": "R21",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    15,
+    17
+   ],
+   "quote": "TotalContainers counts baseline containers only; score=CompliantContainers/TotalContainers*100",
+   "statement": "How a container that is missing from the live set is counted: Compliant=Total-Drifted-Missing and missing containers are not 'Drifted'; and whether severity counters (CriticalDrifts, MediumDrifts) include container_missing/container_added records.",
+   "probe": null,
+   "no_probe_reason": "probed in R7 with the recommended reading, loosely for DriftedContainers (>=1); severity counters assert the recommended reading",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "Drifted = containers present in both with at least one field difference; Missing = baseline containers absent live; Added = live containers absent from baseline; Compliant = Total - Drifted - Missing; severity counters count all drift records by their severity, including container_missing (critical) and container_added (medium).",
+     "recommended": true,
+     "rationale": "The snapshot has separate Missing/Added counters and the severity table assigns severities to container_missing/container_added, so counters by severity naturally include them."
+    },
+    {
+     "id": "b",
+     "text": "Missing containers also count as Drifted; severity counters only count field-level drifts of containers present in both.",
+     "rationale": "Possible reading of 'DriftedContainers'."
+    }
+   ]
+  },
+  {
+   "id": "R22",
+   "kind": "ambiguous",
+   "category": "interface",
+   "source_lines": [
+    21
+   ],
+   "quote": "Under /environments/:id/compliance",
+   "statement": "Where RegisterRoutes mounts the routes: it is handed the router group and registers the full relative path /environments/:id/compliance/... itself (so mounted on the /api group the URL is /api/environments/:id/compliance/...), versus the group being already scoped to /environments/:id/compliance.",
+   "probe": null,
+   "no_probe_reason": "probed in R12/R13 with the recommended reading",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "RegisterRoutes(group) registers group.Group(\"/environments/:id/compliance\") routes; the router_bootstrap passes the /api group.",
+     "recommended": true,
+     "rationale": "The text says 'Under /environments/:id/compliance' as the route prefix, and other native handlers in router_bootstrap get the /api group."
+    },
+    {
+     "id": "b",
+     "text": "RegisterRoutes is called with a group already scoped to /environments/:id/compliance and registers only /baselines etc.",
+     "rationale": "Alternative split of responsibility."
+    }
+   ]
+  },
+  {
+   "id": "R23",
+   "kind": "implied",
+   "category": "new_behavior",
+   "source_lines": [
+    17
+   ],
+   "quote": "Slice fields (Env, Ports, Volumes) are compared order-independently (sort before compare).",
+   "statement": "Order-independent comparison must not mutate the caller's slices or the stored baseline (otherwise a later GetContainerConfigs differs).",
+   "probe": null,
+   "no_probe_reason": "the in-place-mutation part is probed in R6; the stored-baseline part is covered by R3's config round trip"
+  },
+  {
+   "id": "R24",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    15
+   ],
+   "quote": "when both are non-nil and enabled, iterates environments and runs drift detection.",
+   "statement": "With non-nil docker and container services and the feature enabled, it lists environments and runs drift detection (capturing live container configs) for each.",
+   "probe": null,
+   "no_probe_reason": "needs a live Docker daemon and container inspection, unavailable in the task image; R10 covers the nil/disabled early returns"
+  },
+  {
+   "id": "R25",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    19
+   ],
+   "quote": "Run(ctx) must not panic with nil services, skips when disabled.",
+   "statement": "Skip-when-disabled is not observable without a Docker daemon: RunAllEnvironments returns nil when docker/container are nil anyway.",
+   "probe": null,
+   "no_probe_reason": "the no-panic part is probed in R11; skipping when disabled cannot be observed"
+  },
+  {
+   "id": "R26",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    23
+   ],
+   "quote": "add settings \"driftDetectionEnabled\" (default \"true\") and \"driftDetectionInterval\" (default \"0 0 * * * *\")",
+   "statement": "Settings keys exist as defaults (see R10/R11).",
+   "probe": null,
+   "no_probe_reason": "probed in R10 (defaults) and R11 (Schedule reads it)"
+  }
+ ],
+ "regression": {
+  "script": "regression.sh",
+  "scope": "All existing Go tests of internal/models, internal/database, internal/services, internal/huma/..., internal/bootstrap, pkg/scheduler and resources; these packages contain everything the change touches and the settings/migration tests that a careless change would break.",
+  "timeout_sec": 1200
+ },
+ "notes": "All probes are Go test files copied into the touched package dir as zz_guard_<id>_*_test.go (external _test packages, removed by trap). Compile errors located only in the probe file are reported as violation (interface mismatch); compile errors elsewhere give exit 2. A runtime panic inside the agent's code is reported as violation. Probes use gorm AutoMigrate on a temp sqlite file (R2 uses database.Initialize with the real migrations). Handler probes only use the JSON key 'image' inside containers because the text does not name the other ContainerConfig JSON keys (lowerCamelCase assumed in R1). R15 will report a violation before the agent has committed. Known weaknesses: R7 asserts severity counters include missing/added records (recommended reading in R21); R3 asserts per-environment deactivation; R12/R13 assume RegisterRoutes mounts the /environments/:id/compliance prefix itself (R22); R13 asserts HTTP 200 for detect and only 2xx for activate/delete/acknowledge/ignore; time-ordering probes sleep 1.1 s between detects."
+}

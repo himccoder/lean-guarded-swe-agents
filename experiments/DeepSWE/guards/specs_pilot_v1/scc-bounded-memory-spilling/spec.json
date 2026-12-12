@@ -1,0 +1,316 @@
+{
+  "task": "scc-bounded-memory-spilling",
+  "language": "go",
+  "summary": "Add an opt-in bounded-memory mode to scc's --format-multi path (processor.fileSummarizeMulti currently collects every *FileJob into a slice and replays it to each formatter). New CLI flags --bounded-memory, --bounded-memory-dir <path>, --bounded-memory-max-in-memory-files <int> (>0) and --bounded-memory-stats: at most MAX file records are kept in memory, the rest are spilled to files in the spill directory; json/json2/csv/csv-stream output stays byte-identical to the unbounded run, tabular/wide totals match, csv-stream honors file destinations and --sort, and the stats flag prints one stderr line 'bounded-memory: ... spills=<N> ... peak_in_memory_files=<M>'.",
+  "setup": "probes/setup.sh",
+  "requirements": [
+    {
+      "id": "R1",
+      "kind": "explicit",
+      "category": "interface",
+      "source_lines": [6, 7, 8, 9, 10],
+      "quote": "CLI interface: --bounded-memory (enable) --bounded-memory-dir <path> (required when enabled) --bounded-memory-max-in-memory-files <int> (required when enabled, must be > 0) --bounded-memory-stats (enable stats output)",
+      "statement": "The four flags exist on the scc root command: `scc --bounded-memory --bounded-memory-dir <dir> --bounded-memory-max-in-memory-files 5 --bounded-memory-stats --format-multi json:stdout <tree>` is accepted (no 'unknown flag'), exits 0 and prints the json output on stdout.",
+      "probe": "probes/R1.sh",
+      "base_expected": "fail"
+    },
+    {
+      "id": "R2",
+      "kind": "explicit",
+      "category": "error_handling",
+      "source_lines": [8],
+      "quote": "--bounded-memory-dir <path> (required when enabled)",
+      "statement": "`--bounded-memory` given without `--bounded-memory-dir` is rejected: scc exits with a non-zero status (checked with --bounded-memory-max-in-memory-files 5 --format-multi json:stdout). 'Required' is read in the usual CLI sense of a usage error (scc already exits 1 on usage errors such as unknown flags).",
+      "probe": "probes/R2.sh",
+      "base_expected": "fail"
+    },
+    {
+      "id": "R3",
+      "kind": "explicit",
+      "category": "error_handling",
+      "source_lines": [9],
+      "quote": "--bounded-memory-max-in-memory-files <int> (required when enabled",
+      "statement": "`--bounded-memory` given without `--bounded-memory-max-in-memory-files` is rejected with a non-zero exit status (checked with a valid --bounded-memory-dir and --format-multi json:stdout); there is no silent default.",
+      "probe": "probes/R3.sh",
+      "base_expected": "fail"
+    },
+    {
+      "id": "R4",
+      "kind": "explicit",
+      "category": "error_handling",
+      "source_lines": [9],
+      "quote": "must be > 0",
+      "statement": "With --bounded-memory enabled, --bounded-memory-max-in-memory-files=0 and --bounded-memory-max-in-memory-files=-1 are each rejected with a non-zero exit status.",
+      "probe": "probes/R4.sh",
+      "base_expected": "fail"
+    },
+    {
+      "id": "R5",
+      "kind": "explicit",
+      "category": "new_behavior",
+      "source_lines": [13],
+      "quote": "When enabled for --format-multi, never retain more than the configured maximum number of file records in memory at once.",
+      "statement": "In bounded mode with --format-multi, at most MAX file records are held in memory. Observable only through the stats interface: for 30 files, --format-multi json:stdout,csv:stdout and --bounded-memory-stats, the reported peak_in_memory_files=<M> satisfies M <= MAX for MAX=1 and MAX=3 (a missing stats field is reported as a violation, since the bound cannot be shown).",
+      "probe": "probes/R5.sh",
+      "base_expected": "fail"
+    },
+    {
+      "id": "R6",
+      "kind": "explicit",
+      "category": "new_behavior",
+      "source_lines": [13],
+      "quote": "Spilling must occur whenever enforcing --bounded-memory-max-in-memory-files would otherwise be violated (e.g., max=1 with many files => spills>0 when stats are enabled).",
+      "statement": "With --bounded-memory-max-in-memory-files 1, 30 input files, --format-multi json:stdout,csv:stdout (two formatters that each need every record) and --bounded-memory-stats, the stats line reports spills=<N> with N >= 1.",
+      "probe": "probes/R6.sh",
+      "base_expected": "fail"
+    },
+    {
+      "id": "R7",
+      "kind": "explicit",
+      "category": "output_format",
+      "source_lines": [13],
+      "quote": "For json, json2, csv, and csv-stream, output content must be byte-for-byte identical to the unbounded --format-multi output.",
+      "statement": "json: for a 30-file tree, `--format-multi json:stdout` with --bounded-memory (MAX=1 and MAX=3) prints exactly the same bytes as without --bounded-memory, and `--format-multi json:<file>` writes exactly the same file content.",
+      "probe": "probes/R7.sh",
+      "base_expected": "fail"
+    },
+    {
+      "id": "R8",
+      "kind": "explicit",
+      "category": "output_format",
+      "source_lines": [13],
+      "quote": "For json, json2, csv, and csv-stream, output content must be byte-for-byte identical to the unbounded --format-multi output.",
+      "statement": "json2: same check as R7 for `--format-multi json2:stdout` and `json2:<file>` (includes the COCOMO estimate fields, which depend on the aggregated code count).",
+      "probe": "probes/R8.sh",
+      "base_expected": "fail"
+    },
+    {
+      "id": "R9",
+      "kind": "explicit",
+      "category": "output_format",
+      "source_lines": [13],
+      "quote": "For json, json2, csv, and csv-stream, output content must be byte-for-byte identical to the unbounded --format-multi output.",
+      "statement": "csv (per-language summary): same check as R7 for `--format-multi csv:stdout` and `csv:<file>`.",
+      "probe": "probes/R9.sh",
+      "base_expected": "fail"
+    },
+    {
+      "id": "R10",
+      "kind": "implied",
+      "category": "output_format",
+      "source_lines": [13],
+      "quote": "For json, json2, csv, and csv-stream, output content must be byte-for-byte identical to the unbounded --format-multi output.",
+      "statement": "The csv identity of R9 has no exception for the existing --by-file mode, in which csv prints one row per file sorted by file name (getCSVFilesSortFunc). With --by-file, bounded `--format-multi csv:stdout` / `csv:<file>` (MAX=1, 3) equal the unbounded bytes (fixture file names are unique, so the unbounded order is deterministic). json --by-file is not checked because its per-file order is non-deterministic even unbounded.",
+      "probe": "probes/R10.sh",
+      "base_expected": "fail"
+    },
+    {
+      "id": "R11",
+      "kind": "explicit",
+      "category": "output_format",
+      "source_lines": [13],
+      "quote": "For json, json2, csv, and csv-stream, output content must be byte-for-byte identical to the unbounded --format-multi output.",
+      "statement": "csv-stream: with a deterministic unbounded order (20 files passed as arguments in name order, --file-process-job-workers 1, where name order is also strictly decreasing line count), bounded `--format-multi csv-stream:stdout` (MAX=1, 3; with no --sort and with --sort name) prints exactly the unbounded bytes (header, quoting of Provider/Filename incl. a name containing a space and a double quote, row order). For a directory scanned with default workers, whose row order is non-deterministic even unbounded, the header line and the multiset of rows must match.",
+      "probe": "probes/R11.sh",
+      "base_expected": "fail"
+    },
+    {
+      "id": "R12",
+      "kind": "explicit",
+      "category": "new_behavior",
+      "source_lines": [13],
+      "quote": "For csv-stream specifically, bounded-memory mode must honor file destinations when specified (e.g., csv-stream:/tmp/out.csv writes the same csv-stream bytes that would have gone to stdout into that file).",
+      "statement": "In bounded mode, `--format-multi csv-stream:<file>` creates <file> containing exactly the bytes that unbounded `--format-multi csv-stream:stdout` prints for the same inputs and flags (20 files in name order, --file-process-job-workers 1, --sort name; MAX=1 and 3). (In the current code csv-stream ignores the destination and always prints to stdout.)",
+      "probe": "probes/R12.sh",
+      "base_expected": "fail"
+    },
+    {
+      "id": "R13",
+      "kind": "ambiguous",
+      "category": "output_format",
+      "source_lines": [13],
+      "quote": "For csv-stream specifically, bounded-memory mode must honor file destinations when specified (e.g., csv-stream:/tmp/out.csv writes the same csv-stream bytes that would have gone to stdout into that file).",
+      "statement": "Whether honoring a csv-stream file destination also means the csv-stream rows no longer appear on stdout. Checked reading: bounded `--format-multi csv-stream:<file>,json:stdout` writes a non-empty <file> and stdout contains no csv-stream header line 'Language,Provider,Filename,Lines,Code,Comments,Blanks,Complexity,Bytes,Uloc'.",
+      "interpretations": [
+        {"id": "a", "text": "Redirect: with csv-stream:<file> the csv-stream bytes go to <file> instead of stdout, as for every other format with a file destination.", "recommended": true, "rationale": "'writes the same csv-stream bytes that would have gone to stdout into that file' describes moving those bytes to the file; every other --format-multi format with a file destination writes only to the file."},
+        {"id": "b", "text": "Copy: the bytes must reach <file>; whether they are also printed on stdout (the current behavior for csv-stream) is unspecified."}
+      ],
+      "probe": "probes/R13.sh",
+      "base_expected": "fail"
+    },
+    {
+      "id": "R14",
+      "kind": "explicit",
+      "category": "output_format",
+      "source_lines": [13],
+      "quote": "For tabular and wide, aggregate totals must match.",
+      "statement": "For a 30-file tree, bounded `--format-multi tabular:stdout,wide:stdout` (MAX=1 and 3) prints the same two 'Total' rows (files, lines, blanks, comments, code, complexity, and for wide complexity/lines) as the unbounded run. Other tabular/wide lines are not compared.",
+      "probe": "probes/R14.sh",
+      "base_expected": "fail"
+    },
+    {
+      "id": "R15",
+      "kind": "explicit",
+      "category": "preserve_behavior",
+      "source_lines": [13],
+      "quote": "If using --format-multi, the ordering/concatenation of the combined output must remain identical to current behavior.",
+      "statement": "With several stdout formats, the combined stdout in bounded mode is byte-identical to the unbounded run: `--format-multi json:stdout,csv-stream:stdout,csv:stdout,json2:stdout` (20 files in name order, --file-process-job-workers 1, --sort name; MAX=1, 3). In the current code the streamed csv-stream rows are printed first, then the buffered formats in their listed order, each followed by a newline; bounded mode must reproduce that.",
+      "probe": "probes/R15.sh",
+      "base_expected": "fail"
+    },
+    {
+      "id": "R16",
+      "kind": "ambiguous",
+      "category": "new_behavior",
+      "source_lines": [14],
+      "quote": "When sorting is requested, csv-stream must emit rows in that sorted order.",
+      "statement": "Bounded mode, a directory of 20 files whose line counts increase with the file name, scanned with the default parallel workers: with --sort lines the csv-stream rows have strictly decreasing Lines; with --sort name the rows are in ascending Filename order (MAX=1 and 3). The current csv-stream never sorts.",
+      "interpretations": [
+        {"id": "a", "text": "Applies to csv-stream in bounded-memory mode when --sort is given explicitly; the order is scc's existing meaning of the sort key (name/language ascending, numeric columns such as lines descending, as getCSVFilesSortFunc does for csv --by-file).", "recommended": true, "rationale": "The sentence sits in the Behavior section of the bounded-memory mode; scc's --sort sorts numeric columns descending everywhere (sortSummaryFiles, getCSVFilesSortFunc, sortLanguageSummary)."},
+        {"id": "b", "text": "Applies to every csv-stream run, unbounded included (needed for bounded and unbounded csv-stream to stay byte-identical when a sort is requested)."},
+        {"id": "c", "text": "'Sorting is requested' also covers the default --sort value (files), so bounded csv-stream is always sorted."}
+      ],
+      "probe": "probes/R16.sh",
+      "base_expected": "fail"
+    },
+    {
+      "id": "R17",
+      "kind": "ambiguous",
+      "category": "new_behavior",
+      "source_lines": [15],
+      "quote": "When this mode needs to persist intermediate results to disk, write at least one non-empty regular file directly in the configured spill directory, and do not delete it before process exit.",
+      "statement": "After a bounded run that must spill (MAX=1, 30 files, --format-multi json:stdout,csv:stdout), the spill directory contains at least one non-empty regular file directly inside it (not only in sub-directories), and it is still there after scc has exited.",
+      "interpretations": [
+        {"id": "a", "text": "The spill file(s) must still exist after the scc process has exited (no cleanup on exit).", "recommended": true, "rationale": "'do not delete it before process exit' only has an observable meaning if the file can be inspected once scc returns; a cleanup during shutdown would make the requirement unverifiable."},
+        {"id": "b", "text": "The file only has to exist while scc runs; deleting it as the very last step of shutdown is allowed."}
+      ],
+      "probe": "probes/R17.sh",
+      "base_expected": "fail"
+    },
+    {
+      "id": "R18",
+      "kind": "explicit",
+      "category": "new_behavior",
+      "source_lines": [16],
+      "quote": "If the specified spill directory does not exist, create it.",
+      "statement": "A bounded run (MAX=1, 30 files, so spilling is needed) with --bounded-memory-dir pointing to a not-yet-existing directory (its parent exists) exits 0 and the directory exists afterwards. Creation of nested missing parents, and creation when nothing is spilled, are not checked.",
+      "probe": "probes/R18.sh",
+      "base_expected": "fail"
+    },
+    {
+      "id": "R19",
+      "kind": "explicit",
+      "category": "new_behavior",
+      "source_lines": [17],
+      "quote": "If the spill directory is inside the scanned paths, it must be excluded from counting.",
+      "statement": "With the spill directory inside the scanned tree, bounded `--format-multi json:stdout,csv:stdout` (MAX=1) prints exactly what the unbounded run prints for the tree without the spill directory, on a first run and on a second run that finds the first run's (kept) spill files. Checked with absolute paths (<tree>/spill, scan <tree>) and with cwd=<tree>, scan '.', --bounded-memory-dir ./spill.",
+      "probe": "probes/R19.sh",
+      "base_expected": "fail"
+    },
+    {
+      "id": "R20",
+      "kind": "ambiguous",
+      "category": "new_behavior",
+      "source_lines": [17],
+      "quote": "If the spill directory is inside the scanned paths, it must be excluded from counting.",
+      "statement": "The whole spill directory is excluded: a Go source file placed in <tree>/spill before the run is not counted by a bounded run with --bounded-memory-dir <tree>/spill (json+csv stdout equals the unbounded output of the tree without the spill directory).",
+      "interpretations": [
+        {"id": "a", "text": "The directory as a whole is excluded from the scan (every file under it is skipped).", "recommended": true, "rationale": "The sentence says the spill directory is excluded, not the spill files; scc's exclusions (--exclude-dir, gitignore) work on whole directories."},
+        {"id": "b", "text": "Only the spill files scc itself writes there must not be counted; other files in that directory may be counted."}
+      ],
+      "probe": "probes/R20.sh",
+      "base_expected": "fail"
+    },
+    {
+      "id": "R21",
+      "kind": "explicit",
+      "category": "output_format",
+      "source_lines": [18],
+      "quote": "When stats are enabled, emit exactly one stderr line beginning with \"bounded-memory:\" that includes integer fields \"spills=<N>\" and \"peak_in_memory_files=<M>\".",
+      "statement": "With --bounded-memory-stats (MAX=2 so spilling happens, and MAX=1000 so it need not), stderr has exactly one line starting with 'bounded-memory:'; that line contains spills=<digits> and peak_in_memory_files=<digits> (field order and other fields free); no such line is printed on stdout.",
+      "probe": "probes/R21.sh",
+      "base_expected": "fail"
+    },
+    {
+      "id": "R22",
+      "kind": "implied",
+      "category": "output_format",
+      "source_lines": [10, 18],
+      "quote": "--bounded-memory-stats (enable stats output)",
+      "statement": "Stats are opt-in: a bounded run without --bounded-memory-stats (MAX=1, spilling) prints no line starting with 'bounded-memory:' on stderr or stdout.",
+      "probe": "probes/R22.sh",
+      "base_expected": "fail"
+    },
+    {
+      "id": "R23",
+      "kind": "implied",
+      "category": "preserve_behavior",
+      "source_lines": [2],
+      "quote": "Add an opt-in bounded-memory mode.",
+      "statement": "Opt-in means runs without --bounded-memory behave as before. Six unbounded runs must reproduce byte-for-byte the outputs recorded on the unmodified repository (probes/golden/): --format-multi tabular,wide,json,json2,csv to stdout; --by-file csv; single-format --format csv-stream (files in name order, 1 worker); --format-multi json,csv-stream,csv to stdout (csv-stream rows first); default tabular; --format json2 --sort lines. Unbounded csv-stream with a file destination is not checked (its current stdout-only behavior may legitimately change).",
+      "probe": "probes/R23.sh",
+      "base_expected": "pass"
+    },
+    {
+      "id": "R24",
+      "kind": "explicit",
+      "category": "process",
+      "source_lines": [4],
+      "quote": "Before implementing, inspect where per-file results are accumulated.",
+      "statement": "Process instruction: inspect the accumulation point (processor.fileSummarizeMulti collects all *FileJob in a slice) before implementing.",
+      "probe": null,
+      "no_probe_reason": "Instruction about how to work; leaves no observable trace in the repository."
+    },
+    {
+      "id": "R25",
+      "kind": "explicit",
+      "category": "process",
+      "source_lines": [20],
+      "quote": "After implementing, self-verify by comparing bounded vs unbounded output for the same inputs and by running tests.",
+      "statement": "Process instruction: compare bounded vs unbounded output and run the tests before finishing. The outcome it aims at is checked by R7-R15 and by the regression script.",
+      "probe": null,
+      "no_probe_reason": "Instruction about how to work; its intended outcome is covered by R7-R15 and regression.sh."
+    },
+    {
+      "id": "R26",
+      "kind": "explicit",
+      "category": "process",
+      "source_lines": [22],
+      "quote": "Please work on this in a new branch from main",
+      "statement": "HEAD is a named branch other than the starting branch (the repo's default branch is 'master'; 'main' does not exist, so 'from main' means from the default branch) and the starting commit bc2796e is an ancestor of HEAD.",
+      "probe": "probes/R26.sh",
+      "base_expected": "fail"
+    },
+    {
+      "id": "R27",
+      "kind": "explicit",
+      "category": "process",
+      "source_lines": [22],
+      "quote": "commit everything when you are done.",
+      "statement": "HEAD differs from the starting commit bc2796e and `git status --porcelain --untracked-files=all` is empty (no modified, staged or untracked non-ignored files). Only committed changes are collected for grading (git diff BASE HEAD).",
+      "probe": "probes/R27.sh",
+      "base_expected": "fail"
+    },
+    {
+      "id": "R28",
+      "kind": "ambiguous",
+      "category": "new_behavior",
+      "source_lines": [13],
+      "quote": "When enabled for --format-multi",
+      "statement": "The text defines bounded-memory behavior only for --format-multi runs; what --bounded-memory does with a single --format (or the default tabular output) is not specified.",
+      "interpretations": [
+        {"id": "a", "text": "Outside --format-multi the flags are accepted and output is unchanged (the mode may be a no-op or may also bound memory there).", "recommended": true, "rationale": "The mode is described as not changing output; nothing asks for an error outside --format-multi."},
+        {"id": "b", "text": "Bounded mode applies to single --format runs too, with the same identity/stats guarantees."},
+        {"id": "c", "text": "--bounded-memory without --format-multi is a usage error."}
+      ],
+      "probe": null,
+      "no_probe_reason": "The text gives no observable behavior for this case; any probe would pick one of several reasonable readings."
+    }
+  ],
+  "regression": {
+    "script": "regression.sh",
+    "scope": "The whole Go test suite (go test -count=1 -json ./...: root package main_test.go CLI tests incl. TestMultipleFormatStdout/TestMultipleFormatWriteFile/TestDeterministicOutput, and processor/ formatter, worker and helper tests); it takes about 70 s under emulation.",
+    "timeout_sec": 900
+  },
+  "notes": "All probes build scc once (probes/setup.sh, go build into $GUARD_SHARED) and run it on generated fixtures under $GUARD_TMP; nothing is written in /app. On the base repo every new-behavior probe fails with 'unknown flag: --bounded-memory' (treated as a missing interface), and R26/R27 fail because HEAD is master at the starting commit. Byte-identity probes use only configurations whose unbounded output is deterministic: per-language summaries for json/json2/csv, csv --by-file with unique file names, and for csv-stream explicit file arguments in name order with one processing worker (unbounded csv-stream order is otherwise arrival order, non-deterministic). In that fixture name order == decreasing lines/code/comments/blanks/complexity, so an implementation that sorts csv-stream by default (by name or lines) still matches. R5/R6/R21 rely on the self-reported stats line; real memory use is not measured. R13, R16, R17, R20 check the recommended reading of an ambiguous sentence. R16 assumes --sort lines means descending (scc's convention). R19 also checks the relative form (scan '.', spill './spill'). R23 compares against golden outputs captured from the unmodified repository in this image (probes/golden/g1..g6.out)."
+}

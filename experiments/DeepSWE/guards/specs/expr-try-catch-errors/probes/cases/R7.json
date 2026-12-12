@@ -1,0 +1,22 @@
+[
+ {
+  "desc": "error bound to the catch name",
+  "expr": "try { [1, 2][5] } catch e { errtype(e) }",
+  "want": "index"
+ },
+ {
+  "desc": "error bound to another name",
+  "expr": "try { throw(\"x\") } catch err { errtype(err) }",
+  "want": "custom"
+ },
+ {
+  "desc": "nested names",
+  "expr": "try { try { throw(\"a\") } catch e1 { throw(\"b\") } } catch e2 { errtype(e2) }",
+  "want": "custom"
+ },
+ {
+  "desc": "the bound error is not nil",
+  "expr": "try { int(\"x\") } catch e { e != nil }",
+  "want": true
+ }
+]

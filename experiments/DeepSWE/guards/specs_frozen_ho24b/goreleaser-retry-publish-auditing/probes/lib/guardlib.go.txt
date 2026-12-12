@@ -1,0 +1,217 @@
+package PKGNAME
+
+import (
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"reflect"
+	"sort"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+	stdctx "context"
+
+	"github.com/goreleaser/goreleaser/v2/internal/artifact"
+	"github.com/goreleaser/goreleaser/v2/internal/testctx"
+	"github.com/goreleaser/goreleaser/v2/pkg/config"
+	"github.com/goreleaser/goreleaser/v2/pkg/context"
+)
+
+// exit codes: probes call gFail (exit 1) / gSkip (exit 2) via os.Exit through the test binary's output markers.
+func gFail(t *testing.T, f string, a ...any) { t.Helper(); fmt.Printf("GUARD_VIOLATION: "+f+"\n", a...); t.FailNow() }
+func gSkip(t *testing.T, f string, a ...any) { t.Helper(); fmt.Printf("GUARD_NOINFO: "+f+"\n", a...); t.FailNow() }
+
+type gReq struct {
+	Path string
+	Body []byte
+	At   time.Time
+}
+
+type gServer struct {
+	mu     sync.Mutex
+	Reqs   []gReq
+	counts map[string]int
+	Srv    *httptest.Server
+}
+
+// handler gets the 1-based count of requests seen for this path and returns the status and extra headers.
+func newGServer(t *testing.T, h func(n int, path string) (int, map[string]string)) *gServer {
+	g := &gServer{counts: map[string]int{}}
+	g.Srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		g.mu.Lock()
+		g.counts[r.URL.Path]++
+		n := g.counts[r.URL.Path]
+		g.Reqs = append(g.Reqs, gReq{Path: r.URL.Path, Body: b, At: time.Now()})
+		g.mu.Unlock()
+		st, hdr := h(n, r.URL.Path)
+		if st < 0 { // transport error: drop the connection without answering
+			if hj, ok := w.(http.Hijacker); ok {
+				c, _, _ := hj.Hijack()
+				_ = c.Close()
+			}
+			return
+		}
+		for k, v := range hdr {
+			w.Header().Set(k, v)
+		}
+		w.WriteHeader(st)
+		if st >= 400 {
+			_, _ = w.Write([]byte(`{"errors":[{"status":1,"message":"guard"}]}`))
+		}
+	}))
+	t.Cleanup(g.Srv.Close)
+	return g
+}
+
+func (g *gServer) ReqsFor(p string) []gReq {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	var out []gReq
+	for _, r := range g.Reqs {
+		if r.Path == p {
+			out = append(out, r)
+		}
+	}
+	return out
+}
+
+func gFile(t *testing.T, name, content string) string {
+	p := filepath.Join(t.TempDir(), name)
+	if err := os.WriteFile(p, []byte(content), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return p
+}
+
+// gCtx loads a YAML project (retry config comes from YAML so Go field names do not matter).
+func gCtx(t *testing.T, parent stdctx.Context, yml string) *context.Context {
+	cfg, err := config.LoadReader(strings.NewReader(yml))
+	if err != nil {
+		if os.Getenv("GUARD_R0") == "1" {
+			gFail(t, "config with a `retry` object (attempts/delay/max_delay) was rejected: %v", err)
+		}
+		gSkip(t, "config rejected: %v", err)
+	}
+	ctx := testctx.WrapWithCfg(parent, cfg)
+	if err := (Pipe{}).Default(ctx); err != nil {
+		gSkip(t, "Default failed: %v", err)
+	}
+	return ctx
+}
+
+func gAddArchive(ctx *context.Context, name, path string) {
+	ctx.Artifacts.Add(&artifact.Artifact{Name: name, Path: path, Type: artifact.UploadableArchive})
+}
+
+func gJSON(v any) []map[string]any {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return nil
+	}
+	var out []map[string]any
+	if json.Unmarshal(b, &out) != nil {
+		return nil
+	}
+	for _, m := range out {
+		for k, val := range m {
+			lk := strings.ToLower(k)
+			if lk != k {
+				delete(m, k)
+				m[lk] = val
+			}
+		}
+	}
+	return out
+}
+
+// gAttempts looks for `publish_attempts` under ctx.Extra (if such a field exists) and under artifact extras.
+func gAttempts(ctx *context.Context) (res []map[string]any, where string) {
+	rv := reflect.ValueOf(ctx).Elem().FieldByName("Extra")
+	if rv.IsValid() && rv.CanInterface() {
+		b, _ := json.Marshal(rv.Interface())
+		var m map[string]json.RawMessage
+		if json.Unmarshal(b, &m) == nil {
+			for k, raw := range m {
+				if strings.EqualFold(strings.ReplaceAll(k, "_", ""), "publishattempts") {
+					var v any
+					_ = json.Unmarshal(raw, &v)
+					if r := gJSON(v); r != nil {
+						return r, "ctx.Extra"
+					}
+				}
+			}
+		}
+	}
+	for _, a := range ctx.Artifacts.List() {
+		if v, ok := a.Extra["publish_attempts"]; ok {
+			res = append(res, gJSON(v)...)
+			where = "artifact extra"
+		}
+	}
+	return res, where
+}
+
+func gStr(m map[string]any, k string) string {
+	s, _ := m[k].(string)
+	return s
+}
+func gNum(m map[string]any, k string) int {
+	f, _ := m[k].(float64)
+	return int(f)
+}
+
+func gDesc(es []map[string]any) string {
+	var parts []string
+	for _, e := range es {
+		parts = append(parts, fmt.Sprintf("%s/%s/%s#%d:%s", gStr(e, "publisher"), gStr(e, "instance"), gStr(e, "target"), gNum(e, "attempt"), gStr(e, "status")))
+	}
+	return strings.Join(parts, " | ")
+}
+
+// gTargetPath returns the path part of an attempt's target URL.
+func gTargetPath(s string) string {
+	if i := strings.Index(s, "://"); i >= 0 {
+		s = s[i+3:]
+		if j := strings.Index(s, "/"); j >= 0 {
+			return s[j:]
+		}
+	}
+	return s
+}
+
+func gCheckSorted(t *testing.T, es []map[string]any) {
+	t.Helper()
+	ok := sort.SliceIsSorted(es, func(i, j int) bool {
+		a, b := es[i], es[j]
+		for _, k := range []string{"publisher", "instance", "target"} {
+			if gStr(a, k) != gStr(b, k) {
+				return gStr(a, k) < gStr(b, k)
+			}
+		}
+		return gNum(a, "attempt") < gNum(b, "attempt")
+	})
+	if !ok {
+		gFail(t, "extra.publish_attempts must be sorted by publisher, instance, target, attempt; observed order: %s", gDesc(es))
+	}
+}
+
+
+// gLocalFile writes a file under a temp dir inside the current directory (extra_files globs are relative), removed on cleanup.
+func gLocalFile(t *testing.T, name, content string) string {
+	d, err := os.MkdirTemp(".", "zz_guard_data_")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(d) })
+	p := filepath.Join(d, name)
+	if err := os.WriteFile(p, []byte(content), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return p
+}

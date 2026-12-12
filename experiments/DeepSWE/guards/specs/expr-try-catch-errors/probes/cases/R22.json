@@ -1,0 +1,17 @@
+[
+ {
+  "desc": "control: one argument is accepted",
+  "expr": "errtype(nil)",
+  "want": "none"
+ },
+ {
+  "desc": "errtype() with no arguments must be rejected",
+  "expr": "errtype()",
+  "want_error": true
+ },
+ {
+  "desc": "errtype() with two arguments must be rejected",
+  "expr": "errtype(nil, nil)",
+  "want_error": true
+ }
+]

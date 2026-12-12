@@ -1,0 +1,640 @@
+packages/core/test/prompts/autocomplete.test.ts::AutocompletePrompt > Tab with empty input and placeholder fills input and submit returns matching option
+packages/core/test/prompts/autocomplete.test.ts::AutocompletePrompt > Tab with non-matching placeholder does not fill input
+packages/core/test/prompts/autocomplete.test.ts::AutocompletePrompt > cursor navigation with event emitter
+packages/core/test/prompts/autocomplete.test.ts::AutocompletePrompt > default filter function works correctly
+packages/core/test/prompts/autocomplete.test.ts::AutocompletePrompt > filtering through user input
+packages/core/test/prompts/autocomplete.test.ts::AutocompletePrompt > initial options match provided options
+packages/core/test/prompts/autocomplete.test.ts::AutocompletePrompt > initialValue defaults to first option when non-multiple
+packages/core/test/prompts/autocomplete.test.ts::AutocompletePrompt > initialValue is empty when multiple
+packages/core/test/prompts/autocomplete.test.ts::AutocompletePrompt > initialValue selects correct option
+packages/core/test/prompts/autocomplete.test.ts::AutocompletePrompt > renders render() result
+packages/core/test/prompts/autocomplete.test.ts::AutocompletePrompt > submit without nav resolves to [] in multiple
+packages/core/test/prompts/autocomplete.test.ts::AutocompletePrompt > submit without nav resolves to first option in non-multiple
+packages/core/test/prompts/confirm.test.ts::ConfirmPrompt > cursor > cursor is 0 when active
+packages/core/test/prompts/confirm.test.ts::ConfirmPrompt > cursor > cursor is 1 when inactive
+packages/core/test/prompts/confirm.test.ts::ConfirmPrompt > renders render() result
+packages/core/test/prompts/confirm.test.ts::ConfirmPrompt > sets value and submits on confirm (n)
+packages/core/test/prompts/confirm.test.ts::ConfirmPrompt > sets value and submits on confirm (y)
+packages/core/test/prompts/date.test.ts::DatePrompt > backspace clears entire segment at any cursor position
+packages/core/test/prompts/date.test.ts::DatePrompt > backspace clears segment when cursor at first char (2___)
+packages/core/test/prompts/date.test.ts::DatePrompt > can cancel
+packages/core/test/prompts/date.test.ts::DatePrompt > defaultValue used when invalid date submitted
+packages/core/test/prompts/date.test.ts::DatePrompt > digit input updates segment and jumps to next when complete
+packages/core/test/prompts/date.test.ts::DatePrompt > digit-by-digit editing from left to right
+packages/core/test/prompts/date.test.ts::DatePrompt > formattedValue and segments > formattedValue returns formatted string
+packages/core/test/prompts/date.test.ts::DatePrompt > formattedValue and segments > segments exposes segment config
+packages/core/test/prompts/date.test.ts::DatePrompt > formattedValue and segments > separator defaults to / for explicit format
+packages/core/test/prompts/date.test.ts::DatePrompt > initial value displays correctly
+packages/core/test/prompts/date.test.ts::DatePrompt > left/right navigates between segments
+packages/core/test/prompts/date.test.ts::DatePrompt > locale detection > explicit format overrides locale
+packages/core/test/prompts/date.test.ts::DatePrompt > locale detection > locale auto-detects format from Intl
+packages/core/test/prompts/date.test.ts::DatePrompt > rejects invalid day via pending tens digit
+packages/core/test/prompts/date.test.ts::DatePrompt > rejects invalid month via pending tens digit
+packages/core/test/prompts/date.test.ts::DatePrompt > renders render() result
+packages/core/test/prompts/date.test.ts::DatePrompt > segmentValues and segmentCursor > segmentCursor tracks cursor position
+packages/core/test/prompts/date.test.ts::DatePrompt > segmentValues and segmentCursor > segmentValues reflects current input
+packages/core/test/prompts/date.test.ts::DatePrompt > segmentValues and segmentCursor > segmentValues updates on submit
+packages/core/test/prompts/date.test.ts::DatePrompt > submit returns Date for valid date
+packages/core/test/prompts/date.test.ts::DatePrompt > supports DMY format
+packages/core/test/prompts/date.test.ts::DatePrompt > supports MDY format
+packages/core/test/prompts/date.test.ts::DatePrompt > up/down increments and decrements segment
+packages/core/test/prompts/date.test.ts::DatePrompt > up/down on one segment leaves other segments blank
+packages/core/test/prompts/date.test.ts::DatePrompt > with minDate/maxDate, down on blank segment starts at max
+packages/core/test/prompts/date.test.ts::DatePrompt > with minDate/maxDate, up on blank segment starts at min
+packages/core/test/prompts/multi-select.test.ts::MultiSelectPrompt > cursor > cursor is index of selected item
+packages/core/test/prompts/multi-select.test.ts::MultiSelectPrompt > cursor > cursor loops around
+packages/core/test/prompts/multi-select.test.ts::MultiSelectPrompt > cursor > disabled options are skipped
+packages/core/test/prompts/multi-select.test.ts::MultiSelectPrompt > cursor > initial cursorAt on disabled option
+packages/core/test/prompts/multi-select.test.ts::MultiSelectPrompt > cursor > initial values is selected
+packages/core/test/prompts/multi-select.test.ts::MultiSelectPrompt > cursor > left behaves as up
+packages/core/test/prompts/multi-select.test.ts::MultiSelectPrompt > cursor > right behaves as down
+packages/core/test/prompts/multi-select.test.ts::MultiSelectPrompt > cursor > select all when press "a" key
+packages/core/test/prompts/multi-select.test.ts::MultiSelectPrompt > cursor > select invert when press "i" key
+packages/core/test/prompts/multi-select.test.ts::MultiSelectPrompt > renders render() result
+packages/core/test/prompts/multi-select.test.ts::MultiSelectPrompt > toggleAll > selects all enabled options
+packages/core/test/prompts/multi-select.test.ts::MultiSelectPrompt > toggleAll > unselects all enabled options if all selected
+packages/core/test/prompts/multi-select.test.ts::MultiSelectPrompt > toggleInvert > inverts selection of enabled options
+packages/core/test/prompts/password.test.ts::PasswordPrompt > cursor > can get cursor
+packages/core/test/prompts/password.test.ts::PasswordPrompt > renders render() result
+packages/core/test/prompts/password.test.ts::PasswordPrompt > userInputWithCursor > renders cursor inside value
+packages/core/test/prompts/password.test.ts::PasswordPrompt > userInputWithCursor > renders custom mask
+packages/core/test/prompts/password.test.ts::PasswordPrompt > userInputWithCursor > renders marker at end
+packages/core/test/prompts/password.test.ts::PasswordPrompt > userInputWithCursor > returns masked value on submit
+packages/core/test/prompts/prompt.test.ts::Prompt > aborts on abort signal
+packages/core/test/prompts/prompt.test.ts::Prompt > accepts invalid initial value
+packages/core/test/prompts/prompt.test.ts::Prompt > accepts valid value with regex validation
+packages/core/test/prompts/prompt.test.ts::Prompt > cancels on ctrl-c
+packages/core/test/prompts/prompt.test.ts::Prompt > does not write initialValue to value
+packages/core/test/prompts/prompt.test.ts::Prompt > emits cursor events for movement key aliases when not tracking
+packages/core/test/prompts/prompt.test.ts::Prompt > emits cursor events for movement keys
+packages/core/test/prompts/prompt.test.ts::Prompt > emits falsey confirm on n press
+packages/core/test/prompts/prompt.test.ts::Prompt > emits key event for unknown chars
+packages/core/test/prompts/prompt.test.ts::Prompt > emits truthy confirm on y press
+packages/core/test/prompts/prompt.test.ts::Prompt > re-renders on resize
+packages/core/test/prompts/prompt.test.ts::Prompt > renders render() result
+packages/core/test/prompts/prompt.test.ts::Prompt > returns immediately if signal is already aborted
+packages/core/test/prompts/prompt.test.ts::Prompt > state is active after first render
+packages/core/test/prompts/prompt.test.ts::Prompt > submits on return key
+packages/core/test/prompts/prompt.test.ts::Prompt > validates value on return
+packages/core/test/prompts/prompt.test.ts::Prompt > validates value with Error object
+packages/core/test/prompts/prompt.test.ts::Prompt > validates value with regex validation
+packages/core/test/prompts/select.test.ts::SelectPrompt > cursor > cursor is index of selected item
+packages/core/test/prompts/select.test.ts::SelectPrompt > cursor > cursor loops around
+packages/core/test/prompts/select.test.ts::SelectPrompt > cursor > cursor skips disabled options (down)
+packages/core/test/prompts/select.test.ts::SelectPrompt > cursor > cursor skips disabled options (up)
+packages/core/test/prompts/select.test.ts::SelectPrompt > cursor > cursor skips initial disabled option
+packages/core/test/prompts/select.test.ts::SelectPrompt > cursor > initial value is selected
+packages/core/test/prompts/select.test.ts::SelectPrompt > cursor > left behaves as up
+packages/core/test/prompts/select.test.ts::SelectPrompt > cursor > right behaves as down
+packages/core/test/prompts/select.test.ts::SelectPrompt > renders render() result
+packages/core/test/prompts/text.test.ts::TextPrompt > cursor > can get cursor
+packages/core/test/prompts/text.test.ts::TextPrompt > keeps value on finalize
+packages/core/test/prompts/text.test.ts::TextPrompt > renders render() result
+packages/core/test/prompts/text.test.ts::TextPrompt > sets default value on finalize if no value
+packages/core/test/prompts/text.test.ts::TextPrompt > userInputWithCursor > does not use placeholder as value when pressing enter
+packages/core/test/prompts/text.test.ts::TextPrompt > userInputWithCursor > highlights cursor position
+packages/core/test/prompts/text.test.ts::TextPrompt > userInputWithCursor > returns empty string when no value and no default
+packages/core/test/prompts/text.test.ts::TextPrompt > userInputWithCursor > returns value on submit
+packages/core/test/prompts/text.test.ts::TextPrompt > userInputWithCursor > shows cursor at end if beyond value
+packages/core/test/utils.test.ts::utils > block > clears output on keypress
+packages/core/test/utils.test.ts::utils > block > clears output vertically when return pressed
+packages/core/test/utils.test.ts::utils > block > does not clear if overwrite=false
+packages/core/test/utils.test.ts::utils > block > exits on ctrl-c
+packages/core/test/utils.test.ts::utils > block > ignores additional keypresses after dispose
+packages/prompts/test/autocomplete.test.ts::autocomplete > Tab with non-matching placeholder does not fill input
+packages/prompts/test/autocomplete.test.ts::autocomplete > Tab with placeholder fills input and Enter submits matching option
+packages/prompts/test/autocomplete.test.ts::autocomplete > can be aborted by a signal
+packages/prompts/test/autocomplete.test.ts::autocomplete > cannot select disabled options when only one left
+packages/prompts/test/autocomplete.test.ts::autocomplete > displays disabled options correctly
+packages/prompts/test/autocomplete.test.ts::autocomplete > limits displayed options when maxItems is set
+packages/prompts/test/autocomplete.test.ts::autocomplete > placeholder is shown if set
+packages/prompts/test/autocomplete.test.ts::autocomplete > renders bottom ellipsis when items do not fit
+packages/prompts/test/autocomplete.test.ts::autocomplete > renders initial UI with message and instructions
+packages/prompts/test/autocomplete.test.ts::autocomplete > renders placeholder if set
+packages/prompts/test/autocomplete.test.ts::autocomplete > renders top ellipsis when scrolled down and its do not fit
+packages/prompts/test/autocomplete.test.ts::autocomplete > shows hint when option has hint and is focused
+packages/prompts/test/autocomplete.test.ts::autocomplete > shows no matches message when search has no results
+packages/prompts/test/autocomplete.test.ts::autocomplete > shows selected value in submit state
+packages/prompts/test/autocomplete.test.ts::autocomplete > shows strikethrough in cancel state
+packages/prompts/test/autocomplete.test.ts::autocomplete > supports initialValue
+packages/prompts/test/autocomplete.test.ts::autocomplete with custom filter > falls back to default filter when not provided
+packages/prompts/test/autocomplete.test.ts::autocomplete with custom filter > uses custom filter function when provided
+packages/prompts/test/autocomplete.test.ts::autocompleteMultiselect > Tab with placeholder fills input; Enter submits current selection
+packages/prompts/test/autocomplete.test.ts::autocompleteMultiselect > can be aborted by a signal
+packages/prompts/test/autocomplete.test.ts::autocompleteMultiselect > can use navigation keys to select options
+packages/prompts/test/autocomplete.test.ts::autocompleteMultiselect > cannot select disabled options when only one left
+packages/prompts/test/autocomplete.test.ts::autocompleteMultiselect > displays disabled options correctly
+packages/prompts/test/autocomplete.test.ts::autocompleteMultiselect > renders error when empty selection & required is true
+packages/prompts/test/autocomplete.test.ts::autocompleteMultiselect > supports custom filter function
+packages/prompts/test/box.test.ts::box (isCI = false) > cannot have width larger than 100%
+packages/prompts/test/box.test.ts::box (isCI = false) > renders as specified width
+packages/prompts/test/box.test.ts::box (isCI = false) > renders as wide as longest line with width: auto
+packages/prompts/test/box.test.ts::box (isCI = false) > renders auto width with content longer than title
+packages/prompts/test/box.test.ts::box (isCI = false) > renders auto width with title longer than content
+packages/prompts/test/box.test.ts::box (isCI = false) > renders center aligned content
+packages/prompts/test/box.test.ts::box (isCI = false) > renders center aligned title
+packages/prompts/test/box.test.ts::box (isCI = false) > renders left aligned content
+packages/prompts/test/box.test.ts::box (isCI = false) > renders left aligned title
+packages/prompts/test/box.test.ts::box (isCI = false) > renders message
+packages/prompts/test/box.test.ts::box (isCI = false) > renders message with title
+packages/prompts/test/box.test.ts::box (isCI = false) > renders right aligned content
+packages/prompts/test/box.test.ts::box (isCI = false) > renders right aligned title
+packages/prompts/test/box.test.ts::box (isCI = false) > renders rounded corners when rounded is true
+packages/prompts/test/box.test.ts::box (isCI = false) > renders specified contentPadding
+packages/prompts/test/box.test.ts::box (isCI = false) > renders specified titlePadding
+packages/prompts/test/box.test.ts::box (isCI = false) > renders truncated long titles
+packages/prompts/test/box.test.ts::box (isCI = false) > renders wide characters with auto width
+packages/prompts/test/box.test.ts::box (isCI = false) > renders wide characters with specified width
+packages/prompts/test/box.test.ts::box (isCI = false) > renders with formatBorder formatting
+packages/prompts/test/box.test.ts::box (isCI = false) > renders without guide when global withGuide is false
+packages/prompts/test/box.test.ts::box (isCI = false) > renders without guide when withGuide is false
+packages/prompts/test/box.test.ts::box (isCI = false) > wraps content to fit within specified width
+packages/prompts/test/box.test.ts::box (isCI = true) > cannot have width larger than 100%
+packages/prompts/test/box.test.ts::box (isCI = true) > renders as specified width
+packages/prompts/test/box.test.ts::box (isCI = true) > renders as wide as longest line with width: auto
+packages/prompts/test/box.test.ts::box (isCI = true) > renders auto width with content longer than title
+packages/prompts/test/box.test.ts::box (isCI = true) > renders auto width with title longer than content
+packages/prompts/test/box.test.ts::box (isCI = true) > renders center aligned content
+packages/prompts/test/box.test.ts::box (isCI = true) > renders center aligned title
+packages/prompts/test/box.test.ts::box (isCI = true) > renders left aligned content
+packages/prompts/test/box.test.ts::box (isCI = true) > renders left aligned title
+packages/prompts/test/box.test.ts::box (isCI = true) > renders message
+packages/prompts/test/box.test.ts::box (isCI = true) > renders message with title
+packages/prompts/test/box.test.ts::box (isCI = true) > renders right aligned content
+packages/prompts/test/box.test.ts::box (isCI = true) > renders right aligned title
+packages/prompts/test/box.test.ts::box (isCI = true) > renders rounded corners when rounded is true
+packages/prompts/test/box.test.ts::box (isCI = true) > renders specified contentPadding
+packages/prompts/test/box.test.ts::box (isCI = true) > renders specified titlePadding
+packages/prompts/test/box.test.ts::box (isCI = true) > renders truncated long titles
+packages/prompts/test/box.test.ts::box (isCI = true) > renders wide characters with auto width
+packages/prompts/test/box.test.ts::box (isCI = true) > renders wide characters with specified width
+packages/prompts/test/box.test.ts::box (isCI = true) > renders with formatBorder formatting
+packages/prompts/test/box.test.ts::box (isCI = true) > renders without guide when global withGuide is false
+packages/prompts/test/box.test.ts::box (isCI = true) > renders without guide when withGuide is false
+packages/prompts/test/box.test.ts::box (isCI = true) > wraps content to fit within specified width
+packages/prompts/test/confirm.test.ts::confirm (isCI = false) > can be aborted by a signal
+packages/prompts/test/confirm.test.ts::confirm (isCI = false) > can cancel
+packages/prompts/test/confirm.test.ts::confirm (isCI = false) > can set initialValue
+packages/prompts/test/confirm.test.ts::confirm (isCI = false) > global withGuide: false removes guide
+packages/prompts/test/confirm.test.ts::confirm (isCI = false) > left arrow moves to previous choice
+packages/prompts/test/confirm.test.ts::confirm (isCI = false) > renders custom active choice
+packages/prompts/test/confirm.test.ts::confirm (isCI = false) > renders custom inactive choice
+packages/prompts/test/confirm.test.ts::confirm (isCI = false) > renders message with choices
+packages/prompts/test/confirm.test.ts::confirm (isCI = false) > renders options in vertical alignment
+packages/prompts/test/confirm.test.ts::confirm (isCI = false) > right arrow moves to next choice
+packages/prompts/test/confirm.test.ts::confirm (isCI = false) > withGuide: false removes guide
+packages/prompts/test/confirm.test.ts::confirm (isCI = true) > can be aborted by a signal
+packages/prompts/test/confirm.test.ts::confirm (isCI = true) > can cancel
+packages/prompts/test/confirm.test.ts::confirm (isCI = true) > can set initialValue
+packages/prompts/test/confirm.test.ts::confirm (isCI = true) > global withGuide: false removes guide
+packages/prompts/test/confirm.test.ts::confirm (isCI = true) > left arrow moves to previous choice
+packages/prompts/test/confirm.test.ts::confirm (isCI = true) > renders custom active choice
+packages/prompts/test/confirm.test.ts::confirm (isCI = true) > renders custom inactive choice
+packages/prompts/test/confirm.test.ts::confirm (isCI = true) > renders message with choices
+packages/prompts/test/confirm.test.ts::confirm (isCI = true) > renders options in vertical alignment
+packages/prompts/test/confirm.test.ts::confirm (isCI = true) > right arrow moves to next choice
+packages/prompts/test/confirm.test.ts::confirm (isCI = true) > withGuide: false removes guide
+packages/prompts/test/date.test.ts::date (isCI = false) > can cancel
+packages/prompts/test/date.test.ts::date (isCI = false) > defaultValue used when empty submit
+packages/prompts/test/date.test.ts::date (isCI = false) > minDate shows error when date before min and submit
+packages/prompts/test/date.test.ts::date (isCI = false) > renders initial value
+packages/prompts/test/date.test.ts::date (isCI = false) > renders message
+packages/prompts/test/date.test.ts::date (isCI = false) > renders submitted value
+packages/prompts/test/date.test.ts::date (isCI = false) > supports MDY format
+packages/prompts/test/date.test.ts::date (isCI = false) > withGuide: false removes guide
+packages/prompts/test/date.test.ts::date (isCI = true) > can cancel
+packages/prompts/test/date.test.ts::date (isCI = true) > defaultValue used when empty submit
+packages/prompts/test/date.test.ts::date (isCI = true) > minDate shows error when date before min and submit
+packages/prompts/test/date.test.ts::date (isCI = true) > renders initial value
+packages/prompts/test/date.test.ts::date (isCI = true) > renders message
+packages/prompts/test/date.test.ts::date (isCI = true) > renders submitted value
+packages/prompts/test/date.test.ts::date (isCI = true) > supports MDY format
+packages/prompts/test/date.test.ts::date (isCI = true) > withGuide: false removes guide
+packages/prompts/test/group-multi-select.test.ts::groupMultiselect (isCI = false) > can be aborted by a signal
+packages/prompts/test/group-multi-select.test.ts::groupMultiselect (isCI = false) > can deselect an option
+packages/prompts/test/group-multi-select.test.ts::groupMultiselect (isCI = false) > can select a group
+packages/prompts/test/group-multi-select.test.ts::groupMultiselect (isCI = false) > can select a group by selecting all members
+packages/prompts/test/group-multi-select.test.ts::groupMultiselect (isCI = false) > can select multiple options
+packages/prompts/test/group-multi-select.test.ts::groupMultiselect (isCI = false) > can submit empty selection when require = false
+packages/prompts/test/group-multi-select.test.ts::groupMultiselect (isCI = false) > cursorAt sets initial selection
+packages/prompts/test/group-multi-select.test.ts::groupMultiselect (isCI = false) > groupSpacing > negative spacing is ignored
+packages/prompts/test/group-multi-select.test.ts::groupMultiselect (isCI = false) > groupSpacing > renders spaced groups
+packages/prompts/test/group-multi-select.test.ts::groupMultiselect (isCI = false) > initial values can be set
+packages/prompts/test/group-multi-select.test.ts::groupMultiselect (isCI = false) > renders error when nothing selected
+packages/prompts/test/group-multi-select.test.ts::groupMultiselect (isCI = false) > renders message with options
+packages/prompts/test/group-multi-select.test.ts::groupMultiselect (isCI = false) > selectableGroups = false > cannot select groups
+packages/prompts/test/group-multi-select.test.ts::groupMultiselect (isCI = false) > selectableGroups = false > selecting all members of group does not select group
+packages/prompts/test/group-multi-select.test.ts::groupMultiselect (isCI = false) > values can be non-primitive
+packages/prompts/test/group-multi-select.test.ts::groupMultiselect (isCI = true) > can be aborted by a signal
+packages/prompts/test/group-multi-select.test.ts::groupMultiselect (isCI = true) > can deselect an option
+packages/prompts/test/group-multi-select.test.ts::groupMultiselect (isCI = true) > can select a group
+packages/prompts/test/group-multi-select.test.ts::groupMultiselect (isCI = true) > can select a group by selecting all members
+packages/prompts/test/group-multi-select.test.ts::groupMultiselect (isCI = true) > can select multiple options
+packages/prompts/test/group-multi-select.test.ts::groupMultiselect (isCI = true) > can submit empty selection when require = false
+packages/prompts/test/group-multi-select.test.ts::groupMultiselect (isCI = true) > cursorAt sets initial selection
+packages/prompts/test/group-multi-select.test.ts::groupMultiselect (isCI = true) > groupSpacing > negative spacing is ignored
+packages/prompts/test/group-multi-select.test.ts::groupMultiselect (isCI = true) > groupSpacing > renders spaced groups
+packages/prompts/test/group-multi-select.test.ts::groupMultiselect (isCI = true) > initial values can be set
+packages/prompts/test/group-multi-select.test.ts::groupMultiselect (isCI = true) > renders error when nothing selected
+packages/prompts/test/group-multi-select.test.ts::groupMultiselect (isCI = true) > renders message with options
+packages/prompts/test/group-multi-select.test.ts::groupMultiselect (isCI = true) > selectableGroups = false > cannot select groups
+packages/prompts/test/group-multi-select.test.ts::groupMultiselect (isCI = true) > selectableGroups = false > selecting all members of group does not select group
+packages/prompts/test/group-multi-select.test.ts::groupMultiselect (isCI = true) > values can be non-primitive
+packages/prompts/test/limit-options.test.ts::limitOptions > clamps to 5 rows minimum
+packages/prompts/test/limit-options.test.ts::limitOptions > handle multi-line item clamping (end)
+packages/prompts/test/limit-options.test.ts::limitOptions > handle multi-line item clamping (middle)
+packages/prompts/test/limit-options.test.ts::limitOptions > handle multi-line item clamping (start)
+packages/prompts/test/limit-options.test.ts::limitOptions > handles empty options list
+packages/prompts/test/limit-options.test.ts::limitOptions > if items exceed output height, clamp to fit
+packages/prompts/test/limit-options.test.ts::limitOptions > respects custom rowPadding
+packages/prompts/test/limit-options.test.ts::limitOptions > respects custom rowPadding when scrolling
+packages/prompts/test/limit-options.test.ts::limitOptions > returns all items if they fit
+packages/prompts/test/limit-options.test.ts::limitOptions > returns sliding window near end of list
+packages/prompts/test/limit-options.test.ts::limitOptions > returns sliding window when cursor moves down
+packages/prompts/test/limit-options.test.ts::limitOptions > style option is used to style lines
+packages/prompts/test/limit-options.test.ts::limitOptions > style option receives correct cursor index
+packages/prompts/test/limit-options.test.ts::limitOptions > style option styles across multi-line items
+packages/prompts/test/log.test.ts::log (isCI = false) > error > renders error message
+packages/prompts/test/log.test.ts::log (isCI = false) > info > renders info message
+packages/prompts/test/log.test.ts::log (isCI = false) > message > renders empty lines correctly
+packages/prompts/test/log.test.ts::log (isCI = false) > message > renders empty lines with guide disabled
+packages/prompts/test/log.test.ts::log (isCI = false) > message > renders empty message correctly
+packages/prompts/test/log.test.ts::log (isCI = false) > message > renders empty message with guide disabled
+packages/prompts/test/log.test.ts::log (isCI = false) > message > renders message
+packages/prompts/test/log.test.ts::log (isCI = false) > message > renders message from array
+packages/prompts/test/log.test.ts::log (isCI = false) > message > renders message with custom spacing
+packages/prompts/test/log.test.ts::log (isCI = false) > message > renders message with custom symbols and spacing
+packages/prompts/test/log.test.ts::log (isCI = false) > message > renders message with guide disabled
+packages/prompts/test/log.test.ts::log (isCI = false) > message > renders multiline message
+packages/prompts/test/log.test.ts::log (isCI = false) > message > renders multiline message with guide disabled
+packages/prompts/test/log.test.ts::log (isCI = false) > step > renders step message
+packages/prompts/test/log.test.ts::log (isCI = false) > success > renders success message
+packages/prompts/test/log.test.ts::log (isCI = false) > warn > renders warn message
+packages/prompts/test/log.test.ts::log (isCI = true) > error > renders error message
+packages/prompts/test/log.test.ts::log (isCI = true) > info > renders info message
+packages/prompts/test/log.test.ts::log (isCI = true) > message > renders empty lines correctly
+packages/prompts/test/log.test.ts::log (isCI = true) > message > renders empty lines with guide disabled
+packages/prompts/test/log.test.ts::log (isCI = true) > message > renders empty message correctly
+packages/prompts/test/log.test.ts::log (isCI = true) > message > renders empty message with guide disabled
+packages/prompts/test/log.test.ts::log (isCI = true) > message > renders message
+packages/prompts/test/log.test.ts::log (isCI = true) > message > renders message from array
+packages/prompts/test/log.test.ts::log (isCI = true) > message > renders message with custom spacing
+packages/prompts/test/log.test.ts::log (isCI = true) > message > renders message with custom symbols and spacing
+packages/prompts/test/log.test.ts::log (isCI = true) > message > renders message with guide disabled
+packages/prompts/test/log.test.ts::log (isCI = true) > message > renders multiline message
+packages/prompts/test/log.test.ts::log (isCI = true) > message > renders multiline message with guide disabled
+packages/prompts/test/log.test.ts::log (isCI = true) > step > renders step message
+packages/prompts/test/log.test.ts::log (isCI = true) > success > renders success message
+packages/prompts/test/log.test.ts::log (isCI = true) > warn > renders warn message
+packages/prompts/test/multi-select.test.ts::multiselect (isCI = false) > can be aborted by a signal
+packages/prompts/test/multi-select.test.ts::multiselect (isCI = false) > can cancel
+packages/prompts/test/multi-select.test.ts::multiselect (isCI = false) > can render option hints
+packages/prompts/test/multi-select.test.ts::multiselect (isCI = false) > can set cursorAt to preselect an option
+packages/prompts/test/multi-select.test.ts::multiselect (isCI = false) > can set custom labels
+packages/prompts/test/multi-select.test.ts::multiselect (isCI = false) > can set initial values
+packages/prompts/test/multi-select.test.ts::multiselect (isCI = false) > can submit without selection when required = false
+packages/prompts/test/multi-select.test.ts::multiselect (isCI = false) > maxItems renders a sliding window
+packages/prompts/test/multi-select.test.ts::multiselect (isCI = false) > renders disabled options
+packages/prompts/test/multi-select.test.ts::multiselect (isCI = false) > renders message
+packages/prompts/test/multi-select.test.ts::multiselect (isCI = false) > renders multiple cancelled values
+packages/prompts/test/multi-select.test.ts::multiselect (isCI = false) > renders multiple selected options
+packages/prompts/test/multi-select.test.ts::multiselect (isCI = false) > renders validation errors
+packages/prompts/test/multi-select.test.ts::multiselect (isCI = false) > shows hints for all selected options
+packages/prompts/test/multi-select.test.ts::multiselect (isCI = false) > sliding window loops downwards
+packages/prompts/test/multi-select.test.ts::multiselect (isCI = false) > sliding window loops upwards
+packages/prompts/test/multi-select.test.ts::multiselect (isCI = false) > wraps cancelled state with long options
+packages/prompts/test/multi-select.test.ts::multiselect (isCI = false) > wraps long messages
+packages/prompts/test/multi-select.test.ts::multiselect (isCI = false) > wraps success state with long options
+packages/prompts/test/multi-select.test.ts::multiselect (isCI = true) > can be aborted by a signal
+packages/prompts/test/multi-select.test.ts::multiselect (isCI = true) > can cancel
+packages/prompts/test/multi-select.test.ts::multiselect (isCI = true) > can render option hints
+packages/prompts/test/multi-select.test.ts::multiselect (isCI = true) > can set cursorAt to preselect an option
+packages/prompts/test/multi-select.test.ts::multiselect (isCI = true) > can set custom labels
+packages/prompts/test/multi-select.test.ts::multiselect (isCI = true) > can set initial values
+packages/prompts/test/multi-select.test.ts::multiselect (isCI = true) > can submit without selection when required = false
+packages/prompts/test/multi-select.test.ts::multiselect (isCI = true) > maxItems renders a sliding window
+packages/prompts/test/multi-select.test.ts::multiselect (isCI = true) > renders disabled options
+packages/prompts/test/multi-select.test.ts::multiselect (isCI = true) > renders message
+packages/prompts/test/multi-select.test.ts::multiselect (isCI = true) > renders multiple cancelled values
+packages/prompts/test/multi-select.test.ts::multiselect (isCI = true) > renders multiple selected options
+packages/prompts/test/multi-select.test.ts::multiselect (isCI = true) > renders validation errors
+packages/prompts/test/multi-select.test.ts::multiselect (isCI = true) > shows hints for all selected options
+packages/prompts/test/multi-select.test.ts::multiselect (isCI = true) > sliding window loops downwards
+packages/prompts/test/multi-select.test.ts::multiselect (isCI = true) > sliding window loops upwards
+packages/prompts/test/multi-select.test.ts::multiselect (isCI = true) > wraps cancelled state with long options
+packages/prompts/test/multi-select.test.ts::multiselect (isCI = true) > wraps long messages
+packages/prompts/test/multi-select.test.ts::multiselect (isCI = true) > wraps success state with long options
+packages/prompts/test/note.test.ts::note (isCI = false) > don't overflow
+packages/prompts/test/note.test.ts::note (isCI = false) > don't overflow with formatter
+packages/prompts/test/note.test.ts::note (isCI = false) > formatter which adds colors works
+packages/prompts/test/note.test.ts::note (isCI = false) > formatter which adds length works
+packages/prompts/test/note.test.ts::note (isCI = false) > handle wide characters
+packages/prompts/test/note.test.ts::note (isCI = false) > handle wide characters with formatter
+packages/prompts/test/note.test.ts::note (isCI = false) > renders as wide as longest line
+packages/prompts/test/note.test.ts::note (isCI = false) > renders message with title
+packages/prompts/test/note.test.ts::note (isCI = false) > without guide
+packages/prompts/test/note.test.ts::note (isCI = true) > don't overflow
+packages/prompts/test/note.test.ts::note (isCI = true) > don't overflow with formatter
+packages/prompts/test/note.test.ts::note (isCI = true) > formatter which adds colors works
+packages/prompts/test/note.test.ts::note (isCI = true) > formatter which adds length works
+packages/prompts/test/note.test.ts::note (isCI = true) > handle wide characters
+packages/prompts/test/note.test.ts::note (isCI = true) > handle wide characters with formatter
+packages/prompts/test/note.test.ts::note (isCI = true) > renders as wide as longest line
+packages/prompts/test/note.test.ts::note (isCI = true) > renders message with title
+packages/prompts/test/note.test.ts::note (isCI = true) > without guide
+packages/prompts/test/password.test.ts::password (isCI = false) > can be aborted by a signal
+packages/prompts/test/password.test.ts::password (isCI = false) > clears input on error when clearOnError is true
+packages/prompts/test/password.test.ts::password (isCI = false) > global withGuide: false removes guide
+packages/prompts/test/password.test.ts::password (isCI = false) > renders and clears validation errors
+packages/prompts/test/password.test.ts::password (isCI = false) > renders cancelled value
+packages/prompts/test/password.test.ts::password (isCI = false) > renders custom mask
+packages/prompts/test/password.test.ts::password (isCI = false) > renders masked value
+packages/prompts/test/password.test.ts::password (isCI = false) > renders message
+packages/prompts/test/password.test.ts::password (isCI = false) > withGuide: false removes guide
+packages/prompts/test/password.test.ts::password (isCI = true) > can be aborted by a signal
+packages/prompts/test/password.test.ts::password (isCI = true) > clears input on error when clearOnError is true
+packages/prompts/test/password.test.ts::password (isCI = true) > global withGuide: false removes guide
+packages/prompts/test/password.test.ts::password (isCI = true) > renders and clears validation errors
+packages/prompts/test/password.test.ts::password (isCI = true) > renders cancelled value
+packages/prompts/test/password.test.ts::password (isCI = true) > renders custom mask
+packages/prompts/test/password.test.ts::password (isCI = true) > renders masked value
+packages/prompts/test/password.test.ts::password (isCI = true) > renders message
+packages/prompts/test/password.test.ts::password (isCI = true) > withGuide: false removes guide
+packages/prompts/test/path.test.ts::text (isCI = false) > can cancel
+packages/prompts/test/path.test.ts::text (isCI = false) > cannot submit unknown value
+packages/prompts/test/path.test.ts::text (isCI = false) > default mode allows selecting files
+packages/prompts/test/path.test.ts::text (isCI = false) > directory mode can navigate from initial directory to child directory
+packages/prompts/test/path.test.ts::text (isCI = false) > directory mode only allows selecting directories
+packages/prompts/test/path.test.ts::text (isCI = false) > directory mode submits initial directory value on enter
+packages/prompts/test/path.test.ts::text (isCI = false) > directory mode traverses into child when trailing slash entered
+packages/prompts/test/path.test.ts::text (isCI = false) > initialValue sets the value
+packages/prompts/test/path.test.ts::text (isCI = false) > renders cancelled value if one set
+packages/prompts/test/path.test.ts::text (isCI = false) > renders message
+packages/prompts/test/path.test.ts::text (isCI = false) > renders submitted value
+packages/prompts/test/path.test.ts::text (isCI = false) > validation errors render and clear
+packages/prompts/test/path.test.ts::text (isCI = false) > validation errors render and clear (using Error)
+packages/prompts/test/path.test.ts::text (isCI = true) > can cancel
+packages/prompts/test/path.test.ts::text (isCI = true) > cannot submit unknown value
+packages/prompts/test/path.test.ts::text (isCI = true) > default mode allows selecting files
+packages/prompts/test/path.test.ts::text (isCI = true) > directory mode can navigate from initial directory to child directory
+packages/prompts/test/path.test.ts::text (isCI = true) > directory mode only allows selecting directories
+packages/prompts/test/path.test.ts::text (isCI = true) > directory mode submits initial directory value on enter
+packages/prompts/test/path.test.ts::text (isCI = true) > directory mode traverses into child when trailing slash entered
+packages/prompts/test/path.test.ts::text (isCI = true) > initialValue sets the value
+packages/prompts/test/path.test.ts::text (isCI = true) > renders cancelled value if one set
+packages/prompts/test/path.test.ts::text (isCI = true) > renders message
+packages/prompts/test/path.test.ts::text (isCI = true) > renders submitted value
+packages/prompts/test/path.test.ts::text (isCI = true) > validation errors render and clear
+packages/prompts/test/path.test.ts::text (isCI = true) > validation errors render and clear (using Error)
+packages/prompts/test/progress-bar.test.ts::prompts - progress (isCI = false) > message > sets message for next frame
+packages/prompts/test/progress-bar.test.ts::prompts - progress (isCI = false) > process exit handling > prioritizes cancel option over global setting
+packages/prompts/test/progress-bar.test.ts::prompts - progress (isCI = false) > process exit handling > prioritizes error option over global setting
+packages/prompts/test/progress-bar.test.ts::prompts - progress (isCI = false) > process exit handling > uses custom cancel message when provided directly
+packages/prompts/test/progress-bar.test.ts::prompts - progress (isCI = false) > process exit handling > uses custom error message when provided directly
+packages/prompts/test/progress-bar.test.ts::prompts - progress (isCI = false) > process exit handling > uses default cancel message
+packages/prompts/test/progress-bar.test.ts::prompts - progress (isCI = false) > process exit handling > uses global custom cancel message from settings
+packages/prompts/test/progress-bar.test.ts::prompts - progress (isCI = false) > process exit handling > uses global custom error message from settings
+packages/prompts/test/progress-bar.test.ts::prompts - progress (isCI = false) > returns progress API
+packages/prompts/test/progress-bar.test.ts::prompts - progress (isCI = false) > start > renders frames at interval
+packages/prompts/test/progress-bar.test.ts::prompts - progress (isCI = false) > start > renders message
+packages/prompts/test/progress-bar.test.ts::prompts - progress (isCI = false) > start > renders timer when indicator is "timer"
+packages/prompts/test/progress-bar.test.ts::prompts - progress (isCI = false) > stop > renders cancel symbol when calling cancel()
+packages/prompts/test/progress-bar.test.ts::prompts - progress (isCI = false) > stop > renders error symbol when calling error()
+packages/prompts/test/progress-bar.test.ts::prompts - progress (isCI = false) > stop > renders message
+packages/prompts/test/progress-bar.test.ts::prompts - progress (isCI = false) > stop > renders message when cancelling
+packages/prompts/test/progress-bar.test.ts::prompts - progress (isCI = false) > stop > renders message when erroring
+packages/prompts/test/progress-bar.test.ts::prompts - progress (isCI = false) > stop > renders message without removing dots
+packages/prompts/test/progress-bar.test.ts::prompts - progress (isCI = false) > stop > renders submit symbol and stops progress
+packages/prompts/test/progress-bar.test.ts::prompts - progress (isCI = false) > style > renders block progressbar
+packages/prompts/test/progress-bar.test.ts::prompts - progress (isCI = false) > style > renders heavy progressbar
+packages/prompts/test/progress-bar.test.ts::prompts - progress (isCI = false) > style > renders light progressbar
+packages/prompts/test/progress-bar.test.ts::prompts - progress (isCI = true) > message > sets message for next frame
+packages/prompts/test/progress-bar.test.ts::prompts - progress (isCI = true) > process exit handling > prioritizes cancel option over global setting
+packages/prompts/test/progress-bar.test.ts::prompts - progress (isCI = true) > process exit handling > prioritizes error option over global setting
+packages/prompts/test/progress-bar.test.ts::prompts - progress (isCI = true) > process exit handling > uses custom cancel message when provided directly
+packages/prompts/test/progress-bar.test.ts::prompts - progress (isCI = true) > process exit handling > uses custom error message when provided directly
+packages/prompts/test/progress-bar.test.ts::prompts - progress (isCI = true) > process exit handling > uses default cancel message
+packages/prompts/test/progress-bar.test.ts::prompts - progress (isCI = true) > process exit handling > uses global custom cancel message from settings
+packages/prompts/test/progress-bar.test.ts::prompts - progress (isCI = true) > process exit handling > uses global custom error message from settings
+packages/prompts/test/progress-bar.test.ts::prompts - progress (isCI = true) > returns progress API
+packages/prompts/test/progress-bar.test.ts::prompts - progress (isCI = true) > start > renders frames at interval
+packages/prompts/test/progress-bar.test.ts::prompts - progress (isCI = true) > start > renders message
+packages/prompts/test/progress-bar.test.ts::prompts - progress (isCI = true) > start > renders timer when indicator is "timer"
+packages/prompts/test/progress-bar.test.ts::prompts - progress (isCI = true) > stop > renders cancel symbol when calling cancel()
+packages/prompts/test/progress-bar.test.ts::prompts - progress (isCI = true) > stop > renders error symbol when calling error()
+packages/prompts/test/progress-bar.test.ts::prompts - progress (isCI = true) > stop > renders message
+packages/prompts/test/progress-bar.test.ts::prompts - progress (isCI = true) > stop > renders message when cancelling
+packages/prompts/test/progress-bar.test.ts::prompts - progress (isCI = true) > stop > renders message when erroring
+packages/prompts/test/progress-bar.test.ts::prompts - progress (isCI = true) > stop > renders message without removing dots
+packages/prompts/test/progress-bar.test.ts::prompts - progress (isCI = true) > stop > renders submit symbol and stops progress
+packages/prompts/test/progress-bar.test.ts::prompts - progress (isCI = true) > style > renders block progressbar
+packages/prompts/test/progress-bar.test.ts::prompts - progress (isCI = true) > style > renders heavy progressbar
+packages/prompts/test/progress-bar.test.ts::prompts - progress (isCI = true) > style > renders light progressbar
+packages/prompts/test/select-key.test.ts::text (isCI = false) > can cancel by pressing escape
+packages/prompts/test/select-key.test.ts::text (isCI = false) > caseSensitive: true makes input case-sensitive
+packages/prompts/test/select-key.test.ts::text (isCI = false) > caseSensitive: true makes options case-sensitive
+packages/prompts/test/select-key.test.ts::text (isCI = false) > global withGuide: false removes guide
+packages/prompts/test/select-key.test.ts::text (isCI = false) > input is case-insensitive by default
+packages/prompts/test/select-key.test.ts::text (isCI = false) > long cancelled labels are wrapped correctly
+packages/prompts/test/select-key.test.ts::text (isCI = false) > long option labels are wrapped correctly
+packages/prompts/test/select-key.test.ts::text (isCI = false) > long submitted labels are wrapped correctly
+packages/prompts/test/select-key.test.ts::text (isCI = false) > options are case-insensitive by default
+packages/prompts/test/select-key.test.ts::text (isCI = false) > renders message with options
+packages/prompts/test/select-key.test.ts::text (isCI = false) > selects option by keypress
+packages/prompts/test/select-key.test.ts::text (isCI = false) > withGuide: false removes guide
+packages/prompts/test/select-key.test.ts::text (isCI = true) > can cancel by pressing escape
+packages/prompts/test/select-key.test.ts::text (isCI = true) > caseSensitive: true makes input case-sensitive
+packages/prompts/test/select-key.test.ts::text (isCI = true) > caseSensitive: true makes options case-sensitive
+packages/prompts/test/select-key.test.ts::text (isCI = true) > global withGuide: false removes guide
+packages/prompts/test/select-key.test.ts::text (isCI = true) > input is case-insensitive by default
+packages/prompts/test/select-key.test.ts::text (isCI = true) > long cancelled labels are wrapped correctly
+packages/prompts/test/select-key.test.ts::text (isCI = true) > long option labels are wrapped correctly
+packages/prompts/test/select-key.test.ts::text (isCI = true) > long submitted labels are wrapped correctly
+packages/prompts/test/select-key.test.ts::text (isCI = true) > options are case-insensitive by default
+packages/prompts/test/select-key.test.ts::text (isCI = true) > renders message with options
+packages/prompts/test/select-key.test.ts::text (isCI = true) > selects option by keypress
+packages/prompts/test/select-key.test.ts::text (isCI = true) > withGuide: false removes guide
+packages/prompts/test/select.test.ts::select (isCI = false) > can be aborted by a signal
+packages/prompts/test/select.test.ts::select (isCI = false) > can cancel
+packages/prompts/test/select.test.ts::select (isCI = false) > correctly limits options when message wraps to multiple lines
+packages/prompts/test/select.test.ts::select (isCI = false) > correctly limits options with explicit multiline message
+packages/prompts/test/select.test.ts::select (isCI = false) > down arrow selects next option
+packages/prompts/test/select.test.ts::select (isCI = false) > global withGuide: false removes guide
+packages/prompts/test/select.test.ts::select (isCI = false) > handles mixed size re-renders
+packages/prompts/test/select.test.ts::select (isCI = false) > renders disabled options
+packages/prompts/test/select.test.ts::select (isCI = false) > renders multi-line option labels
+packages/prompts/test/select.test.ts::select (isCI = false) > renders option hints
+packages/prompts/test/select.test.ts::select (isCI = false) > renders option labels
+packages/prompts/test/select.test.ts::select (isCI = false) > renders options and message
+packages/prompts/test/select.test.ts::select (isCI = false) > up arrow selects previous option
+packages/prompts/test/select.test.ts::select (isCI = false) > withGuide: false removes guide
+packages/prompts/test/select.test.ts::select (isCI = false) > wraps long cancelled message
+packages/prompts/test/select.test.ts::select (isCI = false) > wraps long messages
+packages/prompts/test/select.test.ts::select (isCI = false) > wraps long results
+packages/prompts/test/select.test.ts::select (isCI = true) > can be aborted by a signal
+packages/prompts/test/select.test.ts::select (isCI = true) > can cancel
+packages/prompts/test/select.test.ts::select (isCI = true) > correctly limits options when message wraps to multiple lines
+packages/prompts/test/select.test.ts::select (isCI = true) > correctly limits options with explicit multiline message
+packages/prompts/test/select.test.ts::select (isCI = true) > down arrow selects next option
+packages/prompts/test/select.test.ts::select (isCI = true) > global withGuide: false removes guide
+packages/prompts/test/select.test.ts::select (isCI = true) > handles mixed size re-renders
+packages/prompts/test/select.test.ts::select (isCI = true) > renders disabled options
+packages/prompts/test/select.test.ts::select (isCI = true) > renders multi-line option labels
+packages/prompts/test/select.test.ts::select (isCI = true) > renders option hints
+packages/prompts/test/select.test.ts::select (isCI = true) > renders option labels
+packages/prompts/test/select.test.ts::select (isCI = true) > renders options and message
+packages/prompts/test/select.test.ts::select (isCI = true) > up arrow selects previous option
+packages/prompts/test/select.test.ts::select (isCI = true) > withGuide: false removes guide
+packages/prompts/test/select.test.ts::select (isCI = true) > wraps long cancelled message
+packages/prompts/test/select.test.ts::select (isCI = true) > wraps long messages
+packages/prompts/test/select.test.ts::select (isCI = true) > wraps long results
+packages/prompts/test/spinner.test.ts::spinner (isCI = false) > can be aborted by a signal
+packages/prompts/test/spinner.test.ts::spinner (isCI = false) > clear > stops and clears the spinner from the output
+packages/prompts/test/spinner.test.ts::spinner (isCI = false) > global withGuide: false removes guide
+packages/prompts/test/spinner.test.ts::spinner (isCI = false) > indicator customization > custom delay
+packages/prompts/test/spinner.test.ts::spinner (isCI = false) > indicator customization > custom frame style
+packages/prompts/test/spinner.test.ts::spinner (isCI = false) > indicator customization > custom frames
+packages/prompts/test/spinner.test.ts::spinner (isCI = false) > indicator customization > custom frames with lots of frame have consistent ellipsis display
+packages/prompts/test/spinner.test.ts::spinner (isCI = false) > message > sets message for next frame
+packages/prompts/test/spinner.test.ts::spinner (isCI = false) > process exit handling > prioritizes cancel option over global setting
+packages/prompts/test/spinner.test.ts::spinner (isCI = false) > process exit handling > prioritizes error option over global setting
+packages/prompts/test/spinner.test.ts::spinner (isCI = false) > process exit handling > uses custom cancel message when provided directly
+packages/prompts/test/spinner.test.ts::spinner (isCI = false) > process exit handling > uses custom error message when provided directly
+packages/prompts/test/spinner.test.ts::spinner (isCI = false) > process exit handling > uses default cancel message
+packages/prompts/test/spinner.test.ts::spinner (isCI = false) > process exit handling > uses global custom cancel message from settings
+packages/prompts/test/spinner.test.ts::spinner (isCI = false) > process exit handling > uses global custom error message from settings
+packages/prompts/test/spinner.test.ts::spinner (isCI = false) > returns spinner API
+packages/prompts/test/spinner.test.ts::spinner (isCI = false) > start > handles multi-line messages
+packages/prompts/test/spinner.test.ts::spinner (isCI = false) > start > handles wrapping
+packages/prompts/test/spinner.test.ts::spinner (isCI = false) > start > renders frames at interval
+packages/prompts/test/spinner.test.ts::spinner (isCI = false) > start > renders message
+packages/prompts/test/spinner.test.ts::spinner (isCI = false) > start > renders timer when indicator is "timer"
+packages/prompts/test/spinner.test.ts::spinner (isCI = false) > stop > does not throw if called before start
+packages/prompts/test/spinner.test.ts::spinner (isCI = false) > stop > renders cancel symbol when calling cancel()
+packages/prompts/test/spinner.test.ts::spinner (isCI = false) > stop > renders error symbol when calling error()
+packages/prompts/test/spinner.test.ts::spinner (isCI = false) > stop > renders message
+packages/prompts/test/spinner.test.ts::spinner (isCI = false) > stop > renders message when cancelling
+packages/prompts/test/spinner.test.ts::spinner (isCI = false) > stop > renders message when erroring
+packages/prompts/test/spinner.test.ts::spinner (isCI = false) > stop > renders message without removing dots
+packages/prompts/test/spinner.test.ts::spinner (isCI = false) > stop > renders submit symbol and stops spinner
+packages/prompts/test/spinner.test.ts::spinner (isCI = false) > withGuide: false removes guide
+packages/prompts/test/spinner.test.ts::spinner (isCI = true) > can be aborted by a signal
+packages/prompts/test/spinner.test.ts::spinner (isCI = true) > clear > stops and clears the spinner from the output
+packages/prompts/test/spinner.test.ts::spinner (isCI = true) > global withGuide: false removes guide
+packages/prompts/test/spinner.test.ts::spinner (isCI = true) > indicator customization > custom delay
+packages/prompts/test/spinner.test.ts::spinner (isCI = true) > indicator customization > custom frame style
+packages/prompts/test/spinner.test.ts::spinner (isCI = true) > indicator customization > custom frames
+packages/prompts/test/spinner.test.ts::spinner (isCI = true) > indicator customization > custom frames with lots of frame have consistent ellipsis display
+packages/prompts/test/spinner.test.ts::spinner (isCI = true) > message > sets message for next frame
+packages/prompts/test/spinner.test.ts::spinner (isCI = true) > process exit handling > prioritizes cancel option over global setting
+packages/prompts/test/spinner.test.ts::spinner (isCI = true) > process exit handling > prioritizes error option over global setting
+packages/prompts/test/spinner.test.ts::spinner (isCI = true) > process exit handling > uses custom cancel message when provided directly
+packages/prompts/test/spinner.test.ts::spinner (isCI = true) > process exit handling > uses custom error message when provided directly
+packages/prompts/test/spinner.test.ts::spinner (isCI = true) > process exit handling > uses default cancel message
+packages/prompts/test/spinner.test.ts::spinner (isCI = true) > process exit handling > uses global custom cancel message from settings
+packages/prompts/test/spinner.test.ts::spinner (isCI = true) > process exit handling > uses global custom error message from settings
+packages/prompts/test/spinner.test.ts::spinner (isCI = true) > returns spinner API
+packages/prompts/test/spinner.test.ts::spinner (isCI = true) > start > handles multi-line messages
+packages/prompts/test/spinner.test.ts::spinner (isCI = true) > start > handles wrapping
+packages/prompts/test/spinner.test.ts::spinner (isCI = true) > start > renders frames at interval
+packages/prompts/test/spinner.test.ts::spinner (isCI = true) > start > renders message
+packages/prompts/test/spinner.test.ts::spinner (isCI = true) > start > renders timer when indicator is "timer"
+packages/prompts/test/spinner.test.ts::spinner (isCI = true) > stop > does not throw if called before start
+packages/prompts/test/spinner.test.ts::spinner (isCI = true) > stop > renders cancel symbol when calling cancel()
+packages/prompts/test/spinner.test.ts::spinner (isCI = true) > stop > renders error symbol when calling error()
+packages/prompts/test/spinner.test.ts::spinner (isCI = true) > stop > renders message
+packages/prompts/test/spinner.test.ts::spinner (isCI = true) > stop > renders message when cancelling
+packages/prompts/test/spinner.test.ts::spinner (isCI = true) > stop > renders message when erroring
+packages/prompts/test/spinner.test.ts::spinner (isCI = true) > stop > renders message without removing dots
+packages/prompts/test/spinner.test.ts::spinner (isCI = true) > stop > renders submit symbol and stops spinner
+packages/prompts/test/spinner.test.ts::spinner (isCI = true) > withGuide: false removes guide
+packages/prompts/test/task-log.test.ts::taskLog (isCI = false) > error > clears output if showLog = false
+packages/prompts/test/task-log.test.ts::taskLog (isCI = false) > error > renders output with message
+packages/prompts/test/task-log.test.ts::taskLog (isCI = false) > group > applies limit per group
+packages/prompts/test/task-log.test.ts::taskLog (isCI = false) > group > can render multiple groups of different sizes
+packages/prompts/test/task-log.test.ts::taskLog (isCI = false) > group > can render multiple groups of equal size
+packages/prompts/test/task-log.test.ts::taskLog (isCI = false) > group > handles empty groups
+packages/prompts/test/task-log.test.ts::taskLog (isCI = false) > group > renders error state
+packages/prompts/test/task-log.test.ts::taskLog (isCI = false) > group > renders group error state
+packages/prompts/test/task-log.test.ts::taskLog (isCI = false) > group > renders group success state
+packages/prompts/test/task-log.test.ts::taskLog (isCI = false) > group > renders success state
+packages/prompts/test/task-log.test.ts::taskLog (isCI = false) > group > showLog shows all groups in order
+packages/prompts/test/task-log.test.ts::taskLog (isCI = false) > message > can write line by line
+packages/prompts/test/task-log.test.ts::taskLog (isCI = false) > message > can write multiple lines
+packages/prompts/test/task-log.test.ts::taskLog (isCI = false) > message > destructive ansi codes are stripped
+packages/prompts/test/task-log.test.ts::taskLog (isCI = false) > message > enforces limit if set
+packages/prompts/test/task-log.test.ts::taskLog (isCI = false) > message > prints empty lines
+packages/prompts/test/task-log.test.ts::taskLog (isCI = false) > message > raw = true appends message text until newline
+packages/prompts/test/task-log.test.ts::taskLog (isCI = false) > message > raw = true works when mixed with non-raw messages
+packages/prompts/test/task-log.test.ts::taskLog (isCI = false) > message > raw = true works when started with non-raw messages
+packages/prompts/test/task-log.test.ts::taskLog (isCI = false) > retainLog > error > outputs limited log with limit by default
+packages/prompts/test/task-log.test.ts::taskLog (isCI = false) > retainLog > error > retainLog = false outputs full log without limit
+packages/prompts/test/task-log.test.ts::taskLog (isCI = false) > retainLog > error > retainLog = false outputs limited log with limit
+packages/prompts/test/task-log.test.ts::taskLog (isCI = false) > retainLog > error > retainLog = true outputs full log
+packages/prompts/test/task-log.test.ts::taskLog (isCI = false) > retainLog > error > retainLog = true outputs full log with limit
+packages/prompts/test/task-log.test.ts::taskLog (isCI = false) > retainLog > success > outputs limited log with limit by default
+packages/prompts/test/task-log.test.ts::taskLog (isCI = false) > retainLog > success > retainLog = false outputs full log without limit
+packages/prompts/test/task-log.test.ts::taskLog (isCI = false) > retainLog > success > retainLog = false outputs limited log with limit
+packages/prompts/test/task-log.test.ts::taskLog (isCI = false) > retainLog > success > retainLog = true outputs full log
+packages/prompts/test/task-log.test.ts::taskLog (isCI = false) > retainLog > success > retainLog = true outputs full log with limit
+packages/prompts/test/task-log.test.ts::taskLog (isCI = false) > success > clears output and renders message
+packages/prompts/test/task-log.test.ts::taskLog (isCI = false) > success > renders output if showLog = true
+packages/prompts/test/task-log.test.ts::taskLog (isCI = false) > writes message header
+packages/prompts/test/task-log.test.ts::taskLog (isCI = true) > error > clears output if showLog = false
+packages/prompts/test/task-log.test.ts::taskLog (isCI = true) > error > renders output with message
+packages/prompts/test/task-log.test.ts::taskLog (isCI = true) > group > applies limit per group
+packages/prompts/test/task-log.test.ts::taskLog (isCI = true) > group > can render multiple groups of different sizes
+packages/prompts/test/task-log.test.ts::taskLog (isCI = true) > group > can render multiple groups of equal size
+packages/prompts/test/task-log.test.ts::taskLog (isCI = true) > group > handles empty groups
+packages/prompts/test/task-log.test.ts::taskLog (isCI = true) > group > renders error state
+packages/prompts/test/task-log.test.ts::taskLog (isCI = true) > group > renders group error state
+packages/prompts/test/task-log.test.ts::taskLog (isCI = true) > group > renders group success state
+packages/prompts/test/task-log.test.ts::taskLog (isCI = true) > group > renders success state
+packages/prompts/test/task-log.test.ts::taskLog (isCI = true) > group > showLog shows all groups in order
+packages/prompts/test/task-log.test.ts::taskLog (isCI = true) > message > can write line by line
+packages/prompts/test/task-log.test.ts::taskLog (isCI = true) > message > can write multiple lines
+packages/prompts/test/task-log.test.ts::taskLog (isCI = true) > message > destructive ansi codes are stripped
+packages/prompts/test/task-log.test.ts::taskLog (isCI = true) > message > enforces limit if set
+packages/prompts/test/task-log.test.ts::taskLog (isCI = true) > message > prints empty lines
+packages/prompts/test/task-log.test.ts::taskLog (isCI = true) > message > raw = true appends message text until newline
+packages/prompts/test/task-log.test.ts::taskLog (isCI = true) > message > raw = true works when mixed with non-raw messages
+packages/prompts/test/task-log.test.ts::taskLog (isCI = true) > message > raw = true works when started with non-raw messages
+packages/prompts/test/task-log.test.ts::taskLog (isCI = true) > retainLog > error > outputs limited log with limit by default
+packages/prompts/test/task-log.test.ts::taskLog (isCI = true) > retainLog > error > retainLog = false outputs full log without limit
+packages/prompts/test/task-log.test.ts::taskLog (isCI = true) > retainLog > error > retainLog = false outputs limited log with limit
+packages/prompts/test/task-log.test.ts::taskLog (isCI = true) > retainLog > error > retainLog = true outputs full log
+packages/prompts/test/task-log.test.ts::taskLog (isCI = true) > retainLog > error > retainLog = true outputs full log with limit
+packages/prompts/test/task-log.test.ts::taskLog (isCI = true) > retainLog > success > outputs limited log with limit by default
+packages/prompts/test/task-log.test.ts::taskLog (isCI = true) > retainLog > success > retainLog = false outputs full log without limit
+packages/prompts/test/task-log.test.ts::taskLog (isCI = true) > retainLog > success > retainLog = false outputs limited log with limit
+packages/prompts/test/task-log.test.ts::taskLog (isCI = true) > retainLog > success > retainLog = true outputs full log
+packages/prompts/test/task-log.test.ts::taskLog (isCI = true) > retainLog > success > retainLog = true outputs full log with limit
+packages/prompts/test/task-log.test.ts::taskLog (isCI = true) > success > clears output and renders message
+packages/prompts/test/task-log.test.ts::taskLog (isCI = true) > success > renders output if showLog = true
+packages/prompts/test/task-log.test.ts::taskLog (isCI = true) > writes message header
+packages/prompts/test/text.test.ts::text (isCI = false) > can be aborted by a signal
+packages/prompts/test/text.test.ts::text (isCI = false) > can cancel
+packages/prompts/test/text.test.ts::text (isCI = false) > defaultValue sets the value but does not render
+packages/prompts/test/text.test.ts::text (isCI = false) > empty string when no value and no default
+packages/prompts/test/text.test.ts::text (isCI = false) > global withGuide: false removes guide
+packages/prompts/test/text.test.ts::text (isCI = false) > placeholder is not used as value when pressing enter
+packages/prompts/test/text.test.ts::text (isCI = false) > renders cancelled value if one set
+packages/prompts/test/text.test.ts::text (isCI = false) > renders message
+packages/prompts/test/text.test.ts::text (isCI = false) > renders placeholder if set
+packages/prompts/test/text.test.ts::text (isCI = false) > renders submitted value
+packages/prompts/test/text.test.ts::text (isCI = false) > validation errors render and clear
+packages/prompts/test/text.test.ts::text (isCI = false) > validation errors render and clear (using Error)
+packages/prompts/test/text.test.ts::text (isCI = false) > withGuide: false removes guide
+packages/prompts/test/text.test.ts::text (isCI = true) > can be aborted by a signal
+packages/prompts/test/text.test.ts::text (isCI = true) > can cancel
+packages/prompts/test/text.test.ts::text (isCI = true) > defaultValue sets the value but does not render
+packages/prompts/test/text.test.ts::text (isCI = true) > empty string when no value and no default
+packages/prompts/test/text.test.ts::text (isCI = true) > global withGuide: false removes guide
+packages/prompts/test/text.test.ts::text (isCI = true) > placeholder is not used as value when pressing enter
+packages/prompts/test/text.test.ts::text (isCI = true) > renders cancelled value if one set
+packages/prompts/test/text.test.ts::text (isCI = true) > renders message
+packages/prompts/test/text.test.ts::text (isCI = true) > renders placeholder if set
+packages/prompts/test/text.test.ts::text (isCI = true) > renders submitted value
+packages/prompts/test/text.test.ts::text (isCI = true) > validation errors render and clear
+packages/prompts/test/text.test.ts::text (isCI = true) > validation errors render and clear (using Error)
+packages/prompts/test/text.test.ts::text (isCI = true) > withGuide: false removes guide

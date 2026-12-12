@@ -1,0 +1,307 @@
+package __PKG__
+
+import (
+	stdctx "context"
+	"errors"
+	"fmt"
+	"net/http"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/goreleaser/goreleaser/v2/pkg/context"
+)
+
+const gRetry = "retry: {attempts: 5, delay: 1ms, max_delay: 20ms}"
+
+func gYAML(url, retry, extra string, names ...string) string {
+	var sb strings.Builder
+	sb.WriteString("version: 2\nproject_name: proj\n__KEY__:\n")
+	if len(names) == 0 {
+		names = []string{"inst1"}
+	}
+	for _, n := range names {
+		fmt.Fprintf(&sb, "  - name: %s\n    target: %s/repo/%s\n    username: u\n    password: p\n    mode: archive\n    %s\n%s", n, url, n, retry, extra)
+	}
+	return sb.String()
+}
+
+func gExtra(path string) string {
+	return "    extra_files:\n      - glob: " + path + "\n"
+}
+
+func gPublish(ctx *context.Context) error { return (Pipe{}).Publish(ctx) }
+
+// target path of artifact `a` for instance `inst`
+func gP(inst, a string) string { return "/repo/" + inst + "/" + a }
+
+func TestGuard_R0(t *testing.T) {
+	g := newGServer(t, func(n int, p string) (int, map[string]string) {
+		if n == 1 {
+			return 503, nil
+		}
+		return 201, nil
+	})
+	f := gFile(t, "a.tar.gz", "hello")
+	ctx := gCtx(t, t.Context(), gYAML(g.Srv.URL, gRetry, ""))
+	gAddArchive(ctx, "a.tar.gz", f)
+	if err := gPublish(ctx); err != nil {
+		gFail(t, "__KEY__ with retry {attempts: 5}: first request got 503, expected a retry and success; Publish returned: %v", err)
+	}
+	if got := len(g.ReqsFor(gP("inst1", "a.tar.gz"))); got != 2 {
+		gFail(t, "__KEY__: expected 2 requests (503 then 201), observed %d", got)
+	}
+	if es, _ := gAttempts(ctx); len(es) == 0 {
+		gFail(t, "__KEY__: no extra.publish_attempts entries found (looked at ctx.Extra and artifact extras) after a publish with a retry")
+	}
+}
+
+func TestGuard_Status(t *testing.T) {
+	for _, st := range []int{408, 429, 500, 502, 503, 504, -1} {
+		g := newGServer(t, func(n int, p string) (int, map[string]string) {
+			if n == 1 {
+				return st, nil
+			}
+			return 201, nil
+		})
+		ctx := gCtx(t, t.Context(), gYAML(g.Srv.URL, gRetry, ""))
+		gAddArchive(ctx, "a.tar.gz", gFile(t, "a.tar.gz", "hello"))
+		err := gPublish(ctx)
+		n := len(g.ReqsFor(gP("inst1", "a.tar.gz")))
+		if err != nil || n != 2 {
+			gFail(t, "__KEY__: first response status %d (-1 = dropped connection) should be retried; expected success after 2 requests, observed %d requests, err=%v", st, n, err)
+		}
+	}
+	for _, st := range []int{400, 401, 403, 404, 409, 422, 501} {
+		g := newGServer(t, func(n int, p string) (int, map[string]string) { return st, nil })
+		ctx := gCtx(t, t.Context(), gYAML(g.Srv.URL, gRetry, ""))
+		gAddArchive(ctx, "a.tar.gz", gFile(t, "a.tar.gz", "hello"))
+		err := gPublish(ctx)
+		n := len(g.ReqsFor(gP("inst1", "a.tar.gz")))
+		if err == nil || n != 1 {
+			gFail(t, "__KEY__: status %d must not be retried; expected 1 request and an error, observed %d requests, err=%v", st, n, err)
+		}
+	}
+}
+
+func TestGuard_Body(t *testing.T) {
+	big := strings.Repeat("0123456789abcdef", 8192)
+	extraContent := "extra-" + big
+	ef := gLocalFile(t, "e.txt", extraContent)
+	g := newGServer(t, func(n int, p string) (int, map[string]string) {
+		switch p {
+		case gP("inst1", "a.tar.gz"):
+			if n < 3 {
+				return 500, nil
+			}
+		case gP("inst1", "e.txt"):
+			if n < 2 {
+				return 502, nil
+			}
+		}
+		return 201, nil
+	})
+	ctx := gCtx(t, t.Context(), gYAML(g.Srv.URL, gRetry, gExtra(ef)))
+	gAddArchive(ctx, "a.tar.gz", gFile(t, "a.tar.gz", big))
+	err := gPublish(ctx)
+	if err != nil {
+		gFail(t, "__KEY__: artifact failing twice with 500 and extra file failing once with 502 should succeed with attempts=5; err=%v", err)
+	}
+	for p, want := range map[string]struct {
+		n    int
+		body string
+	}{gP("inst1", "a.tar.gz"): {3, big}, gP("inst1", "e.txt"): {2, extraContent}} {
+		rs := g.ReqsFor(p)
+		if len(rs) != want.n {
+			gFail(t, "__KEY__: %s expected %d requests (retry applied per artifact, extra_files included), observed %d", p, want.n, len(rs))
+		}
+		for i, r := range rs {
+			if string(r.Body) != want.body {
+				gFail(t, "__KEY__: %s request %d must resend the full content (%d bytes), observed %d bytes", p, i+1, len(want.body), len(r.Body))
+			}
+		}
+	}
+}
+
+func TestGuard_Wait(t *testing.T) {
+	gap := func(g *gServer, p string) time.Duration {
+		rs := g.ReqsFor(p)
+		if len(rs) < 2 {
+			return -1
+		}
+		return rs[1].At.Sub(rs[0].At)
+	}
+	run := func(retry string, st int, hdr map[string]string) (time.Duration, error) {
+		g := newGServer(t, func(n int, p string) (int, map[string]string) {
+			if n == 1 {
+				return st, hdr
+			}
+			return 201, nil
+		})
+		ctx := gCtx(t, t.Context(), gYAML(g.Srv.URL, retry, ""))
+		gAddArchive(ctx, "a.tar.gz", gFile(t, "a.tar.gz", "hello"))
+		err := gPublish(ctx)
+		return gap(g, gP("inst1", "a.tar.gz")), err
+	}
+	big := "retry: {attempts: 3, delay: 5ms, max_delay: 10s}"
+	for _, st := range []int{429, 503} {
+		d, err := run(big, st, map[string]string{"Retry-After": "1"})
+		if err != nil || d < 900*time.Millisecond {
+			gFail(t, "__KEY__: status %d with 'Retry-After: 1' (delta-seconds), delay=5ms max_delay=10s: expected a wait >= 1s before the retry, observed gap %v, err=%v", st, d, err)
+		}
+		date := time.Now().Add(3 * time.Second).UTC().Format(http.TimeFormat)
+		d, err = run(big, st, map[string]string{"Retry-After": date})
+		if err != nil || d < 1200*time.Millisecond {
+			gFail(t, "__KEY__: status %d with Retry-After as HTTP-date 3s ahead: expected a wait of about 2-3s, observed gap %v, err=%v", st, d, err)
+		}
+		// capped by max_delay
+		d, err = run("retry: {attempts: 3, delay: 5ms, max_delay: 100ms}", st, map[string]string{"Retry-After": "30"})
+		if err != nil || d < 0 || d > 3*time.Second {
+			gFail(t, "__KEY__: status %d with 'Retry-After: 30' and max_delay=100ms: expected the wait to be capped at max_delay, observed gap %v, err=%v", st, d, err)
+		}
+	}
+	// max_delay caps the plain exponential backoff
+	g := newGServer(t, func(n int, p string) (int, map[string]string) {
+		if n < 4 {
+			return 500, nil
+		}
+		return 201, nil
+	})
+	ctx := gCtx(t, t.Context(), gYAML(g.Srv.URL, "retry: {attempts: 5, delay: 600ms, max_delay: 30ms}", ""))
+	gAddArchive(ctx, "a.tar.gz", gFile(t, "a.tar.gz", "hello"))
+	start := time.Now()
+	err := gPublish(ctx)
+	rs := g.ReqsFor(gP("inst1", "a.tar.gz"))
+	if err != nil || len(rs) != 4 || time.Since(start) > 1500*time.Millisecond {
+		gFail(t, "__KEY__: delay=600ms max_delay=30ms, 3 failures with 500 then 201: each wait must be capped at 30ms; expected 4 requests in well under 1.5s, observed %d requests in %v, err=%v", len(rs), time.Since(start), err)
+	}
+}
+
+func TestGuard_Cancel(t *testing.T) {
+	g := newGServer(t, func(n int, p string) (int, map[string]string) { return 503, nil })
+	cctx, cancel := stdctx.WithCancel(t.Context())
+	ctx := gCtx(t, cctx, gYAML(g.Srv.URL, "retry: {attempts: 10, delay: 10s, max_delay: 10s}", ""))
+	gAddArchive(ctx, "a.tar.gz", gFile(t, "a.tar.gz", "hello"))
+	go func() { time.Sleep(400 * time.Millisecond); cancel() }()
+	start := time.Now()
+	err := gPublish(ctx)
+	if time.Since(start) > 5*time.Second {
+		gFail(t, "__KEY__: context cancelled after 0.4s while waiting between retries; Publish should return promptly, took %v", time.Since(start))
+	}
+	if err == nil || !errors.Is(err, stdctx.Canceled) {
+		gFail(t, "__KEY__: context cancelled during retry wait; expected the returned error to wrap context.Canceled, got: %v", err)
+	}
+	if n := len(g.ReqsFor(gP("inst1", "a.tar.gz"))); n > 2 {
+		gFail(t, "__KEY__: no retries expected after cancellation, observed %d requests", n)
+	}
+}
+
+func TestGuard_Audit(t *testing.T) {
+	ef := gLocalFile(t, "e.txt", "extra")
+	g := newGServer(t, func(n int, p string) (int, map[string]string) {
+		if strings.HasSuffix(p, "/b.tar.gz") && n == 1 {
+			return 503, nil
+		}
+		return 201, nil
+	})
+	ctx := gCtx(t, t.Context(), gYAML(g.Srv.URL, gRetry, gExtra(ef), "inst-b", "inst-a"))
+	gAddArchive(ctx, "b.tar.gz", gFile(t, "b.tar.gz", "bbb"))
+	gAddArchive(ctx, "a.tar.gz", gFile(t, "a.tar.gz", "aaa"))
+	if err := gPublish(ctx); err != nil {
+		gSkip(t, "publish failed: %v", err)
+	}
+	es, where := gAttempts(ctx)
+	if len(es) == 0 {
+		gFail(t, "__KEY__: no extra.publish_attempts entries found (looked at ctx.Extra and artifact extras)")
+	}
+	// 2 instances x 3 artifacts (a, b, e.txt) + one failed attempt per instance for b.tar.gz
+	if len(es) != 8 {
+		gFail(t, "__KEY__: expected 8 attempt entries (6 successes + 2 failures), observed %d: %s", len(es), gDesc(es))
+	}
+	if where == "ctx.Extra" || where == "" {
+		gCheckSorted(t, es)
+	} else {
+		_ = where
+	}
+	seen := map[string]int{}
+	for _, e := range es {
+		if gStr(e, "publisher") != "__PUBLISHER__" {
+			gFail(t, "__KEY__: entry publisher must be \"__PUBLISHER__\", observed %q (%s)", gStr(e, "publisher"), gDesc([]map[string]any{e}))
+		}
+		inst := gStr(e, "instance")
+		if inst != "inst-a" && inst != "inst-b" {
+			gFail(t, "__KEY__: entry instance must be the configured name (inst-a or inst-b), observed %q", inst)
+		}
+		tg := gStr(e, "target")
+		want := g.Srv.URL + gP(inst, "")
+		if !strings.HasPrefix(tg, want) {
+			gFail(t, "__KEY__: entry target must be the resolved destination URL starting with %s, observed %q", want, tg)
+		}
+		st := gStr(e, "status")
+		_, hasErr := e["error"]
+		errStr := gStr(e, "error")
+		switch st {
+		case "success":
+			if hasErr && e["error"] != nil && errStr != "" {
+				gFail(t, "__KEY__: success entries must omit error, observed error=%q for %s", errStr, tg)
+			}
+		case "failure":
+			if errStr == "" {
+				gFail(t, "__KEY__: failure entries must carry a non-empty error, observed none for %s", tg)
+			}
+		default:
+			gFail(t, "__KEY__: status must be \"success\" or \"failure\", observed %q", st)
+		}
+		seen[inst+"|"+tg+"|"+fmt.Sprint(gNum(e, "attempt"))+"|"+st]++
+	}
+	for _, inst := range []string{"inst-a", "inst-b"} {
+		b := g.Srv.URL + gP(inst, "b.tar.gz")
+		a := g.Srv.URL + gP(inst, "a.tar.gz")
+		e := g.Srv.URL + gP(inst, "e.txt")
+		for _, k := range []string{inst + "|" + b + "|1|failure", inst + "|" + b + "|2|success", inst + "|" + a + "|1|success", inst + "|" + e + "|1|success"} {
+			if seen[k] != 1 {
+				gFail(t, "__KEY__: missing attempt entry (instance|target|attempt|status) %s; observed: %s", k, gDesc(es))
+			}
+		}
+	}
+}
+
+func TestGuard_Exhaust(t *testing.T) {
+	g := newGServer(t, func(n int, p string) (int, map[string]string) { return 503, nil })
+	ctx := gCtx(t, t.Context(), gYAML(g.Srv.URL, "retry: {attempts: 3, delay: 1ms, max_delay: 5ms}", ""))
+	gAddArchive(ctx, "a.tar.gz", gFile(t, "a.tar.gz", "hello"))
+	err := gPublish(ctx)
+	n := len(g.ReqsFor(gP("inst1", "a.tar.gz")))
+	if err == nil || n < 2 || n > 4 {
+		gFail(t, "__KEY__: server always answers 503 with retry attempts=3: expected an error after about 3 requests, observed %d requests, err=%v", n, err)
+	}
+	es, _ := gAttempts(ctx)
+	if len(es) != n {
+		gFail(t, "__KEY__: every attempt must be recorded in extra.publish_attempts: %d requests made, %d entries: %s", n, len(es), gDesc(es))
+	}
+	for i, e := range es {
+		if gStr(e, "status") != "failure" || gStr(e, "error") == "" || gNum(e, "attempt") != i+1 {
+			gFail(t, "__KEY__: entry %d should be attempt %d, status failure with a non-empty error; observed %s error=%q", i, i+1, gDesc([]map[string]any{e}), gStr(e, "error"))
+		}
+	}
+}
+
+func TestGuard_NoRetry(t *testing.T) {
+	g := newGServer(t, func(n int, p string) (int, map[string]string) { return 201, nil })
+	ctx := gCtx2(t, g.Srv.URL)
+	gAddArchive(ctx, "a.tar.gz", gFile(t, "a.tar.gz", "hello"))
+	if err := gPublish(ctx); err != nil || len(g.ReqsFor(gP("inst1", "a.tar.gz"))) != 1 {
+		gFail(t, "__KEY__ without a retry object: a 201 response must publish once with no error; err=%v requests=%d", err, len(g.ReqsFor(gP("inst1", "a.tar.gz"))))
+	}
+	g2 := newGServer(t, func(n int, p string) (int, map[string]string) { return 404, nil })
+	ctx = gCtx2(t, g2.Srv.URL)
+	gAddArchive(ctx, "a.tar.gz", gFile(t, "a.tar.gz", "hello"))
+	err := gPublish(ctx)
+	if err == nil || len(g2.ReqsFor(gP("inst1", "a.tar.gz"))) != 1 {
+		gFail(t, "__KEY__ without a retry object: a 404 must fail after exactly 1 request; err=%v requests=%d", err, len(g2.ReqsFor(gP("inst1", "a.tar.gz"))))
+	}
+}
+
+func gCtx2(t *testing.T, url string) *context.Context {
+	return gCtx(t, t.Context(), gYAML(url, "", ""))
+}

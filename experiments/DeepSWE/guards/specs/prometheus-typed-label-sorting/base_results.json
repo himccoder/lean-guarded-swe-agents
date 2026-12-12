@@ -1,0 +1,99 @@
+{
+ "container_rc": 0,
+ "setup": {
+  "rc": 0,
+  "log_tail": ""
+ },
+ "probes": {
+  "R1": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "case \"leading-whitespace value sorts before the empty value\": sort_by_label(m, [\"l\"]) expected order [\" zzz\", \"\"] but got [\"\", \" zzz\"]\n"
+  },
+  "R2": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "case \"class order +Inf, finite, -Inf, duration, bytes, semver, IP, CIDR, timestamp, untyped\": sort_by_label(m, [\"l\"]) expected order [\" 9\", \" 10\", \"+Inf\", \"-5\", \"0\", \"2.5\", \"1e3\", \"+2e3\", \"1E4\", \"-Inf\", \"-5m\", \"30s\", \"5m\", \"1e3s\", \"1h\", \"1KB\", \"1MB\", \"2e3KB\", \"1GB\", \"1.2.3\", \"v1.10.0\", \"2.0.0-rc.1\", \"2.0.0\", \"10.0.0.1\", \"192.168.1.1\", \"::1\", \"::ffff:1.2.3.4\", \"10.0.0.0/8\", \"10.0.0.0/16\", \"192.168.0.0/16\", \"2023-12-31T23:59:59Z\", \"2024-01-01T00:00:00Z\", \"1e\", \"NaN\", \"abc\"] but got [\" 9\", \" 10\", \"+2e3\", \"+Inf\", \"-5\", \"-5m\", \"-Inf\", \"0\", \"1.2.3\", \"1E4\", \"1GB\", \"1KB\", \"1MB\", \"1e\", \"1e3\", \"1e3s\", \"\n"
+  },
+  "R3": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "case \"numeric parsing: exponents, plus sign, ordered by value\": sort_by_label(m, [\"l\"]) expected order [\"-5\", \"-1e-1\", \"0\", \"1e-1\", \"2.5\", \"1e3\", \"+2e3\", \"1E4\"] but got [\"+2e3\", \"-1e-1\", \"-5\", \"0\", \"1E4\", \"1e3\", \"1e-1\", \"2.5\"]\ncase \"+Inf first, finite, then -Inf; bare exponent and NaN are untyped and sort last\": sort_by_label(m, [\"l\"]) expected order [\"+Inf\", \"-1\", \"5\", \"-Inf\", \"1e\", \"NaN\", \"abc\"] but got [\"+Inf\", \"-1\", \"-Inf\", \"1e\", \"5\", \"NaN\", \"abc\"]\ncase \"bare exponent marker with sign is not numeric\": sort_by_label(m, [\"l\"]) expected order [\"7\", \"1e+\", \"1e-\"] but got [\"1e+\", \"1e-\", \"7\"]\n"
+  },
+  "R4": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "case \"numeric values equal as float64 but different in exact value\": sort_by_label(m, [\"l\"]) expected order [\"100000.00000000000001\", \"1.00000000000000000002e5\"] but got [\"1.00000000000000000002e5\", \"100000.00000000000001\"]\ncase \"magnitudes beyond float64 range keep their order and stay finite\": sort_by_label(m, [\"l\"]) expected order [\"-1e401\", \"-1e400\", \"-1e308\", \"0\", \"1e308\", \"1e400\", \"1e401\"] but got [\"-1e308\", \"-1e400\", \"-1e401\", \"0\", \"1e308\", \"1e400\", \"1e401\"]\ncase \"big integer digits\": sort_by_label(m, [\"l\"]) expected order [\"123456789012345678901234567890\", \"1.23456789012345678901234567891e29\"] but got [\"1.23456789012345678901234567891e29\", \"123456789012345678901234567890\"]\n"
+  },
+  "R5": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "case \"durations ordered by magnitude, incl. signed and scientific coefficients\": sort_by_label(m, [\"l\"]) expected order [\"-5m\", \"30s\", \"5m\", \"1e3s\", \"1h\"] but got [\"-5m\", \"1e3s\", \"1h\", \"5m\", \"30s\"]\ncase \"duration magnitudes with more precision than float64\": sort_by_label(m, [\"l\"]) expected order [\"123456789012345678901234567890s\", \"1.23456789012345678901234567891e29s\"] but got [\"1.23456789012345678901234567891e29s\", \"123456789012345678901234567890s\"]\ncase \"numbers before durations, durations before bytes\": sort_by_label(m, [\"l\"]) expected order [\"99999\", \"30s\", \"1h\", \"1KB\"] but got [\"1KB\", \"1h\", \"30s\", \"99999\"]\n"
+  },
+  "R6": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "case \"bytes ordered by magnitude, incl. signed and scientific coefficients\": sort_by_label(m, [\"l\"]) expected order [\"-1KB\", \"1KB\", \"1MB\", \"2e3KB\", \"1GB\"] but got [\"-1KB\", \"1GB\", \"1KB\", \"1MB\", \"2e3KB\"]\ncase \"byte magnitudes with more precision than float64\": sort_by_label(m, [\"l\"]) expected order [\"123456789012345678901234567890KB\", \"1.23456789012345678901234567891e29KB\"] but got [\"1.23456789012345678901234567891e29KB\", \"123456789012345678901234567890KB\"]\ncase \"bytes before semver values\": sort_by_label(m, [\"l\"]) expected order [\"1KB\", \"1.2.3\"] but got [\"1.2.3\", \"1KB\"]\n"
+  },
+  "R7": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "case \"semver ordering with optional v prefix, prerelease before release\": sort_by_label(m, [\"l\"]) expected order [\"v1.9.0\", \"1.10.0\", \"v2.0.0-rc.1\", \"2.0.0\", \"v2.0.1\"] but got [\"1.10.0\", \"2.0.0\", \"v1.9.0\", \"v2.0.0-rc.1\", \"v2.0.1\"]\ncase \"invalid semver forms are untyped natural strings (after typed values)\": sort_by_label(m, [\"l\"]) expected order [\"v1.9.0\", \"1.10.0\", \"1.2.x\", \"abc\", \"v1.2\", \"v1.2.3.4\"] but got [\"1.2.x\", \"1.10.0\", \"abc\", \"v1.2\", \"v1.2.3.4\", \"v1.9.0\"]\n"
+  },
+  "R8": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "case \"IPv4 before IPv6; IPv4-mapped IPv6 literal counts as IPv6; numeric ordering within a family\": sort_by_label(m, [\"l\"]) expected order [\"10.0.0.1\", \"10.0.0.9\", \"10.0.0.10\", \"192.168.1.1\", \"255.255.255.255\", \"::1\", \"::ffff:1.2.3.4\", \"2001:db8::1\"] but got [\"10.0.0.1\", \"10.0.0.9\", \"10.0.0.10\", \"192.168.1.1\", \"255.255.255.255\", \"2001:db8::1\", \"::1\", \"::ffff:1.2.3.4\"]\n"
+  },
+  "R9": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "case \"CIDRs: equal network address -> smaller prefix first; IPv4 before IPv6\": sort_by_label(m, [\"l\"]) expected order [\"10.0.0.0/8\", \"10.0.0.0/16\", \"10.0.0.0/24\", \"10.0.1.0/24\", \"192.168.0.0/16\", \"::/0\", \"2001:db8::/32\", \"2001:db8::/48\"] but got [\"10.0.0.0/8\", \"10.0.0.0/16\", \"10.0.0.0/24\", \"10.0.1.0/24\", \"192.168.0.0/16\", \"2001:db8::/32\", \"2001:db8::/48\", \"::/0\"]\ncase \"IP before CIDR before timestamp\": sort_by_label(m, [\"l\"]) expected order [\"::1\", \"10.0.0.0/8\", \"2024-01-01T00:00:00Z\"] but got [\"10.0.0.0/8\", \"2024-01-01T00:00:00Z\", \"::1\"]\n"
+  },
+  "R10": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "case \"RFC3339 timestamps ordered by instant (offsets, fractions)\": sort_by_label(m, [\"l\"]) expected order [\"2024-01-01T01:00:00+02:00\", \"2023-12-31T23:59:59Z\", \"2024-01-01T00:00:00Z\", \"2024-01-01T00:00:00.5Z\", \"2024-06-01T12:00:00Z\"] but got [\"2023-12-31T23:59:59Z\", \"2024-01-01T00:00:00.5Z\", \"2024-01-01T00:00:00Z\", \"2024-01-01T01:00:00+02:00\", \"2024-06-01T12:00:00Z\"]\n"
+  },
+  "R11": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "case \"equal durations: natural order of the original strings\": sort_by_label(m, [\"l\"]) expected order [\"5m\", \"300s\", \"1h\"] but got [\"1h\", \"5m\", \"300s\"]\ncase \"equal numeric values, exponent form\": sort_by_label(m, [\"l\"]) expected order [\"1e1\", \"10\", \"1e3\"] but got [\"1e1\", \"1e3\", \"10\"]\n"
+  },
+  "R12": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "case \"empty value is untyped: sorts after typed values\": sort_by_label(m, [\"l\"]) expected order [\"5\", \"2024-01-01T00:00:00Z\", \"\"] but got [\"\", \"5\", \"2024-01-01T00:00:00Z\"]\ncase \"empty value is not the number 0\": sort_by_label(m, [\"l\"]) expected order [\"-1\", \"1\", \"\"] but got [\"\", \"-1\", \"1\"]\ncase \"series missing the label behave like empty value\": sort_by_label(m, [\"l\"]) expected order [\"7\", \"1h\", \"\"] but got [\"\", \"1h\", \"7\"]\n"
+  },
+  "R13": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "case \"multi-label: typed comparison per label, later label breaks ties\": sort_by_label(m, [\"a\" \"b\"]) expected order [\"+Inf\", \"9\", \"9\", \"10\", \"20\", \"1h\"] but got [\"+Inf\", \"1h\", \"9\", \"9\", \"10\", \"20\"]\n"
+  },
+  "R14": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": ""
+  }
+ },
+ "regression": {
+  "rc": 0,
+  "n_passed": 2532,
+  "log_tail": ""
+ },
+ "repo_changed": false
+}

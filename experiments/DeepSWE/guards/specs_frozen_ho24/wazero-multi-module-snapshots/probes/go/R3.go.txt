@@ -1,0 +1,77 @@
+package zzguard
+
+// R3: CompressedData(): gzip; for full snapshots the gzip of Data() concatenated in capture order;
+// an incremental (full baseline, few bytes changed) compresses strictly smaller than the baseline's CompressedData.
+
+import (
+	"bytes"
+	"testing"
+
+	"github.com/tetratelabs/wazero/experimental/snapshot"
+)
+
+func TestR3(t *testing.T) {
+	what := "setting up"
+	defer guardRecover(t, &what)
+	e := newEnv(t)
+	a, b := e.mod(2), e.mod(2)
+	e.write(a, 0, pattern(8000, 3))     // page 0 of a
+	e.write(b, 65536, pattern(8000, 4)) // page 1 of b
+	memA, memB := memBytes(a), memBytes(b)
+	c := snapshot.NewCoordinator()
+
+	for _, tc := range []struct {
+		name string
+		mods []byte // 0 = a, 1 = b
+	}{{"CaptureSnapshot(a, b)", []byte{0, 1}}, {"CaptureSnapshot(b, a)", []byte{1, 0}}} {
+		what = "calling " + tc.name
+		var s snapshot.Snapshot
+		var err error
+		var want []byte
+		if tc.mods[0] == 0 {
+			s, err = c.CaptureSnapshot(a, b)
+			want = concat([][]byte{memA, memB})
+		} else {
+			s, err = c.CaptureSnapshot(b, a)
+			want = concat([][]byte{memB, memA})
+		}
+		if err != nil || s == nil {
+			violation(t, "%s returned %s", tc.name, errStr(err))
+			return
+		}
+		what = "calling CompressedData() on " + tc.name
+		raw, gerr := gunzip(s.CompressedData())
+		if gerr != nil {
+			violation(t, "%s.CompressedData() is not valid gzip: %v", tc.name, gerr)
+			continue
+		}
+		if !bytes.Equal(raw, concat(s.Data())) || !bytes.Equal(raw, want) {
+			violation(t, "gunzip(%s.CompressedData()) is not Data() concatenated in capture order: %s", tc.name, firstDiff(raw, want))
+		}
+	}
+
+	what = "calling CaptureSnapshot(a, b)"
+	full, err := c.CaptureSnapshot(a, b)
+	if err != nil || full == nil {
+		violation(t, "CaptureSnapshot(a, b) returned %s", errStr(err))
+		return
+	}
+	fullLen := len(full.CompressedData())
+	// 3 bytes change, in pages that hold no random data (a: page 1, b: page 0).
+	e.write(a, 65536+4000, []byte{0xde, 0xad})
+	e.write(b, 100, []byte{0xbe})
+	what = "calling CaptureIncremental(full, a, b)"
+	inc, err := c.CaptureIncremental(full, a, b)
+	if err != nil || inc == nil {
+		violation(t, "CaptureIncremental(full, a, b) returned %s", errStr(err))
+		return
+	}
+	what = "calling CompressedData() on an incremental"
+	incCD := inc.CompressedData()
+	if len(incCD) >= fullLen {
+		violation(t, "incremental CompressedData() is %d bytes, want strictly fewer than the baseline's %d bytes (3 bytes changed since a full baseline of 2+2 pages holding 16000 random bytes)", len(incCD), fullLen)
+	}
+	if _, gerr := gunzip(incCD); gerr != nil {
+		violation(t, "incremental CompressedData() is not gzip-compressed data: %v", gerr)
+	}
+}

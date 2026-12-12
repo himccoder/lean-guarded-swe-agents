@@ -1,0 +1,102 @@
+package handlers_test
+
+import (
+	"testing"
+)
+
+func TestGuardR13(t *testing.T) {
+	r := ghRouter(t)
+	base := "/api/environments/e1/compliance"
+
+	// no baseline yet => 400 {"success":false,"error":"..."}
+	nb := gcall(r, "POST", base+"/detect", `{"containers":{"web":{"image":"x"}}}`, nil)
+	if e, _ := nb.m["error"].(string); nb.code != 400 || nb.m["success"] != false || e == "" {
+		t.Errorf("VIOLATION: POST /detect with no active baseline must return 400 {\"success\":false,\"error\":\"<message>\"}; got %d %s", nb.code, nb.short())
+	}
+
+	c := gcall(r, "POST", base+"/baselines", `{"name":"b","containers":{"web":{"image":"x"},"db":{"image":"x"}}}`, map[string]string{"X-User-ID": "u"})
+	if c.code != 201 {
+		t.Fatalf("VIOLATION: POST /baselines expected 201; got %d %s", c.code, c.short())
+	}
+
+	d := gcall(r, "POST", base+"/detect", `{"containers":{"web":{"image":"y"},"db":{"image":"x"},"extra":{"image":"x"}}}`, nil)
+	dd := gdata(d)
+	if d.code != 200 || d.m["success"] != true || dd == nil {
+		t.Fatalf("VIOLATION: POST /detect expected 200 {\"success\":true,\"data\":{snapshot}}; got %d %s", d.code, d.short())
+	}
+	if dd["totalContainers"] != float64(2) || dd["compliantContainers"] != float64(1) || dd["driftedContainers"] != float64(1) || dd["addedContainers"] != float64(1) || dd["missingContainers"] != float64(0) || dd["criticalDrifts"] != float64(1) || dd["mediumDrifts"] != float64(1) || dd["highDrifts"] != float64(0) || dd["lowDrifts"] != float64(0) || dd["complianceScore"] != float64(50) {
+		t.Errorf("VIOLATION: detect snapshot (baseline {web,db}; live web image changed + db same + extra added) should have lowerCamelCase fields totalContainers=2 compliantContainers=1 driftedContainers=1 addedContainers=1 missingContainers=0 criticalDrifts=1 highDrifts=0 mediumDrifts=1 lowDrifts=0 complianceScore=50; got %s", d.short())
+	}
+	if bad := gbadKeys(dd, nil); len(bad) > 0 {
+		t.Errorf("VIOLATION: JSON field names in data objects must be lowerCamelCase; found %v in %s", bad, d.short())
+	}
+
+	dr := gcall(r, "GET", base+"/drifts", "", nil)
+	items := glist(dr)
+	if dr.code != 200 || dr.m["success"] != true || len(items) != 2 || dr.m["total"] != float64(2) {
+		t.Fatalf("VIOLATION: GET /drifts expected 200 {\"success\":true,\"data\":[2 records],\"total\":2}; got %d %s", dr.code, dr.short())
+	}
+	first, _ := items[0].(map[string]any)
+	for _, k := range []string{"id", "baselineId", "environmentId", "containerName", "driftType", "field", "expectedValue", "actualValue", "severity", "status", "detectedAt"} {
+		if _, ok := first[k]; !ok {
+			t.Errorf("VIOLATION: drift record JSON should contain lowerCamelCase key %q; got %s", k, dr.short())
+		}
+	}
+	if bad := gbadKeys(items, nil); len(bad) > 0 {
+		t.Errorf("VIOLATION: JSON field names in drift records must be lowerCamelCase; found %v", bad)
+	}
+	p := gcall(r, "GET", base+"/drifts?limit=1&offset=1", "", nil)
+	if len(glist(p)) != 1 || p.m["total"] != float64(2) {
+		t.Errorf("VIOLATION: GET /drifts?limit=1&offset=1 should return 1 record with total 2; got %d %s", p.code, p.short())
+	}
+	var webID, addedID string
+	for _, it := range items {
+		m := it.(map[string]any)
+		if m["driftType"] == "image_changed" {
+			webID, _ = m["id"].(string)
+		}
+		if m["driftType"] == "container_added" {
+			addedID, _ = m["id"].(string)
+		}
+	}
+	if webID == "" || addedID == "" {
+		t.Fatalf("VIOLATION: expected image_changed and container_added drift records in GET /drifts; got %s", dr.short())
+	}
+	ak := gcall(r, "POST", base+"/drifts/"+webID+"/acknowledge", "", nil)
+	if ak.code < 200 || ak.code > 299 || ak.m["success"] != true {
+		t.Errorf("VIOLATION: POST /drifts/:driftId/acknowledge expected 2xx {\"success\":true}; got %d %s", ak.code, ak.short())
+	}
+	ig := gcall(r, "POST", base+"/drifts/"+addedID+"/ignore", "", nil)
+	if ig.code < 200 || ig.code > 299 || ig.m["success"] != true {
+		t.Errorf("VIOLATION: POST /drifts/:driftId/ignore expected 2xx {\"success\":true}; got %d %s", ig.code, ig.short())
+	}
+	dr2 := gcall(r, "GET", base+"/drifts", "", nil)
+	st := map[string]string{}
+	for _, it := range glist(dr2) {
+		m := it.(map[string]any)
+		st[m["id"].(string)], _ = m["status"].(string)
+	}
+	if st[webID] != "acknowledged" || st[addedID] != "ignored" {
+		t.Errorf("VIOLATION: after acknowledge/ignore, GET /drifts should show status acknowledged / ignored (list includes all statuses); got %v", st)
+	}
+
+	h := gcall(r, "GET", base+"/history", "", nil)
+	hl := glist(h)
+	if h.code != 200 || h.m["success"] != true || len(hl) != 1 {
+		t.Fatalf("VIOLATION: GET /history expected 200 {\"success\":true,\"data\":[1 snapshot]}; got %d %s", h.code, h.short())
+	}
+	if hm, _ := hl[0].(map[string]any); hm["complianceScore"] != float64(50) || hm["criticalDrifts"] != float64(1) || hm["driftedContainers"] != float64(1) {
+		t.Errorf("VIOLATION: history snapshot should have complianceScore=50 criticalDrifts=1 driftedContainers=1 (lowerCamelCase); got %s", h.short())
+	}
+	// other environment is isolated
+	oh := gcall(r, "GET", "/api/environments/e2/compliance/history", "", nil)
+	od := gcall(r, "GET", "/api/environments/e2/compliance/drifts", "", nil)
+	if oh.code != 200 || len(glist(oh)) != 0 || od.code != 200 || len(glist(od)) != 0 || od.m["total"] != float64(0) {
+		t.Errorf("VIOLATION: history/drifts of another environment must be empty with 200; got %d %s / %d %s", oh.code, oh.short(), od.code, od.short())
+	}
+	// detect on env without baseline stays 400
+	nb2 := gcall(r, "POST", "/api/environments/e2/compliance/detect", `{"containers":{}}`, nil)
+	if nb2.code != 400 || nb2.m["success"] != false {
+		t.Errorf("VIOLATION: POST /detect on an environment with no baseline must return 400 {\"success\":false,...}; got %d %s", nb2.code, nb2.short())
+	}
+}

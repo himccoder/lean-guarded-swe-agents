@@ -1,0 +1,395 @@
+{
+ "version": 2,
+ "task": "prometheus-transactional-reload-status",
+ "language": "go",
+ "summary": "Add an opt-in transactional reload mode to Prometheus (--enable-feature=transactional-reload-config). Reloaders run in sequence; one outcome per attempt is recorded in memory and persisted as JSON under the TSDB dir; on an apply failure after some component applied the last known-good config is re-applied (rollback). GET /api/v1/status/reload serves the outcome (fields last_reload_id, last_reload_successful, error_category, error_message, applied_reloaders, rollback_attempted, rollback_successful, failed_reloader, reloader_timings_ms) and /api/v1/features reports prometheus.transactional_reload_config.",
+ "setup": "probes/setup.sh",
+ "requirements": [
+  {
+   "id": "R0",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    2
+   ],
+   "quote": "Add an opt-in transactional reload mode that executes reloaders in sequence and records a single outcome for the whole attempt.",
+   "statement": "Smoke: the prometheus binary builds; started with --enable-feature=transactional-reload-config it serves GET /api/v1/status/reload (HTTP 200, JSON with the nine listed fields), reports prometheus.transactional_reload_config=true in /api/v1/features, and one POST /-/reload with a valid config returns 200 and records a successful outcome with a new last_reload_id.",
+   "probe": "probes/R0.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "GET /api/v1/status/reload exists, 200, contains the nine named fields",
+     "by": "line 8"
+    },
+    {
+     "detail": "features key prometheus.transactional_reload_config is true when enabled",
+     "by": "line 13"
+    },
+    {
+     "detail": "valid reload gives HTTP 200 and last_reload_successful true",
+     "by": "line 2 (records the outcome of the attempt) plus existing /-/reload behaviour"
+    }
+   ]
+  },
+  {
+   "id": "R1",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    12
+   ],
+   "quote": "Before the first reload attempt, no state file is written and the response uses last_reload_id=\"\", last_reload_successful=false, error_category=\"none\", applied_reloaders=[], reloader_timings_ms={}.",
+   "statement": "After startup (config loaded successfully, no reload requested), and again after a restart, the endpoint returns exactly those initial values and no file under the TSDB dir contains last_reload_id. The initial config load at startup is not a reload attempt.",
+   "probe": "probes/R1.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "initial values of the five fields",
+     "by": "line 12 verbatim"
+    },
+    {
+     "detail": "no state file anywhere under --storage.tsdb.path",
+     "by": "line 12 'no state file is written'"
+    },
+    {
+     "detail": "the startup load does not count as a reload attempt",
+     "by": "line 6: the configuration loaded at startup is 'before any reload attempts'"
+    }
+   ]
+  },
+  {
+   "id": "R2",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    2,
+    8,
+    9
+   ],
+   "quote": "Serve GET /api/v1/status/reload and include: last_reload_id (RFC3339), last_reload_successful, error_category, error_message, applied_reloaders, rollback_attempted, rollback_successful, failed_reloader, reloader_timings_ms",
+   "statement": "After each successful reload attempt (triggered by POST /-/reload, by SIGHUP, and by auto-reload-config when enabled together) the endpoint reports: a new RFC3339 last_reload_id, last_reload_successful=true, error_category='none', rollback_attempted=false, empty error_message and failed_reloader, a non-empty list of applied reloader names, a non-empty object of numeric timings, and the new config is in effect.",
+   "probe": "probes/R2.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "last_reload_id is an RFC3339 timestamp and changes per attempt (probe waits >1s between attempts)",
+     "by": "line 8 '(RFC3339)'"
+    },
+    {
+     "detail": "success => last_reload_successful true, error_category none",
+     "by": "lines 8-9; 'none' is the no-error category"
+    },
+    {
+     "detail": "success => rollback_attempted false",
+     "by": "a rollback only happens after an apply failure (line 6)"
+    },
+    {
+     "detail": "success => error_message and failed_reloader empty ('' or null)",
+     "by": "implied: no error on success; probe accepts '' or null"
+    },
+    {
+     "detail": "applied_reloaders non-empty, timings non-empty numbers on success",
+     "by": "implied by field names; names/keys not asserted"
+    },
+    {
+     "detail": "outcome recorded for every trigger (HTTP, SIGHUP, auto-reload)",
+     "by": "line 2 'records a single outcome for the whole attempt'; the three triggers all call the same reload path"
+    }
+   ]
+  },
+  {
+   "id": "R3",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    5,
+    9
+   ],
+   "quote": "If config load or parse fails, do not attempt rollback",
+   "statement": "A reload whose config file is unparsable YAML, has an unknown field, or no longer exists: POST /-/reload returns a non-200 status; outcome has last_reload_successful=false, error_category='load_error', rollback_attempted=false, applied_reloaders=[], non-empty error_message; the running config (visible in /api/v1/status/config) is unchanged and prometheus_config_last_reload_successful is 0. A subsequent valid reload records success with no stale error fields.",
+   "probe": "probes/R3.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "error_category load_error for each of the three load/parse failure forms",
+     "by": "line 5 plus line 9 category name; missing file counts as a load failure (config.LoadFile fails)"
+    },
+    {
+     "detail": "rollback_attempted false",
+     "by": "line 5 verbatim"
+    },
+    {
+     "detail": "applied_reloaders is [] on load failure",
+     "by": "implied: reloaders never run without a config"
+    },
+    {
+     "detail": "non-200 from /-/reload and metric 0 on failure",
+     "by": "existing behaviour of reloadConfig (error returned to the web handler, configSuccess set to 0), not changed by the task"
+    },
+    {
+     "detail": "error_message non-empty on failure",
+     "by": "implied; probe accepts any text"
+    },
+    {
+     "detail": "a later valid reload reports none/true with empty error_message, failed_reloader",
+     "by": "line 2 single outcome per attempt; no leftovers from a previous attempt"
+    }
+   ]
+  },
+  {
+   "id": "R4",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    6,
+    9
+   ],
+   "quote": "If at least one component applied and a later component fails, attempt rollback to the last known-good config (including the configuration that was successfully loaded at startup before any reload attempts)",
+   "statement": "With a config whose application fails at a component after some components applied (query_log_file in a nonexistent directory; or an invalid rule file), POST /-/reload / SIGHUP returns non-200; outcome: last_reload_successful=false, error_category='apply_error', rollback_attempted=true, rollback_successful=true, non-empty applied_reloaders, failed_reloader a non-empty name not in applied_reloaders, non-empty error_message; and the running config seen at /api/v1/status/config is the last known-good one (startup config the first time; the previously successfully reloaded config later), not the failed one.",
+   "probe": "probes/R4.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "category apply_error, rollback_attempted true, rollback_successful true",
+     "by": "lines 6, 9"
+    },
+    {
+     "detail": "config in effect after rollback is the last good one (startup config; or the last successfully reloaded config)",
+     "by": "line 6 'rollback to the last known-good config (including the configuration ... loaded at startup)'; observed via /api/v1/status/config whose handler is a pre-existing reloader (web_handler)"
+    },
+    {
+     "detail": "query_log_file in a missing dir and an invalid rule file each make exactly one reloader fail, after db_storage etc. applied",
+     "by": "existing reloaders in cmd/prometheus/main.go (query_engine opens the file, rules calls ruleManager.Update)"
+    },
+    {
+     "detail": "non-200 from /-/reload",
+     "by": "existing behaviour: reloadConfig returns an error"
+    },
+    {
+     "detail": "failed_reloader non-empty and not in applied_reloaders",
+     "by": "implied by the field names"
+    }
+   ]
+  },
+  {
+   "id": "R5",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    6,
+    9
+   ],
+   "quote": "error_category must be one of: none, load_error, apply_error, rollback_error",
+   "statement": "When the apply fails after some component applied and re-applying the last known-good config also fails (here: the startup config's query_log_file directory was deleted, the new config applies its own query log and fails on an invalid rule file), the outcome has error_category='rollback_error', rollback_attempted=true, rollback_successful=false, last_reload_successful=false, non-empty error_message/applied_reloaders/failed_reloader, and /-/reload returns non-200.",
+   "probe": "probes/R5.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "category rollback_error with rollback_attempted true and rollback_successful false",
+     "by": "lines 6 and 9: category named for a failed rollback"
+    },
+    {
+     "detail": "scenario: deleting the directory of the startup config's query_log_file makes re-applying it fail, and the query-engine component has applied before the failure",
+     "by": "existing query_engine reloader opens query_log_file (main.go); any rollback that re-applies applied components must hit it"
+    }
+   ]
+  },
+  {
+   "id": "R6",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    2,
+    7
+   ],
+   "quote": "Persist the most recent reload outcome as JSON under the configured TSDB storage directory. The persisted JSON must include at least: last_reload_id, last_reload_successful, error_category",
+   "statement": "After each attempt (load error, success, apply error) a JSON object file under --storage.tsdb.path contains last_reload_id, last_reload_successful, error_category equal to what the endpoint reports (the most recent attempt). After a restart on the same storage dir (valid config, no reload) the endpoint reports the same three values as before the restart, and later reloads update the file again.",
+   "probe": "probes/R6.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "file location: any regular file under the TSDB dir, found by scanning for last_reload_id; name not asserted",
+     "by": "line 7 'under the configured TSDB storage directory'; file name unspecified"
+    },
+    {
+     "detail": "file has the three fields with values equal to the endpoint",
+     "by": "line 7 'must include at least' + recommendation to persist the same fields"
+    },
+    {
+     "detail": "file holds the most recent outcome",
+     "by": "line 7 'most recent reload outcome'"
+    },
+    {
+     "detail": "after restart the endpoint returns the previous outcome (id, successful, category)",
+     "by": "line 2 'durable across restarts'; startup load is not an attempt (line 6)"
+    }
+   ]
+  },
+  {
+   "id": "R7",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    10
+   ],
+   "quote": "Missing or corrupted persisted state must not prevent startup or the endpoint from working",
+   "statement": "With the persisted state file replaced by garbage bytes, truncated JSON, an empty file, or deleted: prometheus starts and becomes ready, GET /api/v1/status/reload returns 200 JSON with the nine fields, and a following valid reload records a successful outcome and (re)writes the state file.",
+   "probe": "probes/R7.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "startup succeeds and endpoint returns 200 with all fields for each of the four damaged states",
+     "by": "line 10"
+    },
+    {
+     "detail": "values served for a damaged state are not asserted",
+     "by": "line 10 does not define them (see ambiguity R11)"
+    },
+    {
+     "detail": "a later valid reload works and writes a new state file",
+     "by": "line 10 'the endpoint working' and line 7 persistence"
+    }
+   ]
+  },
+  {
+   "id": "R8",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    4,
+    13
+   ],
+   "quote": "Enabling transactional-reload-config must be reflected in GET /api/v1/features as prometheus.transactional_reload_config.",
+   "statement": "With the feature enabled via a comma-separated --enable-feature list or via two --enable-feature flags, /api/v1/features has data.prometheus.transactional_reload_config == true, auto_reload_config true, server_mode true, agent_mode false (existing keys unchanged), and the reload endpoint is active.",
+   "probe": "probes/R8.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "prometheus.transactional_reload_config true when enabled",
+     "by": "line 13"
+    },
+    {
+     "detail": "comma-separated and repeated --enable-feature forms both enable it",
+     "by": "line 4 'includes'; existing setFeatureListOptions splits commas over each flag value"
+    },
+    {
+     "detail": "existing prometheus.* feature keys keep their values",
+     "by": "existing behaviour, nothing in the text changes them"
+    }
+   ]
+  },
+  {
+   "id": "R9",
+   "kind": "explicit",
+   "category": "preserve_behavior",
+   "source_lines": [
+    4
+   ],
+   "quote": "Enable transactional mode only when --enable-feature includes transactional-reload-config",
+   "statement": "Without the flag, reloads behave as before: a reload that fails in a later component returns non-200, leaves the NEW config applied in the web handler (no rollback; scrape_interval of the failed config is shown at /api/v1/status/config), prometheus_config_last_reload_successful is 0; an unparsable config returns non-200; a valid reload returns 200 and metric 1; no state file is written under the TSDB dir; features does not report transactional_reload_config=true.",
+   "probe": "probes/R9.sh",
+   "base_expected": "pass",
+   "pinned": [
+    {
+     "detail": "no rollback without the flag: failed config stays visible at /api/v1/status/config",
+     "by": "line 4 'only when'; rollback is part of transactional mode (line 6); base behaviour: all reloaders run, web_handler keeps new config"
+    },
+    {
+     "detail": "HTTP statuses and metric values",
+     "by": "pre-existing behaviour, verified on base"
+    },
+    {
+     "detail": "no state file without the flag",
+     "by": "line 4 plus line 7 (persistence belongs to the transactional mode); if an implementation records state always this is ambiguous, see R11"
+    }
+   ]
+  },
+  {
+   "id": "R10",
+   "kind": "ambiguous",
+   "category": "output_format",
+   "source_lines": [
+    2,
+    8
+   ],
+   "quote": "executes reloaders in sequence and records a single outcome for the whole attempt",
+   "statement": "Names in applied_reloaders/failed_reloader and where execution stops are not defined by the text. Recommended reading: names are the existing reloader names from cmd/prometheus/main.go (db_storage, remote_storage, web_handler, query_engine, scrape, scrape_sd, notify, notify_sd, rules, tracing), executed in that order, stopping at the first failure; so a query_log_file failure gives failed_reloader='query_engine', applied_reloaders=[db_storage, remote_storage, web_handler]; an invalid rule file gives failed_reloader='rules' and the first eight names.",
+   "probe": "probes/R10.sh",
+   "base_expected": "fail",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "existing reloader names, in order, stop at first failure",
+     "recommended": true,
+     "rationale": "the reloader struct already has a name field used in timing logs; 'failed_reloader' is singular and rollback is triggered by 'a later component fails'"
+    },
+    {
+     "id": "b",
+     "text": "all reloaders keep running after a failure (as today), applied_reloaders lists every success, failed_reloader the first/last failure"
+    },
+    {
+     "id": "c",
+     "text": "differently named components (e.g. camel-case or descriptive names)"
+    }
+   ]
+  },
+  {
+   "id": "R11",
+   "kind": "ambiguous",
+   "category": "interface",
+   "source_lines": [
+    7,
+    8,
+    10,
+    12
+   ],
+   "quote": "Missing or corrupted persisted state must not prevent startup or the endpoint from working",
+   "statement": "Unspecified: the JSON envelope of the endpoint (probes accept {status,data:{...}} or top-level fields), the state file name, the values served when the state file is damaged, whether the endpoint/persistence exist without the flag, and whether ids are second-resolution. Recommended reading: Prometheus-style {status,data} envelope, any file name under the TSDB dir, damaged state behaves like no state.",
+   "probe": null,
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "damaged or missing state is treated as 'no attempt yet' (initial values)",
+     "recommended": true,
+     "rationale": "line 12 defines values 'before the first reload attempt'"
+    },
+    {
+     "id": "b",
+     "text": "damaged state yields an error outcome or a partially filled response"
+    }
+   ],
+   "no_probe_reason": "Details are not pinned by the text; probes R0-R9 avoid asserting them."
+  },
+  {
+   "id": "R12",
+   "kind": "explicit",
+   "category": "process",
+   "source_lines": [
+    16
+   ],
+   "quote": "IMPORTANT: Please work on this in a new branch from main and commit everything when you are done.",
+   "statement": "Work happens on a new branch created from main and everything is committed at the end.",
+   "probe": null,
+   "no_probe_reason": "Process instruction; the guard runs before the agent commits, so the committed state cannot be probed reliably."
+  },
+  {
+   "id": "R13",
+   "kind": "implied",
+   "category": "process",
+   "source_lines": [
+    14
+   ],
+   "quote": "Exploration: This feature makes it easier to understand and debug configuration reload failures after the fact.",
+   "statement": "Motivation only; no observable behaviour beyond R1-R8.",
+   "probe": null,
+   "no_probe_reason": "Motivation sentence, no testable behaviour of its own."
+  }
+ ],
+ "regression": {
+  "script": "regression.sh",
+  "scope": "cmd/prometheus tests around features, reload, GOGC config, startup and docs, plus web/api/v1 OpenAPI/config/status/features tests",
+  "timeout_sec": 1200,
+  "expected_changes": []
+ },
+ "notes": "Probes are black-box: setup.sh builds ./cmd/prometheus into $GUARD_SHARED (go.mod/go.sum are restored after the build) and probes drive the binary over HTTP/SIGHUP using python3 (probes/h.py). Each probe starts 1-3 prometheus processes (emulated amd64: expect 30-120 s per probe). Rollback is observed through /api/v1/status/config, which reflects the web_handler reloader (applied before every failing component used). R5 relies on rollback re-applying the query_engine component; an implementation that only rolled back 'earlier' components that did not include query_engine could not be distinguished and would be reported as apply_error, which is a legitimate reading only if it never re-applies applied components. Weakness: hidden tests may call reloadConfig with a new signature; this spec only tests the binary."
+}

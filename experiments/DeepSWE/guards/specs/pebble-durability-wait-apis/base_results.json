@@ -1,0 +1,99 @@
+{
+ "container_rc": 0,
+ "setup": {
+  "rc": 0,
+  "log_tail": ""
+ },
+ "probes": {
+  "R0": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "the package (or the probe's use of the required API) does not compile:\n./guard_test.go:47:17: undefined: pebble.BatchDurableInfo\n./guard_test.go:50:32: undefined: pebble.BatchDurableInfo\n./guard_test.go:60:35: undefined: pebble.BatchDurableInfo\n./guard_test.go:63:25: undefined: pebble.BatchDurableInfo\n./guard_test.go:84:43: unknown field BatchDurable in struct literal of type pebble.EventListener\n"
+  },
+  "R1": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "the package (or the probe's use of the required API) does not compile:\n./guard_test.go:47:17: undefined: pebble.BatchDurableInfo\n./guard_test.go:50:32: undefined: pebble.BatchDurableInfo\n./guard_test.go:60:35: undefined: pebble.BatchDurableInfo\n./guard_test.go:63:25: undefined: pebble.BatchDurableInfo\n./guard_test.go:84:43: unknown field BatchDurable in struct literal of type pebble.EventListener\n"
+  },
+  "R2": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "the package (or the probe's use of the required API) does not compile:\n./guard_test.go:47:17: undefined: pebble.BatchDurableInfo\n./guard_test.go:50:32: undefined: pebble.BatchDurableInfo\n./guard_test.go:60:35: undefined: pebble.BatchDurableInfo\n./guard_test.go:63:25: undefined: pebble.BatchDurableInfo\n./guard_test.go:84:43: unknown field BatchDurable in struct literal of type pebble.EventListener\n"
+  },
+  "R3": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "the package (or the probe's use of the required API) does not compile:\n./guard_test.go:47:17: undefined: pebble.BatchDurableInfo\n./guard_test.go:50:32: undefined: pebble.BatchDurableInfo\n./guard_test.go:60:35: undefined: pebble.BatchDurableInfo\n./guard_test.go:63:25: undefined: pebble.BatchDurableInfo\n./guard_test.go:84:43: unknown field BatchDurable in struct literal of type pebble.EventListener\n"
+  },
+  "R5": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "the package (or the probe's use of the required API) does not compile:\n./guard_test.go:47:17: undefined: pebble.BatchDurableInfo\n./guard_test.go:50:32: undefined: pebble.BatchDurableInfo\n./guard_test.go:60:35: undefined: pebble.BatchDurableInfo\n./guard_test.go:63:25: undefined: pebble.BatchDurableInfo\n./guard_test.go:84:43: unknown field BatchDurable in struct literal of type pebble.EventListener\n"
+  },
+  "R6": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "the package (or the probe's use of the required API) does not compile:\n./guard_test.go:47:17: undefined: pebble.BatchDurableInfo\n./guard_test.go:50:32: undefined: pebble.BatchDurableInfo\n./guard_test.go:60:35: undefined: pebble.BatchDurableInfo\n./guard_test.go:63:25: undefined: pebble.BatchDurableInfo\n./guard_test.go:84:43: unknown field BatchDurable in struct literal of type pebble.EventListener\n"
+  },
+  "R8": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "the package (or the probe's use of the required API) does not compile:\n./guard_test.go:47:17: undefined: pebble.BatchDurableInfo\n./guard_test.go:50:32: undefined: pebble.BatchDurableInfo\n./guard_test.go:60:35: undefined: pebble.BatchDurableInfo\n./guard_test.go:63:25: undefined: pebble.BatchDurableInfo\n./guard_test.go:84:43: unknown field BatchDurable in struct literal of type pebble.EventListener\n"
+  },
+  "R10": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "the package (or the probe's use of the required API) does not compile:\n./guard_test.go:47:17: undefined: pebble.BatchDurableInfo\n./guard_test.go:50:32: undefined: pebble.BatchDurableInfo\n./guard_test.go:60:35: undefined: pebble.BatchDurableInfo\n./guard_test.go:63:25: undefined: pebble.BatchDurableInfo\n./guard_test.go:84:43: unknown field BatchDurable in struct literal of type pebble.EventListener\n"
+  },
+  "R12": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "the package (or the probe's use of the required API) does not compile:\n./guard_test.go:47:17: undefined: pebble.BatchDurableInfo\n./guard_test.go:50:32: undefined: pebble.BatchDurableInfo\n./guard_test.go:60:35: undefined: pebble.BatchDurableInfo\n./guard_test.go:63:25: undefined: pebble.BatchDurableInfo\n./guard_test.go:84:43: unknown field BatchDurable in struct literal of type pebble.EventListener\n"
+  },
+  "R13": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "the package (or the probe's use of the required API) does not compile:\n./guard_test.go:47:17: undefined: pebble.BatchDurableInfo\n./guard_test.go:50:32: undefined: pebble.BatchDurableInfo\n./guard_test.go:60:35: undefined: pebble.BatchDurableInfo\n./guard_test.go:63:25: undefined: pebble.BatchDurableInfo\n./guard_test.go:84:43: unknown field BatchDurable in struct literal of type pebble.EventListener\n"
+  },
+  "R14": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "the package (or the probe's use of the required API) does not compile:\n./guard_test.go:47:17: undefined: pebble.BatchDurableInfo\n./guard_test.go:50:32: undefined: pebble.BatchDurableInfo\n./guard_test.go:60:35: undefined: pebble.BatchDurableInfo\n./guard_test.go:63:25: undefined: pebble.BatchDurableInfo\n./guard_test.go:84:43: unknown field BatchDurable in struct literal of type pebble.EventListener\n"
+  },
+  "R15": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "the package (or the probe's use of the required API) does not compile:\n./guard_test.go:47:17: undefined: pebble.BatchDurableInfo\n./guard_test.go:50:32: undefined: pebble.BatchDurableInfo\n./guard_test.go:60:35: undefined: pebble.BatchDurableInfo\n./guard_test.go:63:25: undefined: pebble.BatchDurableInfo\n./guard_test.go:84:43: unknown field BatchDurable in struct literal of type pebble.EventListener\n"
+  },
+  "R16": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "the package (or the probe's use of the required API) does not compile:\n./guard_test.go:47:17: undefined: pebble.BatchDurableInfo\n./guard_test.go:50:32: undefined: pebble.BatchDurableInfo\n./guard_test.go:60:35: undefined: pebble.BatchDurableInfo\n./guard_test.go:63:25: undefined: pebble.BatchDurableInfo\n./guard_test.go:84:43: unknown field BatchDurable in struct literal of type pebble.EventListener\n"
+  },
+  "R20": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "current branch is 'master'; the work must be on a new branch created from main\nHEAD has no commit on top of the base commit; commit the changes\n"
+  }
+ },
+ "regression": {
+  "rc": 0,
+  "n_passed": 84,
+  "log_tail": ""
+ },
+ "repo_changed": false
+}

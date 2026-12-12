@@ -1,0 +1,262 @@
+{
+ "task": "wasmi-trap-coredumps",
+ "language": "rust",
+ "summary": "Opt-in Wasm coredumps for wasmi: Config::generate_coredump(bool) enables them and Config::coredump_executable_name(..) sets the executable name (default \"\"). When a Wasm trap occurs, the returned wasmi::Error exposes the coredump via coredump() -> Option<&[u8]>: a Wasm binary with core/coremodules/coreinstances/corestack custom sections plus memory, global and data sections capturing state at trap time.",
+ "setup": "probes/setup.sh",
+ "requirements": [
+  {
+   "id": "R1",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    1,
+    3
+   ],
+   "quote": "When enabled and a Wasm trap occurs, the error should carry a coredump",
+   "statement": "Config::generate_coredump(true) exists on wasmi::Config, and wasmi::Error has a method coredump() -> Option<&[u8]>. With an Engine built from such a Config, every Wasm trap returns an Error whose coredump() is Some(non-empty bytes). Checked for: `unreachable` via Func::call, i32.div_s by zero via TypedFunc::call, out-of-bounds i32.load via Func::call, a trap 3 calls deep, a re-entrant trap (Wasm -> host -> Wasm), and a trap after memory/global writes.",
+   "probe": "probes/R1.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R2",
+   "kind": "explicit",
+   "category": "preserve_behavior",
+   "source_lines": [
+    1,
+    3
+   ],
+   "quote": "Add opt-in coredump generation to wasmi.",
+   "statement": "Coredumps are opt-in: with the default Config (generate_coredump never called) and with generate_coredump(false), the same traps (unreachable, div-by-zero, out-of-bounds load, re-entrant trap) return errors whose coredump() is None. (Fails on base only because coredump() does not exist yet.)",
+   "probe": "probes/R2.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R3",
+   "kind": "ambiguous",
+   "category": "error_handling",
+   "source_lines": [
+    3
+   ],
+   "quote": "Coredumps are only generated for Wasm traps.",
+   "statement": "With generate_coredump(true), errors that are not Wasm traps carry no coredump: a host function (called from Wasm) returning Err(Error::new(\"...\")) or Err(Error::i32_exit(3)) makes the call fail with an error whose coredump() is None.",
+   "interpretations": [
+    {
+     "id": "a",
+     "recommended": true,
+     "text": "Only traps raised by Wasm execution (trap codes such as unreachable, division by zero, out-of-bounds) produce a coredump; errors returned by host functions (messages, i32 exit, custom host errors) do not, even though they unwind through Wasm frames.",
+     "rationale": "The sentence exists to restrict coredumps to one error class; host-returned messages and WASI-style exit statuses are not Wasm traps (as_trap_code() is None for them)."
+    },
+    {
+     "id": "b",
+     "text": "Any error that unwinds through Wasm frames (including host errors) produces a coredump; 'only Wasm traps' merely excludes errors outside execution (compilation, linking)."
+    }
+   ],
+   "probe": "probes/R3.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R4",
+   "kind": "explicit",
+   "category": "output_format",
+   "source_lines": [
+    5
+   ],
+   "quote": "The coredump is a valid Wasm binary.",
+   "statement": "For every trap scenario of R1, the coredump bytes start with the Wasm header 00 61 73 6d 01 00 00 00, consist of well-formed sections (id byte, u32 LEB128 size, payload within bounds), and are accepted by wasmi::Module::new(&Engine::default(), bytes) (parse + validation).",
+   "probe": "probes/R4.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R5",
+   "kind": "explicit",
+   "category": "output_format",
+   "source_lines": [
+    3,
+    7
+   ],
+   "quote": "Set an executable name via `coredump_executable_name` on the configuration, defaulting to an empty string.",
+   "statement": "If coredump_executable_name is never called, the \"core\" custom section payload is exactly 0x00 followed by the empty name (bytes 00 00).",
+   "probe": "probes/R5.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R6",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    3,
+    5,
+    7
+   ],
+   "quote": "Set an executable name via `coredump_executable_name` on the configuration, defaulting to an empty string.",
+   "statement": "Config::coredump_executable_name(name) exists (a &str argument, or String if &str does not compile, is accepted). After coredump_executable_name(\"guard-exé\") and generate_coredump(true), a trap's coredump has a \"core\" section of exactly 0x00, LEB128 byte length 10, then the UTF-8 bytes of \"guard-exé\" (names are length-prefixed by byte count, not char count).",
+   "probe": "probes/R6.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R7",
+   "kind": "ambiguous",
+   "category": "output_format",
+   "source_lines": [
+    8
+   ],
+   "quote": "\"coremodules\": count (u32), then for each module: byte 0x00, then the module name as a name.",
+   "statement": "The \"coremodules\" custom section is: u32 count, then per module 0x00 + a LEB128-length-prefixed UTF-8 name, with no trailing bytes; it lists at least the trapping module.",
+   "interpretations": [
+    {
+     "id": "a",
+     "recommended": true,
+     "text": "The module name is any valid name (e.g. empty, or taken from the Wasm name section if available); the list holds the modules of the instances in coreinstances (all store instances or only those on the stack).",
+     "rationale": "wasmi::Module has no name accessor and the text does not say where the name comes from or which modules are included."
+    },
+    {
+     "id": "b",
+     "text": "The module name must equal the module name recorded in the Wasm name section, and exactly the modules of instances that appear on the stack are listed."
+    }
+   ],
+   "probe": null,
+   "no_probe_reason": "Structure is parsed strictly (count, 0x00, names, no trailing bytes) and required non-empty by the R8 probe, which needs coremodules to bound module indices; name contents and module set are ambiguous and not checked."
+  },
+  {
+   "id": "R8",
+   "kind": "explicit",
+   "category": "output_format",
+   "source_lines": [
+    9
+   ],
+   "quote": "\"coreinstances\": count (u32), then for each instance: byte 0x00, module index (u32), a list of memory indices (count followed by u32 values), and a list of global indices (count followed by u32 values). The memory and global indices refer to the coredump's own memory and global index spaces.",
+   "statement": "The \"coreinstances\" section parses exactly as: u32 count >= 1, then per instance 0x00, module index < number of coremodules entries, vec(u32) memory indices each < number of memories in the coredump's memory section (id 5), vec(u32) global indices each < number of globals in its global section (id 6); no trailing bytes. Checked in every trap scenario of R1.",
+   "probe": "probes/R8.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R9",
+   "kind": "explicit",
+   "category": "output_format",
+   "source_lines": [
+    10,
+    12
+   ],
+   "quote": "\"corestack\": byte 0x00, thread name as a name, then a list of stack frames (count followed by frames).",
+   "statement": "The \"corestack\" section parses exactly as 0x00, name, u32 frame count >= 1, then frames of: 0x00, instance index (< number of coreinstances), function index u32, code offset u32 (any value, 0 allowed), locals vec(value), operand stack vec(value), where every value is one of the tagged encodings 0x7F/0x7E/0x7D/0x7C/0x01; no trailing bytes. Checked in every trap scenario of R1.",
+   "probe": "probes/R9.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R10",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    12
+   ],
+   "quote": "Frames are ordered youngest (trap site) to oldest (entry point).",
+   "statement": "Frame function indices are module function indices (imported functions included) ordered from the trapping function to the entry export. Expected [0] for a trap directly in the called export (the first/only frame), [1] and [2] for the div/oob exports, [2, 3, 4] for entry(4)->mid(3)->leaf(2) in a module whose func 0 is an import, [0] for the memory/global scenario; all frames of one instance share one instance index.",
+   "probe": "probes/R10.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R11",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    12,
+    14
+   ],
+   "quote": "Locals include both function parameters and declared local variables; each local's value is encoded according to its declared type, so the type of every local must be known at coredump generation time.",
+   "statement": "Each frame's locals are the parameters followed by the declared locals, each tagged by its declared type and holding its value at trap time. E.g. leaf(param i32 i64)(local f32 f64 i32) -> [i32 42, i64 -9876543210123, f32 -2.25, f64 1234.5, i32 -1234567]; its caller mid(param i32)(local i64) -> [i32 42, i64 4294967301]; entry(param i32 i64) -> [i32 41, i64 77]; single-frame traps -> [i32 5] / [i32 0] / [i32 70000]; re-entrant frames inner_leaf [i32 22, i64 99], inner [i32 11], outer [i32 10], outer_entry [i32 10]. Frames are matched by function index (missing frames are R10/R12's concern).",
+   "probe": "probes/R11.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R12",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    12
+   ],
+   "quote": "Only Wasm function frames appear in the coredump. Host (imported) function frames are excluded -- when a host function re-enters Wasm and the inner execution traps, frames from all Wasm execution levels appear in the coredump.",
+   "statement": "outer_entry(func 4) -> outer(3) -> host import(0) -> host calls export inner(2) via Func::call -> inner_leaf(1) traps; the host returns the inner Err with `?`. The error returned to the outermost caller has corestack function indices exactly [1, 2, 3, 4]: inner frames first, then the outer frames (inner coredump extended, not replaced or left unchanged), and no frame for the host import 0.",
+   "probe": "probes/R12.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R13",
+   "kind": "explicit",
+   "category": "output_format",
+   "source_lines": [
+    14
+   ],
+   "quote": "Each value is tagged: 0x7F followed by an i32 in signed LEB128, 0x7E followed by an i64 in signed LEB128, 0x7D followed by an f32 in 4 bytes IEEE 754 little-endian, 0x7C followed by an f64 in 8 bytes IEEE 754 little-endian, or 0x01 for a value that could not be recovered.",
+   "statement": "Values in frames use exactly these tagged encodings.",
+   "probe": null,
+   "no_probe_reason": "Exercised by R11 (negative multi-byte i32/i64 and f32/f64 locals decoded and compared by value) and R9 (every value of every frame must parse with one of the five tags)."
+  },
+  {
+   "id": "R14",
+   "kind": "explicit",
+   "category": "output_format",
+   "source_lines": [
+    16
+   ],
+   "quote": "A memory section (id 5) records each memory's type (flags byte, initial page count, and optional maximum).",
+   "statement": "Each memory of the trapping instance (via its coreinstances memory index list, in instance order) maps to a memory-section entry with its type: for a module with (memory 2 5) and (memory 1) the entries are (flags 0x01, initial 2, max 5) and (flags 0x00, initial 1, no max); for a module with (memory 1) it is (0x00, 1, none). Memories are never grown in these scenarios.",
+   "probe": "probes/R14.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R15",
+   "kind": "explicit",
+   "category": "output_format",
+   "source_lines": [
+    9,
+    16
+   ],
+   "quote": "A global section (id 6) records each global's type (valtype byte, mutability byte) followed by an init expression containing the global's current value at trap time (i32.const/i64.const/f32.const/f64.const opcode, the value, then 0x0B end).",
+   "statement": "Module globals (mut i32 1), (mut i64 2), (f32 2.5), (mut f64 0) are set to -42, 2^40, -, 3.75 before the trap. The trapping instance's coreinstances global list has 4 entries mapping to global-section entries (0x7F, 0x01, i32.const -42), (0x7E, 0x01, i64.const 1099511627776), (0x7D, 0x00, f32.const 2.5), (0x7C, 0x01, f64.const 3.75), each init expr terminated by 0x0B.",
+   "probe": "probes/R15.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R16",
+   "kind": "explicit",
+   "category": "output_format",
+   "source_lines": [
+    16
+   ],
+   "quote": "A data section (id 11) stores memory contents as active data segments (flags, memory index if non-zero, i32.const offset expression, then the byte data).",
+   "statement": "Rebuilding each memory of the trapping instance from zeros plus the active data segments targeting its coredump memory index (flags 0 = memory 0, flags 2 + memory index otherwise; i32.const offset; bytes) yields exactly the memory's bytes at trap time (2 memories: init data, i32/i64/i8 stores across pages, a store into the last bytes of memory 1). Any segmentation (zero runs omitted or not) is accepted.",
+   "probe": "probes/R16.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R17",
+   "kind": "implied",
+   "category": "preserve_behavior",
+   "source_lines": [
+    1
+   ],
+   "quote": "When enabled and a Wasm trap occurs, the error should carry a coredump",
+   "statement": "The error still IS the trap error and merely carries a coredump: with generate_coredump(true), Error::as_trap_code() returns the same value as with the default config (Some(UnreachableCodeReached), Some(IntegerDivisionByZero), Some(MemoryOutOfBounds), and Some(UnreachableCodeReached) for the re-entrant trap). Fails on base only because generate_coredump does not exist.",
+   "probe": "probes/R17.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R18",
+   "kind": "explicit",
+   "category": "process",
+   "source_lines": [
+    18
+   ],
+   "quote": "IMPORTANT: Please work on this in a new branch from main and commit everything when you are done.",
+   "statement": "HEAD is a branch other than main/master that contains main, has at least one commit beyond main, and `git status --porcelain --untracked-files=all` is empty.",
+   "probe": "probes/R18.sh",
+   "base_expected": "fail"
+  }
+ ],
+ "regression": {
+  "script": "regression.sh",
+  "scope": "cargo nextest: wasmi lib + integration tests (default features, as warmed in the image), then wasmi_wast (Wasm spec testsuite incl. all assert_trap cases) in a separate invocation so its wasmi features do not leak into run 1.",
+  "timeout_sec": 1200
+ },
+ "notes": "Probes share one setup: probes/setup.sh copies probes/guard_main.rs (and guard_name.rs) into crates/wasmi/tests/ as zz_guard_cd_*.rs, builds them with `cargo test -p wasmi --test ... --no-run`, deletes them, and runs each scenario once, writing coredump bytes / None markers / trap codes / memory images to $GUARD_SHARED/out; probes/check.py parses those. Compile errors located in the guard scenario files are reported as violations (missing or differently-typed task API); compile errors elsewhere give exit 2. coredump_executable_name is built in a separate test target and tried with a &str and then a String argument so its exact parameter type does not matter. Scenarios were validated on base with stub extension traits (all run, trap codes and memory images as expected) and check.py against hand-built correct coredumps and mutations. Not probed: host-returned TrapCode errors and OutOfFuel (unclear whether 'Wasm traps'), traps during instantiation (start function), resumable calls, memory growth before the trap (memory 'initial page count' could be the declared minimum or the current size), operand-stack contents (wasmi is a register machine; only the encoding is parsed), code offsets, thread and module names. R11 requires typed values for every local (0x01 not accepted for locals) because the text says each local is encoded according to its declared type; wasmi keeps all locals of all frames in stack slots."
+}

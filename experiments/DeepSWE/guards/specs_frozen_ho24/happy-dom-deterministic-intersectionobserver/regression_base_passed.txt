@@ -1,0 +1,589 @@
+test/intersection-observer/IntersectionObserver.test.ts::IntersectionObserver disconnect() Does nothing.
+test/intersection-observer/IntersectionObserver.test.ts::IntersectionObserver observe() Does nothing.
+test/intersection-observer/IntersectionObserver.test.ts::IntersectionObserver takeRecords() Returns empty array.
+test/intersection-observer/IntersectionObserver.test.ts::IntersectionObserver unobserve() Does nothing.
+test/mutation-observer/MutationObserver.test.ts::MutationObserver disconnect() Disconnects the observer when closing window.
+test/mutation-observer/MutationObserver.test.ts::MutationObserver disconnect() Disconnects the observer.
+test/mutation-observer/MutationObserver.test.ts::MutationObserver disconnect() Ignores if triggered when it is not observing.
+test/mutation-observer/MutationObserver.test.ts::MutationObserver observe() Allows to omit "attributes" if "attributeOldValue" or "attributeFilter" is specified.
+test/mutation-observer/MutationObserver.test.ts::MutationObserver observe() Allows to omit "characterData" if "characterDataOldValue" is specified.
+test/mutation-observer/MutationObserver.test.ts::MutationObserver observe() Can observe document node.
+test/mutation-observer/MutationObserver.test.ts::MutationObserver observe() Observers added and removed nodes.
+test/mutation-observer/MutationObserver.test.ts::MutationObserver observe() Observers character data changes on text node.
+test/mutation-observer/MutationObserver.test.ts::MutationObserver observe() Observers character data changes to child text nodes.
+test/mutation-observer/MutationObserver.test.ts::MutationObserver observe() Observes attributes and old attribute values.
+test/mutation-observer/MutationObserver.test.ts::MutationObserver observe() Observes attributes.
+test/mutation-observer/MutationObserver.test.ts::MutationObserver observe() Only observes a list of filtered attributes if defined.
+test/mutation-observer/MutationObserver.test.ts::MutationObserver observe() Throws TypeError for invalid options.
+test/mutation-observer/MutationObserver.test.ts::MutationObserver takeRecords() Returns all records and empties the record queue.
+test/nodes/element/Element.test.ts::Element after() Inserts a set of Node or DOMString objects in the children list of this ChildNode's parent, just after this ChildNode. DOMString objects are inserted as equivalent Text nodes.
+test/nodes/element/Element.test.ts::Element append() Inserts a set of Node objects or DOMString objects after the last child of the ParentNode. DOMString objects are inserted as equivalent Text nodes.
+test/nodes/element/Element.test.ts::Element appendChild() Append the children instead of the actual element if the type is DocumentFragment.
+test/nodes/element/Element.test.ts::Element appendChild() Removes child from previous parent.
+test/nodes/element/Element.test.ts::Element appendChild() Updates the children property when appending an element child.
+test/nodes/element/Element.test.ts::Element attachShadow() Creates a new closed ShadowRoot node and sets it to the internal "[PropertySymbol.shadowRoot]" property.
+test/nodes/element/Element.test.ts::Element attachShadow() Creates a new open ShadowRoot node and sets it to the "shadowRoot" property.
+test/nodes/element/Element.test.ts::Element attributeChangedCallback() Calls attribute changed callback when it is implemented by a custom element (web component).
+test/nodes/element/Element.test.ts::Element attributeChangedCallback() Does not call the attribute changed callback when the attribute name is not available in the observedAttributes() getter method.
+test/nodes/element/Element.test.ts::Element before() Inserts a set of Node or DOMString objects in the children list of this ChildNode's parent, just before this ChildNode. DOMString objects are inserted as equivalent Text nodes.
+test/nodes/element/Element.test.ts::Element cloneNode() Clones shadow root when it is "clonable".
+test/nodes/element/Element.test.ts::Element cloneNode() Clones the properties of the element when cloned.
+test/nodes/element/Element.test.ts::Element cloneNode() Sets the properties of the cloned element.
+test/nodes/element/Element.test.ts::Element closest() Finds the closest matching element when connected to DOM.
+test/nodes/element/Element.test.ts::Element closest() Finds the closest matching element when not connected to DOM.
+test/nodes/element/Element.test.ts::Element dispatchEvent() Doesn't evaluate attribute event listener is immediate propagation has been stopped.
+test/nodes/element/Element.test.ts::Element dispatchEvent() Evaluates attribute event listeners.
+test/nodes/element/Element.test.ts::Element get attributes() Returns all attributes as an object.
+test/nodes/element/Element.test.ts::Element get childElementCount() Returns child element count.
+test/nodes/element/Element.test.ts::Element get children() Is a getter.
+test/nodes/element/Element.test.ts::Element get children() Returns nodes of type Element.
+test/nodes/element/Element.test.ts::Element get classList() Handles cache correctly (#1812)
+test/nodes/element/Element.test.ts::Element get classList() Returns a DOMTokenList object.
+test/nodes/element/Element.test.ts::Element get className() Returns the element "class" attribute.
+test/nodes/element/Element.test.ts::Element get firstElementChild() Returns first element child.
+test/nodes/element/Element.test.ts::Element get id() Returns the element "id" attribute.
+test/nodes/element/Element.test.ts::Element get innerHTML() Returns HTML of a mixture of normal and raw text elements as a concatenated string.
+test/nodes/element/Element.test.ts::Element get innerHTML() Returns HTML of an elements children as a concatenated string.
+test/nodes/element/Element.test.ts::Element get innerHTML() Returns HTML of children as a concatenated string.
+test/nodes/element/Element.test.ts::Element get lastElementChild() Returns last element child.
+test/nodes/element/Element.test.ts::Element get localName() Returns the "tagName" property of the element in lower case.
+test/nodes/element/Element.test.ts::Element get namespaceURI() Returns the "namespaceURI" property of the element.
+test/nodes/element/Element.test.ts::Element get nextElementSibling() Returns next element sibling..
+test/nodes/element/Element.test.ts::Element get nodeName() Returns the "tagName" property of the element.
+test/nodes/element/Element.test.ts::Element get onbeforecopy() Returns the event listener.
+test/nodes/element/Element.test.ts::Element get onbeforecut() Returns the event listener.
+test/nodes/element/Element.test.ts::Element get onbeforepaste() Returns the event listener.
+test/nodes/element/Element.test.ts::Element get onfullscreenchange() Returns the event listener.
+test/nodes/element/Element.test.ts::Element get onfullscreenerror() Returns the event listener.
+test/nodes/element/Element.test.ts::Element get onsearch() Returns the event listener.
+test/nodes/element/Element.test.ts::Element get outerHTML() Returns HTML of an element and its children as a concatenated string.
+test/nodes/element/Element.test.ts::Element get previousElementSibling() Returns previous element sibling..
+test/nodes/element/Element.test.ts::Element get role() Returns the element "role" attribute.
+test/nodes/element/Element.test.ts::Element get scrollHeight() Returns the scroll height.
+test/nodes/element/Element.test.ts::Element get scrollWidth() Returns the scroll width.
+test/nodes/element/Element.test.ts::Element get slot() Returns the element "slot" attribute.
+test/nodes/element/Element.test.ts::Element get textContent() Returns text node data of children as a concatenated string.
+test/nodes/element/Element.test.ts::Element get textContent() Returns values HTML entity encoded.
+test/nodes/element/Element.test.ts::Element getAttribute() Returns null when cannot find attribute.
+test/nodes/element/Element.test.ts::Element getAttributeNames() Returns attribute names using the same local name with different prefix.
+test/nodes/element/Element.test.ts::Element getAttributeNames() Returns attribute names when using namespaces.
+test/nodes/element/Element.test.ts::Element getAttributeNames() Returns attribute names.
+test/nodes/element/Element.test.ts::Element getAttributeNode() Returns a namespaced Attr node from a <div> element.
+test/nodes/element/Element.test.ts::Element getAttributeNode() Returns an Attr node from a <div> element.
+test/nodes/element/Element.test.ts::Element getAttributeNode() Returns an Attr node from an <svg> element.
+test/nodes/element/Element.test.ts::Element getBoundingClientRect() Returns an instance of DOMRect.
+test/nodes/element/Element.test.ts::Element getElementsByClassName() Returns an elements by class name.
+test/nodes/element/Element.test.ts::Element getElementsByTagName() Returns an elements by tag name.
+test/nodes/element/Element.test.ts::Element getElementsByTagNameNS() Returns an elements by tag name and namespace.
+test/nodes/element/Element.test.ts::Element getHTML() Returns HTML of children and shadow roots of custom elements serialized to HTML when the option "serializableShadowRoots" is set.
+test/nodes/element/Element.test.ts::Element getHTML() Returns HTML of children and shadow roots of custom elements serialized to HTML when the option "shadowRoots" is set.
+test/nodes/element/Element.test.ts::Element getHTML() Returns HTML of children as a concatenated string.
+test/nodes/element/Element.test.ts::Element getHTML() Returns HTML slotted elements.
+test/nodes/element/Element.test.ts::Element getInnerHTML() Returns HTML of children and shadow roots of custom elements serialized to HTML when the option "includeShadowRoots" is set.
+test/nodes/element/Element.test.ts::Element getInnerHTML() Returns HTML of children as a concatenated string.
+test/nodes/element/Element.test.ts::Element hasAttribute() Returns "true" if an element has an attribute.
+test/nodes/element/Element.test.ts::Element hasAttributeNS() Returns "true" if an element has a namespace attribute.
+test/nodes/element/Element.test.ts::Element hasPointerCapture() Returns false when no pointer capture is set.
+test/nodes/element/Element.test.ts::Element hasPointerCapture() Returns true after setPointerCapture() is called with the same pointer ID.
+test/nodes/element/Element.test.ts::Element insertAdjacentElement() Inserts a Node inside the reference element after the last child and returns with it.
+test/nodes/element/Element.test.ts::Element insertAdjacentElement() Inserts a Node inside the reference element before the first child and returns with it.
+test/nodes/element/Element.test.ts::Element insertAdjacentElement() Inserts a Node right after the reference element and returns with it.
+test/nodes/element/Element.test.ts::Element insertAdjacentElement() Inserts a Node right before the reference element and returns with it.
+test/nodes/element/Element.test.ts::Element insertAdjacentElement() Returns with null if cannot insert with "afterend".
+test/nodes/element/Element.test.ts::Element insertAdjacentElement() Returns with null if cannot insert with "beforebegin".
+test/nodes/element/Element.test.ts::Element insertAdjacentHTML() Inserts the given HTML inside the reference element after the last child.
+test/nodes/element/Element.test.ts::Element insertAdjacentHTML() Inserts the given HTML inside the reference element before the first child.
+test/nodes/element/Element.test.ts::Element insertAdjacentHTML() Inserts the given HTML right after the reference element if it has a sibling.
+test/nodes/element/Element.test.ts::Element insertAdjacentHTML() Inserts the given HTML right after the reference element.
+test/nodes/element/Element.test.ts::Element insertAdjacentHTML() Inserts the given HTML right before the reference element.
+test/nodes/element/Element.test.ts::Element insertAdjacentText() Does nothing is an emptry string is sent.
+test/nodes/element/Element.test.ts::Element insertAdjacentText() Inserts the given text inside the reference element after the last child.
+test/nodes/element/Element.test.ts::Element insertAdjacentText() Inserts the given text inside the reference element before the first child.
+test/nodes/element/Element.test.ts::Element insertAdjacentText() Inserts the given text right after the reference element.
+test/nodes/element/Element.test.ts::Element insertAdjacentText() Inserts the given text right before the reference element.
+test/nodes/element/Element.test.ts::Element insertBefore() After should add child element correctly
+test/nodes/element/Element.test.ts::Element insertBefore() Insert before comment node should be at the correct location.
+test/nodes/element/Element.test.ts::Element insertBefore() Insert the children instead of the actual element before another reference Node if the type is DocumentFragment.
+test/nodes/element/Element.test.ts::Element insertBefore() Inserts correctly with comment reference node
+test/nodes/element/Element.test.ts::Element insertBefore() Inserts correctly with when adding a children that is already inserted
+test/nodes/element/Element.test.ts::Element insertBefore() Inserts elements of the same parent correctly.
+test/nodes/element/Element.test.ts::Element insertBefore() Removes child from previous parent node when moved.
+test/nodes/element/Element.test.ts::Element insertBefore() Updates the children property when appending an element child.
+test/nodes/element/Element.test.ts::Element matches() Checks if a detached element matches with a descendant combinator
+test/nodes/element/Element.test.ts::Element matches() Checks if the ancestor element matches with a child combinator using ".x > .x"
+test/nodes/element/Element.test.ts::Element matches() Checks if the element matches a selector string containing escaped characters.
+test/nodes/element/Element.test.ts::Element matches() Checks if the element matches a selector string.
+test/nodes/element/Element.test.ts::Element matches() Checks if the element matches any selector in a string separated by comma.
+test/nodes/element/Element.test.ts::Element matches() Checks if the element matches with a child combinator
+test/nodes/element/Element.test.ts::Element matches() Checks if the element matches with a descendant combinator
+test/nodes/element/Element.test.ts::Element prepend() Inserts a set of Node objects or DOMString objects before the first child of the ParentNode. DOMString objects are inserted as equivalent Text nodes.
+test/nodes/element/Element.test.ts::Element querySelector() Query CSS selector to find a matching element.
+test/nodes/element/Element.test.ts::Element querySelectorAll() Query CSS selector to find matching elements.
+test/nodes/element/Element.test.ts::Element releasePointerCapture() Does not throw when releasing a pointer ID that was not captured.
+test/nodes/element/Element.test.ts::Element releasePointerCapture() Releases pointer capture for the given pointer ID.
+test/nodes/element/Element.test.ts::Element remove() Removes the node from its parent.
+test/nodes/element/Element.test.ts::Element removeAttribute() Removes an attribute.
+test/nodes/element/Element.test.ts::Element removeAttribute() Should stringify a non string attribute and remove it
+test/nodes/element/Element.test.ts::Element removeAttributeNS() Removes a namespace attribute.
+test/nodes/element/Element.test.ts::Element removeAttributeNode() Removes an Attr node.
+test/nodes/element/Element.test.ts::Element removeChild() Updates the children property when removing an element child.
+test/nodes/element/Element.test.ts::Element replaceChildren() Replaces the existing children of a ParentNode with a specified new set of children.
+test/nodes/element/Element.test.ts::Element replaceWith() Replaces a Node in the children list of its parent with a set of Node or DOMString objects.
+test/nodes/element/Element.test.ts::Element replaceWith() Replaces a node with a mixed list of Node and DOMString (string).
+test/nodes/element/Element.test.ts::Element replaceWith() Replaces a node with another node.
+test/nodes/element/Element.test.ts::Element replaceWith() Should not throw when there is no parent node.
+test/nodes/element/Element.test.ts::Element scroll() Sets only the property scrollLeft.
+test/nodes/element/Element.test.ts::Element scroll() Sets only the property scrollTop.
+test/nodes/element/Element.test.ts::Element scroll() Sets the properties "scrollTop" and "scrollLeft" using an object.
+test/nodes/element/Element.test.ts::Element scroll() Sets the properties "scrollTop" and "scrollLeft".
+test/nodes/element/Element.test.ts::Element scroll() Sets the properties scrollTop and scrollLeft using object.
+test/nodes/element/Element.test.ts::Element scroll() Sets the properties scrollTop and scrollLeft with animation.
+test/nodes/element/Element.test.ts::Element scroll() Sets the properties scrollTop and scrollLeft.
+test/nodes/element/Element.test.ts::Element scroll() Supports smooth behavior.
+test/nodes/element/Element.test.ts::Element scroll() Throws an exception if the there is only one argument and it is not an object.
+test/nodes/element/Element.test.ts::Element scrollBy() Appends to the properties "scrollTop" and "scrollLeft" using an object.
+test/nodes/element/Element.test.ts::Element scrollBy() Appends to the properties "scrollTop" and "scrollLeft" using numbers.
+test/nodes/element/Element.test.ts::Element scrollBy() Supports smooth behavior.
+test/nodes/element/Element.test.ts::Element scrollBy() Throws an exception if the there is only one argument and it is not an object.
+test/nodes/element/Element.test.ts::Element scrollIntoView() Does nothing as it is currently not possible to implement.
+test/nodes/element/Element.test.ts::Element scrollTo() Sets only the property scrollLeft.
+test/nodes/element/Element.test.ts::Element scrollTo() Sets only the property scrollTop.
+test/nodes/element/Element.test.ts::Element scrollTo() Sets the properties "scrollTop" and "scrollLeft" using an object.
+test/nodes/element/Element.test.ts::Element scrollTo() Sets the properties "scrollTop" and "scrollLeft".
+test/nodes/element/Element.test.ts::Element scrollTo() Sets the properties scrollTop and scrollLeft using object.
+test/nodes/element/Element.test.ts::Element scrollTo() Sets the properties scrollTop and scrollLeft with animation.
+test/nodes/element/Element.test.ts::Element scrollTo() Sets the properties scrollTop and scrollLeft.
+test/nodes/element/Element.test.ts::Element scrollTo() Supports smooth behavior.
+test/nodes/element/Element.test.ts::Element scrollTo() Throws an exception if the there is only one argument and it is not an object.
+test/nodes/element/Element.test.ts::Element set classList() Sets the attribute "class".
+test/nodes/element/Element.test.ts::Element set className() Sets the element "class" as an attribute.
+test/nodes/element/Element.test.ts::Element set id() Adds the "id" attribute as a property to Window.
+test/nodes/element/Element.test.ts::Element set id() Doesn't add the "id" attribute as a property to Window if it collides with Window properties.
+test/nodes/element/Element.test.ts::Element set id() Doesn't add the "opener" attribute as a property to Window when the property value is null (#1841).
+test/nodes/element/Element.test.ts::Element set id() Sets the element "id" as an attribute.
+test/nodes/element/Element.test.ts::Element set innerHTML() Creates child nodes from provided HTML.
+test/nodes/element/Element.test.ts::Element set onbeforecopy() Sets the event listener.
+test/nodes/element/Element.test.ts::Element set onbeforecut() Sets the event listener.
+test/nodes/element/Element.test.ts::Element set onbeforepaste() Sets the event listener.
+test/nodes/element/Element.test.ts::Element set onfullscreenchange() Sets the event listener.
+test/nodes/element/Element.test.ts::Element set onfullscreenerror() Sets the event listener.
+test/nodes/element/Element.test.ts::Element set onsearch() Sets the event listener.
+test/nodes/element/Element.test.ts::Element set outerHTML() Sets outer HTML of an element.
+test/nodes/element/Element.test.ts::Element set role() Sets the element "role" as an attribute.
+test/nodes/element/Element.test.ts::Element set slot() Sets the element "slot" as an attribute.
+test/nodes/element/Element.test.ts::Element set textContent() Removes all child nodes if textContent is set to empty string.
+test/nodes/element/Element.test.ts::Element set textContent() Replaces child nodes with a text node.
+test/nodes/element/Element.test.ts::Element setAttribute() Sets SVG attribute "xmlns:xlink" on an element.
+test/nodes/element/Element.test.ts::Element setAttribute() Sets an attribute on an element.
+test/nodes/element/Element.test.ts::Element setAttribute() Sets valid attribute names
+test/nodes/element/Element.test.ts::Element setAttribute() Throws an error when given an invalid character in the attribute name
+test/nodes/element/Element.test.ts::Element setAttributeNS() Sets a namespace attribute on an element.
+test/nodes/element/Element.test.ts::Element setAttributeNode() Sets an Attr node on a <div> element.
+test/nodes/element/Element.test.ts::Element setAttributeNode() Sets an Attr node on an <svg> element.
+test/nodes/element/Element.test.ts::Element setAttributeNodeNS() Sets an Attr node on a <div> element.
+test/nodes/element/Element.test.ts::Element setAttributeNodeNS() Sets an Attr node on an <svg> element.
+test/nodes/element/Element.test.ts::Element setPointerCapture() Can capture multiple pointer IDs.
+test/nodes/element/Element.test.ts::Element setPointerCapture() Sets pointer capture for the given pointer ID.
+test/nodes/element/Element.test.ts::Element toString() Returns the same as outerHTML.
+test/nodes/element/Element.test.ts::Element toggleAttribute() Toggles an attribute.
+test/nodes/element/HTMLCollection.test.ts::HTMLCollection Array.from() Should support Array.from()
+test/nodes/element/HTMLCollection.test.ts::HTMLCollection [Symbol.iterator]() Returns iterator
+test/nodes/element/HTMLCollection.test.ts::HTMLCollection constructor() Should not throw an error if the "illegalConstructor" symbol is provided
+test/nodes/element/HTMLCollection.test.ts::HTMLCollection constructor() Should throw an error if the "illegalConstructor" symbol is not sent to the constructor
+test/nodes/element/HTMLCollection.test.ts::HTMLCollection item() Returns node at index.
+test/nodes/element/HTMLCollection.test.ts::HTMLCollection namedItem() Returns named items.
+test/nodes/element/HTMLCollection.test.ts::HTMLCollection namedItem() Supports attributes only consisting of numbers.
+test/nodes/element/HTMLCollection.test.ts::HTMLCollection namedItem() Supports attributes that has the same name as properties and methods of the HTMLCollection class.
+test/nodes/element/NamedNodeMap.test.ts::NamedNodeMap Symbol.iterator() Handles being an iterator.
+test/nodes/element/NamedNodeMap.test.ts::NamedNodeMap Symbol.iterator() Returns iterator using the same local name with different prefix.
+test/nodes/element/NamedNodeMap.test.ts::NamedNodeMap Symbol.iterator() Returns iterator when using namespaces.
+test/nodes/element/NamedNodeMap.test.ts::NamedNodeMap get toString() Returns a string.
+test/nodes/element/NamedNodeMap.test.ts::NamedNodeMap getNamedItem() Returns an attribute by name.
+test/nodes/element/NamedNodeMap.test.ts::NamedNodeMap getNamedItemNS() Returns an attribute by name.
+test/nodes/element/NamedNodeMap.test.ts::NamedNodeMap item() Returns an attribute by index.
+test/nodes/element/NamedNodeMap.test.ts::NamedNodeMap item() Returns item by index using the same local name with different prefix.
+test/nodes/element/NamedNodeMap.test.ts::NamedNodeMap item() Returns item by index when using namespaces.
+test/nodes/element/NamedNodeMap.test.ts::NamedNodeMap removeNamedItem() Removes an attribute from the list.
+test/nodes/element/NamedNodeMap.test.ts::NamedNodeMap removeNamedItem() Throws a NotFoundError on a missing attribute.
+test/nodes/element/NamedNodeMap.test.ts::NamedNodeMap removeNamedItem() Uses the last attribute when multiple attributes have the same name.
+test/nodes/element/NamedNodeMap.test.ts::NamedNodeMap setNamedItem() Adds an attribute when not existing.
+test/nodes/element/NamedNodeMap.test.ts::NamedNodeMap setNamedItem() Doesn't replace item with different namespace.
+test/nodes/element/NamedNodeMap.test.ts::NamedNodeMap setNamedItem() Handles non string keys as strings
+test/nodes/element/NamedNodeMap.test.ts::NamedNodeMap setNamedItem() Replaces an attribute when existing.
+test/nodes/element/NamedNodeMap.test.ts::NamedNodeMap setNamedItemNS() Adds an namespaced attribute when not existing.
+test/nodes/element/NamedNodeMap.test.ts::NamedNodeMap setNamedItemNS() Replaces an attribute when existing.
+test/window/BrowserWindow.test.ts::BrowserWindow Object.getOwnPropertyNames() Returns property names for Vitest.
+test/window/BrowserWindow.test.ts::BrowserWindow addEventListener() Triggers "error" when an error occurs in the executed code.
+test/window/BrowserWindow.test.ts::BrowserWindow addEventListener() Triggers "load" event if no resources needs to be loaded.
+test/window/BrowserWindow.test.ts::BrowserWindow addEventListener() Triggers "load" event when all resources have been loaded.
+test/window/BrowserWindow.test.ts::BrowserWindow atob() Data length not valid
+test/window/BrowserWindow.test.ts::BrowserWindow atob() Data not in base64list
+test/window/BrowserWindow.test.ts::BrowserWindow atob() Decode "hello my happy dom!"
+test/window/BrowserWindow.test.ts::BrowserWindow atob() Decode Unicode (throw error)
+test/window/BrowserWindow.test.ts::BrowserWindow btoa() Encode "hello my happy dom!"
+test/window/BrowserWindow.test.ts::BrowserWindow btoa() Encode Unicode (throw error)
+test/window/BrowserWindow.test.ts::BrowserWindow cancelAnimationFrame() Cancels an animation frame.
+test/window/BrowserWindow.test.ts::BrowserWindow cancelAnimationFrame() Supports number values.
+test/window/BrowserWindow.test.ts::BrowserWindow clearInterval() Clears an interval.
+test/window/BrowserWindow.test.ts::BrowserWindow clearInterval() Supports number values.
+test/window/BrowserWindow.test.ts::BrowserWindow clearTimeout() Clears a timeout.
+test/window/BrowserWindow.test.ts::BrowserWindow clearTimeout() Supports number values.
+test/window/BrowserWindow.test.ts::BrowserWindow constructor() Does not output a warning if "enableJavaScriptEvaluation" is disabled.
+test/window/BrowserWindow.test.ts::BrowserWindow constructor() Does not output a warning if "suppressCodeGenerationFromStringsWarning" is enabled.
+test/window/BrowserWindow.test.ts::BrowserWindow constructor() Does not output a warning if "suppressInsecureJavaScriptEnvironmentWarning" is enabled.
+test/window/BrowserWindow.test.ts::BrowserWindow constructor() Outputs a warning if "enableJavaScriptEvaluation" is enabled in an environment with code generation enabled.
+test/window/BrowserWindow.test.ts::BrowserWindow eval() Evaluates code and returns the result.
+test/window/BrowserWindow.test.ts::BrowserWindow eval() Has access to the window and document.
+test/window/BrowserWindow.test.ts::BrowserWindow eval() Respects direct eval.
+test/window/BrowserWindow.test.ts::BrowserWindow eval() Respects indirect eval.
+test/window/BrowserWindow.test.ts::BrowserWindow fetch() Forwards the request to Fetch and calls Fetch.send().
+test/window/BrowserWindow.test.ts::BrowserWindow get Array() Is not the same as [].constructor when inside the VM.
+test/window/BrowserWindow.test.ts::BrowserWindow get Array() Is the same as [].constructor when using eval().
+test/window/BrowserWindow.test.ts::BrowserWindow get ArrayBuffer() Is defined.
+test/window/BrowserWindow.test.ts::BrowserWindow get Buffer() Is defined.
+test/window/BrowserWindow.test.ts::BrowserWindow get Function() Does not execute unsafe code using import
+test/window/BrowserWindow.test.ts::BrowserWindow get Function() Is not the same as (() => {}).constructor when inside the VM.
+test/window/BrowserWindow.test.ts::BrowserWindow get Function() Is the same as (() => {}).constructor when using eval().
+test/window/BrowserWindow.test.ts::BrowserWindow get Headers() Returns Headers class.
+test/window/BrowserWindow.test.ts::BrowserWindow get Object() Is not the same as {}.constructor when inside the VM.
+test/window/BrowserWindow.test.ts::BrowserWindow get Object() Is the same as {}.constructor when using eval().
+test/window/BrowserWindow.test.ts::BrowserWindow get PerformanceObserver() Returns PerformanceObserver class.
+test/window/BrowserWindow.test.ts::BrowserWindow get ReadableStream() Returns the ReadableStream class.
+test/window/BrowserWindow.test.ts::BrowserWindow get Request() Returns Request class.
+test/window/BrowserWindow.test.ts::BrowserWindow get Response() Returns Response class.
+test/window/BrowserWindow.test.ts::BrowserWindow get TextDecoder() Returns an instance of TextDecoder.
+test/window/BrowserWindow.test.ts::BrowserWindow get TextEncoder() Returns an instance of TextEncoder.
+test/window/BrowserWindow.test.ts::BrowserWindow get TransformStream() Returns the TransformStream class.
+test/window/BrowserWindow.test.ts::BrowserWindow get URLSearchParams() Returns the URLSearchParams class.
+test/window/BrowserWindow.test.ts::BrowserWindow get WritableStream() Returns the WritableStream class.
+test/window/BrowserWindow.test.ts::BrowserWindow get crypto() Exposes "crypto" from the NodeJS crypto package.
+test/window/BrowserWindow.test.ts::BrowserWindow get devicePixelRatio() Returns the viewport devicePixelRatio.
+test/window/BrowserWindow.test.ts::BrowserWindow get document() Returns the document.
+test/window/BrowserWindow.test.ts::BrowserWindow get happyDOM() Returns "undefined" for an attached browser.
+test/window/BrowserWindow.test.ts::BrowserWindow get innerHeight() Returns the viewport height.
+test/window/BrowserWindow.test.ts::BrowserWindow get innerWidth() Returns the viewport width.
+test/window/BrowserWindow.test.ts::BrowserWindow get localStorage() Returns the "localStorage" object.
+test/window/BrowserWindow.test.ts::BrowserWindow get location() Returns an instance of Location
+test/window/BrowserWindow.test.ts::BrowserWindow get navigator() Returns an instance of Navigator with browser data.
+test/window/BrowserWindow.test.ts::BrowserWindow get outerHeight() Returns the viewport height.
+test/window/BrowserWindow.test.ts::BrowserWindow get outerWidth() Returns the viewport width.
+test/window/BrowserWindow.test.ts::BrowserWindow get performance() Exposes "performance" from NodeJS.
+test/window/BrowserWindow.test.ts::BrowserWindow get process() Returns undefined.
+test/window/BrowserWindow.test.ts::BrowserWindow get screen() Returns the "Screen" object.
+test/window/BrowserWindow.test.ts::BrowserWindow get sessionStorage() Returns the "sessionStorage" object.
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLAnchorElement" for tag name "a"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLAreaElement" for tag name "area"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLAudioElement" for tag name "audio"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLBRElement" for tag name "br"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLBaseElement" for tag name "base"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLBodyElement" for tag name "body"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLButtonElement" for tag name "button"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLCanvasElement" for tag name "canvas"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLDListElement" for tag name "dl"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLDataElement" for tag name "data"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLDataListElement" for tag name "datalist"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLDetailsElement" for tag name "details"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLDialogElement" for tag name "dialog"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLDivElement" for tag name "div"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLElement" for tag name "abbr"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLElement" for tag name "address"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLElement" for tag name "article"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLElement" for tag name "aside"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLElement" for tag name "b"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLElement" for tag name "bdi"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLElement" for tag name "bdo"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLElement" for tag name "cite"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLElement" for tag name "code"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLElement" for tag name "dd"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLElement" for tag name "dfn"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLElement" for tag name "dt"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLElement" for tag name "em"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLElement" for tag name "figcaption"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLElement" for tag name "figure"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLElement" for tag name "footer"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLElement" for tag name "header"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLElement" for tag name "hgroup"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLElement" for tag name "i"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLElement" for tag name "kbd"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLElement" for tag name "main"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLElement" for tag name "mark"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLElement" for tag name "nav"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLElement" for tag name "noscript"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLElement" for tag name "rb"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLElement" for tag name "rp"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLElement" for tag name "rt"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLElement" for tag name "rtc"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLElement" for tag name "ruby"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLElement" for tag name "s"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLElement" for tag name "samp"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLElement" for tag name "section"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLElement" for tag name "small"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLElement" for tag name "strong"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLElement" for tag name "sub"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLElement" for tag name "summary"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLElement" for tag name "sup"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLElement" for tag name "u"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLElement" for tag name "var"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLElement" for tag name "wbr"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLEmbedElement" for tag name "embed"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLFieldSetElement" for tag name "fieldset"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLFormElement" for tag name "form"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLHRElement" for tag name "hr"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLHeadElement" for tag name "head"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLHeadingElement" for tag name "h1"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLHeadingElement" for tag name "h2"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLHeadingElement" for tag name "h3"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLHeadingElement" for tag name "h4"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLHeadingElement" for tag name "h5"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLHeadingElement" for tag name "h6"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLHtmlElement" for tag name "html"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLIFrameElement" for tag name "iframe"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLImageElement" for tag name "img"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLInputElement" for tag name "input"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLLIElement" for tag name "li"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLLabelElement" for tag name "label"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLLegendElement" for tag name "legend"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLLinkElement" for tag name "link"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLMapElement" for tag name "map"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLMenuElement" for tag name "menu"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLMetaElement" for tag name "meta"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLMeterElement" for tag name "meter"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLModElement" for tag name "del"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLModElement" for tag name "ins"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLOListElement" for tag name "ol"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLObjectElement" for tag name "object"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLOptGroupElement" for tag name "optgroup"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLOptionElement" for tag name "option"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLOutputElement" for tag name "output"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLParagraphElement" for tag name "p"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLParamElement" for tag name "param"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLPictureElement" for tag name "picture"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLPreElement" for tag name "pre"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLProgressElement" for tag name "progress"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLQuoteElement" for tag name "blockquote"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLQuoteElement" for tag name "q"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLScriptElement" for tag name "script"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLSelectElement" for tag name "select"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLSlotElement" for tag name "slot"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLSourceElement" for tag name "source"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLSpanElement" for tag name "span"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLStyleElement" for tag name "style"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLTableCaptionElement" for tag name "caption"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLTableCellElement" for tag name "td"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLTableCellElement" for tag name "th"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLTableColElement" for tag name "col"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLTableColElement" for tag name "colgroup"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLTableElement" for tag name "table"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLTableRowElement" for tag name "tr"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLTableSectionElement" for tag name "tbody"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLTableSectionElement" for tag name "tfoot"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLTableSectionElement" for tag name "thead"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLTemplateElement" for tag name "template"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLTextAreaElement" for tag name "textarea"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLTimeElement" for tag name "time"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLTitleElement" for tag name "title"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLTrackElement" for tag name "track"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLUListElement" for tag name "ul"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the HTML element class "HTMLVideoElement" for tag name "video"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the SVG element class "[object Object]" for tag name "animate"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the SVG element class "[object Object]" for tag name "animatemotion"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the SVG element class "[object Object]" for tag name "animatetransform"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the SVG element class "[object Object]" for tag name "circle"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the SVG element class "[object Object]" for tag name "clippath"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the SVG element class "[object Object]" for tag name "defs"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the SVG element class "[object Object]" for tag name "desc"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the SVG element class "[object Object]" for tag name "ellipse"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the SVG element class "[object Object]" for tag name "feblend"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the SVG element class "[object Object]" for tag name "fecolormatrix"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the SVG element class "[object Object]" for tag name "fecomponenttransfer"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the SVG element class "[object Object]" for tag name "fecomposite"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the SVG element class "[object Object]" for tag name "feconvolvematrix"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the SVG element class "[object Object]" for tag name "fediffuselighting"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the SVG element class "[object Object]" for tag name "fedisplacementmap"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the SVG element class "[object Object]" for tag name "fedistantlight"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the SVG element class "[object Object]" for tag name "fedropshadow"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the SVG element class "[object Object]" for tag name "feflood"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the SVG element class "[object Object]" for tag name "fefunca"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the SVG element class "[object Object]" for tag name "fefuncb"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the SVG element class "[object Object]" for tag name "fefuncg"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the SVG element class "[object Object]" for tag name "fefuncr"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the SVG element class "[object Object]" for tag name "fegaussianblur"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the SVG element class "[object Object]" for tag name "feimage"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the SVG element class "[object Object]" for tag name "femerge"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the SVG element class "[object Object]" for tag name "femergenode"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the SVG element class "[object Object]" for tag name "femorphology"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the SVG element class "[object Object]" for tag name "feoffset"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the SVG element class "[object Object]" for tag name "fepointlight"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the SVG element class "[object Object]" for tag name "fespecularlighting"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the SVG element class "[object Object]" for tag name "fespotlight"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the SVG element class "[object Object]" for tag name "fetile"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the SVG element class "[object Object]" for tag name "feturbulence"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the SVG element class "[object Object]" for tag name "filter"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the SVG element class "[object Object]" for tag name "foreignobject"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the SVG element class "[object Object]" for tag name "g"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the SVG element class "[object Object]" for tag name "image"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the SVG element class "[object Object]" for tag name "line"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the SVG element class "[object Object]" for tag name "lineargradient"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the SVG element class "[object Object]" for tag name "marker"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the SVG element class "[object Object]" for tag name "mask"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the SVG element class "[object Object]" for tag name "metadata"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the SVG element class "[object Object]" for tag name "mpath"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the SVG element class "[object Object]" for tag name "path"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the SVG element class "[object Object]" for tag name "pattern"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the SVG element class "[object Object]" for tag name "polygon"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the SVG element class "[object Object]" for tag name "polyline"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the SVG element class "[object Object]" for tag name "radialgradient"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the SVG element class "[object Object]" for tag name "rect"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the SVG element class "[object Object]" for tag name "script"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the SVG element class "[object Object]" for tag name "set"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the SVG element class "[object Object]" for tag name "stop"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the SVG element class "[object Object]" for tag name "style"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the SVG element class "[object Object]" for tag name "svg"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the SVG element class "[object Object]" for tag name "switch"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the SVG element class "[object Object]" for tag name "symbol"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the SVG element class "[object Object]" for tag name "text"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the SVG element class "[object Object]" for tag name "textpath"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the SVG element class "[object Object]" for tag name "title"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the SVG element class "[object Object]" for tag name "tspan"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the SVG element class "[object Object]" for tag name "use"
+test/window/BrowserWindow.test.ts::BrowserWindow get {ElementClass}() Exposes the SVG element class "[object Object]" for tag name "view"
+test/window/BrowserWindow.test.ts::BrowserWindow getComputedStyle() Handles CSS in a defined :host element with selector (":host(:root .class1.class2)").
+test/window/BrowserWindow.test.ts::BrowserWindow getComputedStyle() Handles CSS in a defined :host-context element with selector (":host-context(:root .class1.class2) span").
+test/window/BrowserWindow.test.ts::BrowserWindow getComputedStyle() Handles CSS in a defined :host-context element with selector (":host-context(:root .class1.class2)").
+test/window/BrowserWindow.test.ts::BrowserWindow getComputedStyle() Handles CSS in a defined scope pseudo element (@scope).
+test/window/BrowserWindow.test.ts::BrowserWindow getComputedStyle() Handles CSS in root pseudo element (:root).
+test/window/BrowserWindow.test.ts::BrowserWindow getComputedStyle() Handles CSS in scope pseudo element (:scope).
+test/window/BrowserWindow.test.ts::BrowserWindow getComputedStyle() Handles default properties "display" and "direction".
+test/window/BrowserWindow.test.ts::BrowserWindow getComputedStyle() Handles default properties "display" on a dialog element.
+test/window/BrowserWindow.test.ts::BrowserWindow getComputedStyle() Handles variables in root pseudo element (:root).
+test/window/BrowserWindow.test.ts::BrowserWindow getComputedStyle() Handles variables in style attributes.
+test/window/BrowserWindow.test.ts::BrowserWindow getComputedStyle() Ignores invalid selectors in parsed CSS.
+test/window/BrowserWindow.test.ts::BrowserWindow getComputedStyle() Resolves rgb values defined by a CSS variable in head when used in a rgb color.
+test/window/BrowserWindow.test.ts::BrowserWindow getComputedStyle() Returns a CSSStyleDeclaration object with computed styles containing "%" measurement values that have not been converted, as it is not supported yet.
+test/window/BrowserWindow.test.ts::BrowserWindow getComputedStyle() Returns a CSSStyleDeclaration object with computed styles containing "rem" and "em" measurement values converted to pixels.
+test/window/BrowserWindow.test.ts::BrowserWindow getComputedStyle() Returns a CSSStyleDeclaration object with computed styles containing "rem" and "em" measurement values that has not been converted to pixels if the Happy DOM setting "disableComputedStyleRendering" is set to "true".
+test/window/BrowserWindow.test.ts::BrowserWindow getComputedStyle() Returns a CSSStyleDeclaration object with computed styles for a "100vh" measurement value converted to pixels.
+test/window/BrowserWindow.test.ts::BrowserWindow getComputedStyle() Returns a CSSStyleDeclaration object with computed styles for a "100vmax" measurement value converted to pixels.
+test/window/BrowserWindow.test.ts::BrowserWindow getComputedStyle() Returns a CSSStyleDeclaration object with computed styles for a "100vmin" measurement value converted to pixels.
+test/window/BrowserWindow.test.ts::BrowserWindow getComputedStyle() Returns a CSSStyleDeclaration object with computed styles for a "100vw" measurement value converted to pixels.
+test/window/BrowserWindow.test.ts::BrowserWindow getComputedStyle() Returns a CSSStyleDeclaration object with computed styles for a "1Q" measurement value converted to pixels.
+test/window/BrowserWindow.test.ts::BrowserWindow getComputedStyle() Returns a CSSStyleDeclaration object with computed styles for a "1cm" measurement value converted to pixels.
+test/window/BrowserWindow.test.ts::BrowserWindow getComputedStyle() Returns a CSSStyleDeclaration object with computed styles for a "1in" measurement value converted to pixels.
+test/window/BrowserWindow.test.ts::BrowserWindow getComputedStyle() Returns a CSSStyleDeclaration object with computed styles for a "1mm" measurement value converted to pixels.
+test/window/BrowserWindow.test.ts::BrowserWindow getComputedStyle() Returns a CSSStyleDeclaration object with computed styles for a "1pc" measurement value converted to pixels.
+test/window/BrowserWindow.test.ts::BrowserWindow getComputedStyle() Returns a CSSStyleDeclaration object with computed styles for a "1pt" measurement value converted to pixels.
+test/window/BrowserWindow.test.ts::BrowserWindow getComputedStyle() Returns a CSSStyleDeclaration object with computed styles from adopted style sheets for elements in a HTMLShadowRoot.
+test/window/BrowserWindow.test.ts::BrowserWindow getComputedStyle() Returns a CSSStyleDeclaration object with computed styles from style sheets for elements in a HTMLShadowRoot.
+test/window/BrowserWindow.test.ts::BrowserWindow getComputedStyle() Returns a CSSStyleDeclaration object with computed styles from style sheets using :is() and where().
+test/window/BrowserWindow.test.ts::BrowserWindow getComputedStyle() Returns a CSSStyleDeclaration object with computed styles from style sheets.
+test/window/BrowserWindow.test.ts::BrowserWindow getComputedStyle() Returns a CSSStyleDeclaration object with computed styles that are live updated whenever the element styles are changed.
+test/window/BrowserWindow.test.ts::BrowserWindow getComputedStyle() Returns values defined by a CSS variables when a fallback is used.
+test/window/BrowserWindow.test.ts::BrowserWindow getComputedStyle() Returns values defined by a CSS variables when multiple chained variables are used.
+test/window/BrowserWindow.test.ts::BrowserWindow getComputedStyle() Returns values defined by a CSS variables when multiple fallbacks are used
+test/window/BrowserWindow.test.ts::BrowserWindow getComputedStyle() Returns values defined by a CSS variables.
+test/window/BrowserWindow.test.ts::BrowserWindow getSelection() Returns selection.
+test/window/BrowserWindow.test.ts::BrowserWindow matchMedia() Returns a new MediaQueryList object that can then be used to determine if the document matches the media query string.
+test/window/BrowserWindow.test.ts::BrowserWindow open() Dispatches error event when the Javascript code is invalid.
+test/window/BrowserWindow.test.ts::BrowserWindow open() Doesn't Sets width, height, top and left when popup is set as a feature.
+test/window/BrowserWindow.test.ts::BrowserWindow open() Doesn't set opener if "noopener" has been specified as a feature when opening an URL.
+test/window/BrowserWindow.test.ts::BrowserWindow open() Doesn't set opener if "noopener" has been specified as a feature without an URL.
+test/window/BrowserWindow.test.ts::BrowserWindow open() Opens a URL with Javascript.
+test/window/BrowserWindow.test.ts::BrowserWindow open() Opens a new window with URL.
+test/window/BrowserWindow.test.ts::BrowserWindow open() Opens a new window with a CORS URL.
+test/window/BrowserWindow.test.ts::BrowserWindow open() Opens a new window without URL.
+test/window/BrowserWindow.test.ts::BrowserWindow open() Outputs error to the console if the request can't be resolved.
+test/window/BrowserWindow.test.ts::BrowserWindow open() Sets the target as name on the Window instance.
+test/window/BrowserWindow.test.ts::BrowserWindow open() Sets width, height, top and left when popup is set as a feature.
+test/window/BrowserWindow.test.ts::BrowserWindow postMessage() Posts a data object as message.
+test/window/BrowserWindow.test.ts::BrowserWindow postMessage() Posts a message.
+test/window/BrowserWindow.test.ts::BrowserWindow postMessage() Throws an exception if the provided object can't be serialized.
+test/window/BrowserWindow.test.ts::BrowserWindow postMessage() Throws an exception if the target origin differs from the document origin.
+test/window/BrowserWindow.test.ts::BrowserWindow queueMicrotask() Catches async errors thrown in the callback.
+test/window/BrowserWindow.test.ts::BrowserWindow queueMicrotask() Catches errors thrown in the callback.
+test/window/BrowserWindow.test.ts::BrowserWindow queueMicrotask() Makes it possible to cancel an ongoing microtask.
+test/window/BrowserWindow.test.ts::BrowserWindow queueMicrotask() Queues a microtask.
+test/window/BrowserWindow.test.ts::BrowserWindow requestAnimationFrame() Calls passed callback with current time
+test/window/BrowserWindow.test.ts::BrowserWindow requestAnimationFrame() Catches async errors thrown in the callback.
+test/window/BrowserWindow.test.ts::BrowserWindow requestAnimationFrame() Catches errors thrown in the callback.
+test/window/BrowserWindow.test.ts::BrowserWindow requestAnimationFrame() Requests an animation frame.
+test/window/BrowserWindow.test.ts::BrowserWindow requestAnimationFrame() Supports preventing timeout loops when the setting "preventTimerLoops" is set to "true".
+test/window/BrowserWindow.test.ts::BrowserWindow requestAnimationFrame() Supports preventing timeout loops when the setting "preventTimerLoops" is set to an object with a limit.
+test/window/BrowserWindow.test.ts::BrowserWindow resizeBy() Doesn't resize a non-popup window.
+test/window/BrowserWindow.test.ts::BrowserWindow resizeBy() Resize a popup window.
+test/window/BrowserWindow.test.ts::BrowserWindow resizeTo() Doesn't resize a non-popup window.
+test/window/BrowserWindow.test.ts::BrowserWindow resizeTo() Resize a popup window.
+test/window/BrowserWindow.test.ts::BrowserWindow scroll() Sets only the property scrollLeft, pageXOffset, and scrollX
+test/window/BrowserWindow.test.ts::BrowserWindow scroll() Sets only the property scrollTop, pageYOffset, and scrollY
+test/window/BrowserWindow.test.ts::BrowserWindow scroll() Sets the properties scrollTop, scrollLeft, scrollY, scrollX, pageXOffset and pageYOffset
+test/window/BrowserWindow.test.ts::BrowserWindow scroll() Sets the properties scrollTop, scrollLeft, scrollY, scrollX, pageXOffset and pageYOffset using object.
+test/window/BrowserWindow.test.ts::BrowserWindow scroll() Sets the properties scrollTop, scrollLeft, scrollY, scrollX, pageXOffset and pageYOffset with animation.
+test/window/BrowserWindow.test.ts::BrowserWindow scroll() Throws an exception if the there is only one argument and it is not an object.
+test/window/BrowserWindow.test.ts::BrowserWindow scrollBy() Append the values to the current scroll position with object.
+test/window/BrowserWindow.test.ts::BrowserWindow scrollBy() Append the values to the current scroll position.
+test/window/BrowserWindow.test.ts::BrowserWindow scrollBy() Supports smooth behavior.
+test/window/BrowserWindow.test.ts::BrowserWindow scrollBy() Throws an exception if the there is only one argument and it is not an object.
+test/window/BrowserWindow.test.ts::BrowserWindow scrollTo() Sets only the property scrollLeft, pageXOffset, and scrollX
+test/window/BrowserWindow.test.ts::BrowserWindow scrollTo() Sets only the property scrollTop, pageYOffset, and scrollY
+test/window/BrowserWindow.test.ts::BrowserWindow scrollTo() Sets the properties scrollTop, scrollLeft, scrollY, scrollX, pageXOffset and pageYOffset
+test/window/BrowserWindow.test.ts::BrowserWindow scrollTo() Sets the properties scrollTop, scrollLeft, scrollY, scrollX, pageXOffset and pageYOffset using object.
+test/window/BrowserWindow.test.ts::BrowserWindow scrollTo() Sets the properties scrollTop, scrollLeft, scrollY, scrollX, pageXOffset and pageYOffset with animation.
+test/window/BrowserWindow.test.ts::BrowserWindow scrollTo() Throws an exception if the there is only one argument and it is not an object.
+test/window/BrowserWindow.test.ts::BrowserWindow set devicePixelRatio() Sets devicePixelRatio.
+test/window/BrowserWindow.test.ts::BrowserWindow set innerHeight() Sets inner height.
+test/window/BrowserWindow.test.ts::BrowserWindow set innerWidth() Sets inner width.
+test/window/BrowserWindow.test.ts::BrowserWindow set location() Sets the location.
+test/window/BrowserWindow.test.ts::BrowserWindow set outerHeight() Sets outer height.
+test/window/BrowserWindow.test.ts::BrowserWindow set outerWidth() Sets outer width.
+test/window/BrowserWindow.test.ts::BrowserWindow setInterval() Catches async errors thrown in the callback.
+test/window/BrowserWindow.test.ts::BrowserWindow setInterval() Catches errors thrown in the callback.
+test/window/BrowserWindow.test.ts::BrowserWindow setInterval() Sets an interval with multiple arguments.
+test/window/BrowserWindow.test.ts::BrowserWindow setInterval() Sets an interval with single argument.
+test/window/BrowserWindow.test.ts::BrowserWindow setInterval() Sets an interval.
+test/window/BrowserWindow.test.ts::BrowserWindow setTimeout() Catches async errors thrown in the callback.
+test/window/BrowserWindow.test.ts::BrowserWindow setTimeout() Catches errors thrown in the callback.
+test/window/BrowserWindow.test.ts::BrowserWindow setTimeout() Sets a timeout with multiple arguments.
+test/window/BrowserWindow.test.ts::BrowserWindow setTimeout() Sets a timeout with single argument.
+test/window/BrowserWindow.test.ts::BrowserWindow setTimeout() Sets a timeout.
+test/window/BrowserWindow.test.ts::BrowserWindow setTimeout() Supports preventing timeout loops when the setting "preventTimerLoops" is set to "true".
+test/window/BrowserWindow.test.ts::BrowserWindow setTimeout() Supports preventing timeout loops when the setting "preventTimerLoops" is set to an object with a limit.
+test/window/DetachedWindowAPI.test.ts::DetachedWindowAPI abort() Cancels all ongoing asynchrounous tasks.
+test/window/DetachedWindowAPI.test.ts::DetachedWindowAPI cancelAsync Calls abort().
+test/window/DetachedWindowAPI.test.ts::DetachedWindowAPI get settings() Returns browser settings.
+test/window/DetachedWindowAPI.test.ts::DetachedWindowAPI get settings() Supports editing setting properties.
+test/window/DetachedWindowAPI.test.ts::DetachedWindowAPI get virtualConsolePrinter() Returns an instance of VirtualConsolePrinter.
+test/window/DetachedWindowAPI.test.ts::DetachedWindowAPI setInnerHeight() Sets window height.
+test/window/DetachedWindowAPI.test.ts::DetachedWindowAPI setInnerWidth() Sets window width.
+test/window/DetachedWindowAPI.test.ts::DetachedWindowAPI setURL() Sets URL.
+test/window/DetachedWindowAPI.test.ts::DetachedWindowAPI setViewport() Sets the viewport device scale factor.
+test/window/DetachedWindowAPI.test.ts::DetachedWindowAPI setViewport() Sets the viewport height.
+test/window/DetachedWindowAPI.test.ts::DetachedWindowAPI setViewport() Sets the viewport width and height.
+test/window/DetachedWindowAPI.test.ts::DetachedWindowAPI setViewport() Sets the viewport width.
+test/window/DetachedWindowAPI.test.ts::DetachedWindowAPI setWindowSize() Sets window height.
+test/window/DetachedWindowAPI.test.ts::DetachedWindowAPI setWindowSize() Sets window width and height.
+test/window/DetachedWindowAPI.test.ts::DetachedWindowAPI setWindowSize() Sets window width.
+test/window/DetachedWindowAPI.test.ts::DetachedWindowAPI waitUntilComplete() Resolves the Promise when all async tasks has been completed.
+test/window/DetachedWindowAPI.test.ts::DetachedWindowAPI whenAsyncComplete() Calls waitUntilComplete().
+test/window/GlobalWindow.test.ts::GlobalWindow Object.getOwnPropertyNames() Returns property names for Vitest.
+test/window/GlobalWindow.test.ts::GlobalWindow [PropertySymbol.evaluateScript]() Evaluates code from script elements
+test/window/GlobalWindow.test.ts::GlobalWindow [PropertySymbol.evaluateScript]() Evaluates script.
+test/window/GlobalWindow.test.ts::GlobalWindow eval() Respects direct eval.
+test/window/GlobalWindow.test.ts::GlobalWindow eval() Respects indirect eval.
+test/window/GlobalWindow.test.ts::GlobalWindow get Array() Is the same as [].constructor when using eval().
+test/window/GlobalWindow.test.ts::GlobalWindow get Array() Is the same as [].constructor.
+test/window/GlobalWindow.test.ts::GlobalWindow get Function() Does not execute unsafe code using import
+test/window/GlobalWindow.test.ts::GlobalWindow get Function() Is the same as (() => {}).constructor when using eval().
+test/window/GlobalWindow.test.ts::GlobalWindow get Function() Is the same as (() => {}).constructor.
+test/window/GlobalWindow.test.ts::GlobalWindow get Object() Is the same as {}.constructor when using eval().
+test/window/GlobalWindow.test.ts::GlobalWindow get Object() Is the same as {}.constructor.
+test/window/Window.test.ts::Window Object.getOwnPropertyNames() Returns property names for Vitest.
+test/window/Window.test.ts::Window constructor() Initializes by using given options.
+test/window/Window.test.ts::Window constructor() Is able to handle multiple instances of Window
+test/window/Window.test.ts::Window constructor() It is possible to override viewport browser setting
+test/window/Window.test.ts::Window constructor() Supports deprecated "innerWidth" and "innerHeight".
+test/window/Window.test.ts::Window constructor() Uses viewport browser setting by default
+test/window/Window.test.ts::Window get happyDOM() Returns "undefined" when navigating an iframe for security reasons. The page loaded can potentially contain malicious code.
+test/window/Window.test.ts::Window get happyDOM() Returns "undefined" when opening a new page. The page loaded can potentially contain malicious code.
+test/window/Window.test.ts::Window get happyDOM() Returns an instance of DetachedWindowAPI.
+test/window/Window.test.ts::Window open() Doesn't navigate the browser if the target is the main frame of a detached browser.
+test/window/Window.test.ts::Window open() Navigates the "_parent" frame of a detached browser.
+test/window/Window.test.ts::Window open() Navigates the "_top" frame of a detached browser.

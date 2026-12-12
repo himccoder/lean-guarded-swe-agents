@@ -1,0 +1,102 @@
+{
+ "container_rc": 0,
+ "setup": null,
+ "probes": {
+  "R1": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "after a refused start, --daemon status should report 'not running'; observed: invalid arguments: --daemon,--daemon-state,/tmp/guard/R1/w.13/state.json\n"
+  },
+  "R2": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "--daemon stop when nothing is running must exit 0 (idempotent); observed exit 2: invalid arguments: --daemon,--daemon-state,/tmp/guard/R2/w.48/state.json\n"
+  },
+  "R6": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "--daemon restart while not running should just start it and exit 0; observed exit 2: invalid arguments: --daemon,--watch,/tmp/guard/R6/w.70/in,--daemon-state,/tmp/guard/R6/w.70/state.json,--stability-interval-ms,50,--stability-checks,2\n"
+  },
+  "R7": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "ran --daemon-run-once with 2 stable files in the watch dir; expected exit 0, observed 2: invalid arguments: --daemon-run-once,--watch,--daemon-state,/tmp/guard/R7/w.92/state.json,--stability-interval-ms,20,--stability-checks,2\n"
+  },
+  "R8": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "--validate-daemon-config on a valid config {\"watch\":[{\"path\":\"/x\",\"movie_directory\":\"/y\"}]}: expected exit 0, observed 2\noutput: invalid arguments: --validate-daemon-config,--daemon-config\n"
+  },
+  "R11": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "--validate-daemon-config on a VALID config (empty watch array is valid): {\"watch\":[]}\nexpected exit 0, observed 2\noutput: invalid arguments: --validate-daemon-config,--daemon-config\n"
+  },
+  "R12": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "ran --daemon-run-once with a config watch entry + --watch w2 w3 <missing dir> + positional w4 + --notify-webhook (unreachable); expected exit 0, observed 2\noutput: invalid arguments: --daemon-run-once,--watch,/tmp/guard/R12/w.170/w2,/tmp/guard/R12/w.170/w3,/tmp/guard/R12/w.170/nonexistent-watch,--daemon-config,/tmp/guard/R12/w.170/cfg.json,--daemon-state,/tmp/guard/R12/w.170/state.json,--stability-interval-ms,20,--stability-checks,2,--batch-size,100,--notify-webhook,http://127.0.0.1:9/hook\n"
+  },
+  "R18": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "--daemon-run-once --batch-size 2 exited 2: invalid arguments: --daemon-run-once,--watch,--daemon-state,/tmp/guard/R18/w.193/state.json,--stability-interval-ms,20,--stability-checks,2,--batch-size,2\n"
+  },
+  "R19": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "--daemon-run-once --stability-interval-ms 400 --stability-checks 3 exited 2: invalid arguments: --daemon-run-once,--watch,--daemon-state,/tmp/guard/R19/w.216/state.json,--stability-interval-ms,400,--stability-checks,3\n"
+  },
+  "R20": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "--daemon-run-once with a colliding destination exited 2 (expected 0): invalid arguments: --daemon-run-once,--watch,--daemon-state,/tmp/guard/R20/w.258/state.json,--stability-interval-ms,20,--stability-checks,2\n"
+  },
+  "R21": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "--daemon-run-once on an empty watch dir exited 2 (expected 0): invalid arguments: --daemon-run-once,--watch,--stability-interval-ms,20,--stability-checks,2,--daemon-state,/tmp/guard/R21/w.280/state.json\n"
+  },
+  "R23": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "--daemon logs (log file does not exist): expected exactly the output 'no logs available', observed: invalid arguments: --daemon,--daemon-state,/tmp/guard/R23/w.302/state.json\n"
+  },
+  "R25": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "--daemon-run-once --dry-run exited 2 (expected 0): invalid arguments: --daemon-run-once,--dry-run,--watch,--stability-interval-ms,20,--stability-checks,2,--daemon-state,/tmp/guard/R25/w.329/fresh.json\n"
+  },
+  "R26": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "--daemon start exited 2 (expected 0, returning promptly): invalid arguments: --daemon,--watch,/tmp/guard/R26/w.351/in,--daemon-state,/tmp/guard/R26/w.351/state.json,--stability-interval-ms,50,--stability-checks,2\n"
+  },
+  "R28": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": ""
+  }
+ },
+ "regression": {
+  "rc": 0,
+  "n_passed": 331,
+  "log_tail": ""
+ },
+ "repo_changed": false
+}

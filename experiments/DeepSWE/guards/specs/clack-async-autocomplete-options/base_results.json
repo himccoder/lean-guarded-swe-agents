@@ -1,0 +1,98 @@
+{
+ "container_rc": 0,
+ "setup": null,
+ "probes": {
+  "R1": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": ""
+  },
+  "R3": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "[zero-parameter async arrow function] Error: zero-parameter async () => ... as options: the AutocompletePrompt constructor threw: options is not iterable\n[plain (non-async) function returning a Promise] Error: plain function returning a Promise as options: the AutocompletePrompt constructor threw: options is not iterable\n[function returning a custom thenable (not a Promise)] Error: function returning a custom thenable as options: the AutocompletePrompt constructor threw: options is not iterable\n[two-parameter async function] Error: async (search, opts) => ... as options: the AutocompletePrompt constructor threw: options is not iterable\n[async options: initial results and typed-search results are applied] TypeError: options is not iterable\n"
+  },
+  "R4": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "[detection call result is applied and no second fetch happens without input] Error: async options: the AutocompletePrompt constructor threw: options is not iterable\n[resolver arguments on the initial and on a typed fetch] TypeError: options is not iterable\n"
+  },
+  "R6": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "[loading during and after the initial and a typed fetch] TypeError: options is not iterable\n[fetch completing before prompt() does not render; its result is shown once the prompt starts] Error: constructing AutocompletePrompt with async options threw: options is not iterable\n[completion of the initial and of a typed fetch re-renders the active prompt without a keypress] TypeError: options is not iterable\n"
+  },
+  "R9": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "[late result of a superseded fetch is ignored] TypeError: options is not iterable\n[stale result arriving first does not update state] TypeError: options is not iterable\n[stale rejection does not set loadError] TypeError: options is not iterable\n[resolver honoring the signal: the aborted stale fetch (AbortError) does not end loading of the newer fetch] TypeError: options is not iterable\n[starting a new fetch aborts the previous signal] TypeError: options is not iterable\n"
+  },
+  "R12": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "[initial fetch rejects with DOMException] TypeError: options is not iterable\n[typed fetch rejects with DOMException] TypeError: options is not iterable\n[initial fetch rejects with Error named AbortError] TypeError: options is not iterable\n[typed fetch rejects with Error named AbortError] TypeError: options is not iterable\n[initial fetch failure sets loadError to a string] TypeError: options is not iterable\n"
+  },
+  "R14": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "[debounceMs 500: one fetch for the final text, 500 ms after the last keystroke] TypeError: options is not iterable\n[debounceMs 1000 is honored] TypeError: options is not iterable\n[default debounce window (debounceMs omitted) is 100-300 ms] TypeError: options is not iterable\n"
+  },
+  "R15": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "[cacheResults: revisiting fetched searches does not refetch and shows the cached results] TypeError: options is not iterable\n[maxCacheSize 1: an evicted search is fetched again] TypeError: options is not iterable\n[maxCacheSize 2: the two most recent searches stay cached] TypeError: options is not iterable\n[clearCache() forces a refetch] TypeError: options is not iterable\n"
+  },
+  "R16": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "[SWR revisit of a cached search] TypeError: options is not iterable\n"
+  },
+  "R18": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "[minSearchLength 3: short input suppressed, long input fetched] TypeError: options is not iterable\n[minSearchLength 3: clearing the input back to \"\" fetches with \"\"] TypeError: options is not iterable\n"
+  },
+  "R20": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "[maxRetries 2, default (linear) backoff: constant delay, loading and retryCount during retries] TypeError: options is not iterable\n[retryBackoff 'linear' explicit: constant delay] TypeError: options is not iterable\n[retryBackoff 'exponential': the delay doubles each attempt] TypeError: options is not iterable\n"
+  },
+  "R23": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "[fallback after exhausted retries (initial fetch)] TypeError: options is not iterable\n[fallback after a failed typed fetch (no retries)] TypeError: options is not iterable\n[without fallbackOptions filteredOptions remains empty on failure] TypeError: options is not iterable\n"
+  },
+  "R24": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "[loadingMinDuration 1000: fast result is deferred until 1000 ms after the fetch started] TypeError: options is not iterable\n[loadingMinDuration 1000: a result slower than the minimum is applied at once] TypeError: options is not iterable\n[a new fetch cancels the pending min-duration timer] TypeError: options is not iterable\n"
+  },
+  "R25": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "[cancel (Escape): in-flight fetch is aborted and loading reset] TypeError: options is not iterable\n[cancel (Escape): pending debounce and pending retry timers are cleared] TypeError: options is not iterable\n[cancel (Escape): loadError, retryCount and searchTooShort are reset] TypeError: options is not iterable\n[submit (Enter): in-flight fetch is aborted and loading reset] TypeError: options is not iterable\n[submit (Enter): pending debounce and pending retry timers are cleared] TypeError: options is not iterable\n"
+  },
+  "R26": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "[autocomplete: async options are used and rendered] TypeError: options is not iterable\n[autocomplete: minSearchLength shows \"Type at least N characters\"] TypeError: options is not iterable\n[autocomplete: loadingMessage override is shown while loading] TypeError: options is not iterable\n[autocomplete: noResultsMessage override is shown when a search returns nothing] TypeError: options is not iterable\n[autocomplete: debounceMs, cacheResults, retries and fallbackOptions reach the core prompt] TypeError: options is not iterable\n"
+  }
+ },
+ "regression": null,
+ "repo_changed": false
+}

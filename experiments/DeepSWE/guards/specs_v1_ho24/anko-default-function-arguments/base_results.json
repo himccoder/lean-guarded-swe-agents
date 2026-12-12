@@ -1,0 +1,75 @@
+{
+ "container_rc": 0,
+ "setup": {
+  "rc": 0,
+  "log_tail": ""
+ },
+ "probes": {
+  "R1": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "named function, one default, omitted/supplied: script: func f(a, b = 10) { return a + b };println(f(1));println(f(1, 2))\nexpected output: 11|3 (exit 0)\nobserved (exit 4): Execute error: syntax error\n"
+  },
+  "R2": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "default must be evaluated at each call (not at definition time): script: n = 0;func f(a = n) { return a };println(f());n = 1;println(f());n = 2;println(f());println(f(7))\nexpected output: 0|1|2|7 (exit 0)\nobserved (exit 4): Execute error: syntax error\n"
+  },
+  "R3": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "later defaults must see earlier bound parameters (including supplied ones): script: func f(a, b = a + 1, c = a + b) { return [a, b, c] };println(f(1));println(f(1, 10));println(f(1, 10, 100))\nexpected output: [1 2 3]|[1 10 11]|[1 10 100] (exit 0)\nobserved (exit 4): Execute error: syntax error\n"
+  },
+  "R4": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "default sees an outer-scope variable: script: base = 100;func f(a, b = base + a) { return b };println(f(1))\nexpected output: 101 (exit 0)\nobserved (exit 4): Execute error: syntax error\n"
+  },
+  "R5": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "named func: default param followed by non-default fixed param: script: println(\"SHOULDNOTRUN\");func f(a = 1, b) { return a }\nexpected non-zero exit with parse error 'invalid default argument declaration' before any execution\nobserved (exit 4): Execute error: syntax error\n"
+  },
+  "R6": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "variadic parameter with a default (named function): script: println(\"SHOULDNOTRUN\");func f(a, b... = 1) { return a }\nexpected non-zero exit with parse error 'invalid default argument declaration' before any execution\nobserved (exit 4): Execute error: syntax error\n"
+  },
+  "R7": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "variadic after defaulted fixed params (named function): script: func f(a, b = 2, rest...) { return [a, b, rest] };println(f(1));println(f(1, 5));println(f(1, 5, 6, 7))\nexpected output: [1 2 []]|[1 5 []]|[1 5 [6 7]] (exit 0)\nobserved (exit 4): Execute error: syntax error\n"
+  },
+  "R8": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "calling with spread argument (xs...) that omits trailing args: script: func f(a, b = 2, c = a + b) { return [a, b, c] };xs = [1];println(f(xs...));ys = [1, 5];println(f(ys...))\nexpected output: [1 2 3]|[1 5 6] (exit 0)\nobserved (exit 4): Execute error: syntax error\n"
+  },
+  "R9": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": ""
+  },
+  "R10": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": ""
+  }
+ },
+ "regression": {
+  "rc": 0,
+  "n_passed": 119,
+  "log_tail": ""
+ },
+ "repo_changed": false
+}

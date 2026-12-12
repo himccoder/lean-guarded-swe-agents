@@ -1,0 +1,353 @@
+{
+ "task": "mashumaro-flattened-dataclass-fields",
+ "version": 2,
+ "language": "python",
+ "summary": "Adds flatten, flatten_prefix and flatten_rename options to mashumaro field_options (kwargs in the field metadata). A dataclass-typed field marked flatten=True is merged into the parent's dict on to_dict and read from the flat parent dict on from_dict; invalid configurations raise at class creation.",
+ "requirements": [
+  {
+   "id": "R0",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    1
+   ],
+   "quote": "Add a `flatten` option to `field_options` so nested dataclass fields merge into the parent dict.",
+   "statement": "Smoke: field_options(flatten=True) on a dataclass-typed field of a DataClassDictMixin class makes to_dict() merge the child's keys into the parent dict and from_dict() read them back from the flat dict. The mashumaro import must work.",
+   "probe": "probes/R0.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "to_dict gives {'a':1,'x':2,'y':'s'} for Outer(a=1, Inner(x=2,y='s')) with flatten=True",
+     "by": "line 1: nested dataclass fields merge into the parent dict"
+    },
+    {
+     "detail": "from_dict of the flat dict reconstructs the object",
+     "by": "line 1: merge into the parent dict (inverse direction implied by the mixin round trip contract)"
+    }
+   ]
+  },
+  {
+   "id": "R1",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    1
+   ],
+   "quote": "nested dataclass fields merge into the parent dict",
+   "statement": "With plain flatten=True (no prefix/rename), the child's keys appear at the parent level under their own names, no nested key for the field remains, child defaults/list fields work, from_dict(to_dict(x)) round-trips, from_dict with only required keys uses defaults, and a missing required child key raises.",
+   "probe": "probes/R1.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "child keys appear under the child's field names, no 'inner' key",
+     "by": "line 1: merge into the parent dict, no prefix/rename given"
+    },
+    {
+     "detail": "from_dict raises (any exception) when a required child field's key is absent",
+     "by": "all readings agree: the child cannot be built; mashumaro raises MissingField for that today"
+    },
+    {
+     "detail": "child field defaults are used when keys absent",
+     "by": "existing mashumaro behavior for dataclass defaults, flattened child keeps own definition"
+    }
+   ]
+  },
+  {
+   "id": "R2",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    1
+   ],
+   "quote": "Also `flatten_prefix` (string or `True` for fieldname + underscore auto-prefix) and `flatten_rename`",
+   "statement": "flatten_prefix='p_' gives keys p_<childkey>; flatten_prefix=True gives <fieldname>_<childkey>; flatten_rename={child field: new key} gives the new key for that field. Round trip through from_dict. A prefix or rename resolves what would otherwise be a name clash with a parent field.",
+   "probe": "probes/R2.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "string prefix is prepended directly to child key (p_ + x = p_x)",
+     "by": "line 1: 'flatten_prefix (string ...)'; prefix is concatenated, no separator mentioned"
+    },
+    {
+     "detail": "True gives '<fieldname>_' prefix",
+     "by": "line 1: 'True for fieldname + underscore auto-prefix'"
+    },
+    {
+     "detail": "rename maps child field name to the new key",
+     "by": "line 1: flatten_rename; line 1 'invalid/duplicate rename keys' (keys are child field names)"
+    },
+    {
+     "detail": "prefix/rename avoids a clash with a same-named parent field and class creation succeeds",
+     "by": "line 1: collisions are errors, so prefix/rename that remove the collision must be accepted"
+    }
+   ]
+  },
+  {
+   "id": "R3",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    1
+   ],
+   "quote": "`flatten_rename` - mutually exclusive. Validate at class creation",
+   "statement": "Giving both flatten_prefix (string or True) and flatten_rename for one field raises an error when the class is created; each alone is accepted.",
+   "probe": "probes/R3.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "any exception at class creation",
+     "by": "line 1: mutually exclusive; validate at class creation (error type not stated, so any Exception)"
+    }
+   ]
+  },
+  {
+   "id": "R4",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    1
+   ],
+   "quote": "Validate at class creation: collisions (including all alias types), non-dataclass types",
+   "statement": "flatten=True on a field whose type is not a dataclass (int, str, dict[str,int], list[Inner], a plain class) raises at class creation.",
+   "probe": "probes/R4.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "any exception at class creation for those types",
+     "by": "line 1: non-dataclass types are validated at class creation; none of the tested types is a dataclass"
+    }
+   ]
+  },
+  {
+   "id": "R5",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    1
+   ],
+   "quote": "invalid/duplicate rename keys",
+   "statement": "flatten_rename with a key that is not a field of the flattened dataclass raises at class creation; renaming two child fields to the same key raises at class creation.",
+   "probe": "probes/R5.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "unknown rename key is rejected",
+     "by": "line 1: invalid rename keys"
+    },
+    {
+     "detail": "two fields renamed to the same new key is rejected",
+     "by": "line 1: 'duplicate rename keys' and 'collisions'; under either reading of 'duplicate' this produces two identical flat keys"
+    }
+   ]
+  },
+  {
+   "id": "R6",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    1
+   ],
+   "quote": "collisions (including all alias types)",
+   "statement": "Class creation raises when a flattened key equals a parent key: parent field name, parent alias given by field_options(alias=), Config.aliases, or Annotated[..., Alias()], a key of another flattened field, and when a prefix or rename produces such a key. Accepted when prefixes keep the keys distinct.",
+   "probe": "probes/R6.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "child field 'x' vs parent field 'x' collides",
+     "by": "line 1: collisions"
+    },
+    {
+     "detail": "child key equal to a parent's alias (metadata, Config.aliases, Annotated Alias) collides",
+     "by": "line 1: 'including all alias types'"
+    },
+    {
+     "detail": "two flattened children sharing a key collide, also after prefix/rename",
+     "by": "line 1: collisions in the merged parent dict"
+    },
+    {
+     "detail": "two children with distinct prefixes are accepted and to_dict is the union",
+     "by": "no collision exists under any reading"
+    }
+   ]
+  },
+  {
+   "id": "R7",
+   "kind": "explicit",
+   "category": "preserve_behavior",
+   "source_lines": [
+    1
+   ],
+   "quote": "Flattened children keep their own config.",
+   "statement": "A flattened child's own Config (omit_none, aliases with serialize_by_alias, serialization_strategy) applies to its keys in the flat dict, and the parent's fields keep the parent's config.",
+   "probe": "probes/R7.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "child's omit_none drops its None fields, parent's None field stays",
+     "by": "line 1: children keep their own config"
+    },
+    {
+     "detail": "child alias used as flat key with child's serialize_by_alias",
+     "by": "line 1: children keep their own config (alias settings are config)"
+    },
+    {
+     "detail": "child's serialization_strategy for int applies to child's ints only",
+     "by": "line 1: children keep their own config; parent has no strategy"
+    }
+   ]
+  },
+  {
+   "id": "R8",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    1
+   ],
+   "quote": "forbid_extra_keys must account for flattened keys.",
+   "statement": "With forbid_extra_keys=True on the parent, from_dict accepts the flattened keys (plain, string prefix, auto prefix, rename) and still raises ExtraKeysError for an unknown key.",
+   "probe": "probes/R8.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "flattened keys (after prefix/rename) are allowed",
+     "by": "line 1: forbid_extra_keys must account for flattened keys"
+    },
+    {
+     "detail": "unknown key still raises ExtraKeysError",
+     "by": "existing forbid_extra_keys behavior"
+    }
+   ]
+  },
+  {
+   "id": "R9",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    1
+   ],
+   "quote": "Optional flattened fields should work.",
+   "statement": "An Optional[Inner] flattened field (default None) round-trips when present; with no child keys in the input from_dict yields None; to_dict of None keeps parent keys and emits no child keys. Checked for plain/prefix/True/rename.",
+   "probe": "probes/R9.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "from_dict without child keys gives None",
+     "by": "child has required fields so no non-None Inner can be built; default None"
+    },
+    {
+     "detail": "to_dict of None contains no child keys and still the parent keys",
+     "by": "no child value exists to merge; every reading omits the child keys (extra None-valued child keys is the only alternative and not natural)"
+    }
+   ]
+  },
+  {
+   "id": "R10",
+   "kind": "implied",
+   "category": "new_behavior",
+   "source_lines": [
+    1
+   ],
+   "quote": "nested dataclass fields merge into the parent dict",
+   "statement": "Flatten composes: two-level flatten, several flattened fields with distinct prefixes, to_json/from_json, and a flattened class used inside list/dict fields of another dataclass.",
+   "probe": "probes/R10.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "nested flatten with prefixes concatenates prefixes (mid_ + l_ + v)",
+     "by": "line 1: prefix prepended to the child's own key, and the child's key under its own flatten is l_v"
+    },
+    {
+     "detail": "to_json/from_json go through the flat dict",
+     "by": "JSON mixin is defined via to_dict/from_dict in this repo"
+    }
+   ]
+  },
+  {
+   "id": "R11",
+   "kind": "implied",
+   "category": "preserve_behavior",
+   "source_lines": [
+    1
+   ],
+   "quote": "Add a `flatten` option to `field_options`",
+   "statement": "Without flatten (or flatten=False) a nested dataclass stays a nested dict; existing field_options arguments (alias, serialize, deserialize) and Config.serialize_by_alias behave as before.",
+   "probe": "probes/R11.sh",
+   "base_expected": "pass",
+   "pinned": [
+    {
+     "detail": "existing behavior as observed on the base repo",
+     "by": "base repo passes this probe"
+    }
+   ]
+  },
+  {
+   "id": "R12",
+   "kind": "explicit",
+   "category": "process",
+   "source_lines": [
+    3
+   ],
+   "quote": "IMPORTANT: Please work on this in a new branch from main and commit everything when you are done.",
+   "statement": "Work on a new branch from main and commit everything.",
+   "probe": null,
+   "base_expected": "fail",
+   "no_probe_reason": "Probes run on the working tree, possibly before the agent has committed, and the mock patch is applied without a commit; branch/commit state cannot be probed reliably."
+  },
+  {
+   "id": "R13",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    1
+   ],
+   "quote": "`flatten_rename`",
+   "statement": "When flatten_rename lists only some child fields, the unlisted ones keep their own key (plain, unprefixed).",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "unlisted fields keep their own names",
+     "recommended": true,
+     "rationale": "rename is a per-field override; no other behavior is stated"
+    },
+    {
+     "id": "b",
+     "text": "unlisted fields are an error (rename must be complete)"
+    }
+   ],
+   "probe": "probes/R13.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R14",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    1
+   ],
+   "quote": "Optional flattened fields should work.",
+   "statement": "Representation of an Optional flattened field set to None in to_dict, and of a child whose fields all have defaults when no keys are present.",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "None -> no child keys emitted; no child keys on input -> None",
+     "recommended": true,
+     "rationale": "nothing to merge"
+    },
+    {
+     "id": "b",
+     "text": "None -> child keys emitted as None"
+    }
+   ],
+   "probe": null,
+   "base_expected": "fail",
+   "no_probe_reason": "Several readings; only the core (R9) is probed."
+  }
+ ],
+ "regression": {
+  "script": "regression.sh",
+  "scope": "whole existing pytest suite under tests/",
+  "timeout_sec": 900,
+  "expected_changes": []
+ },
+ "notes": "Error types are not stated, so rejecting probes accept any Exception raised during class creation. Not probed: collisions with the child's own aliases (child alias vs parent key), prefix semantics for child aliases, child forbid_extra_keys on flattened children, and Optional flatten where the child has only default fields."
+}

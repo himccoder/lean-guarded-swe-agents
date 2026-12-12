@@ -1,0 +1,73 @@
+package services_test
+
+import (
+	"testing"
+	"time"
+
+	"github.com/getarcaneapp/arcane/backend/internal/models"
+)
+
+func TestGuardR9(t *testing.T) {
+	ctx := gctx()
+	svc, _ := gnewSvc(t)
+	mk := func(img string, lab string) map[string]models.ContainerConfig {
+		return map[string]models.ContainerConfig{"a": {Image: img, Labels: map[string]string{"k": lab}}}
+	}
+	if _, err := svc.CaptureBaselineFromConfigs(ctx, "env", "b", "", "u", mk("x", "v")); err != nil {
+		t.Fatalf("VIOLATION: capture failed: %v", err)
+	}
+	if _, err := svc.CaptureBaselineFromConfigs(ctx, "other", "b", "", "u", mk("x", "v")); err != nil {
+		t.Fatalf("VIOLATION: capture failed: %v", err)
+	}
+	// 1: image + label drift (2 records, critical 1 / low 1); 2: all fixed (0 records); 3: image drift only (1 record)
+	steps := []map[string]models.ContainerConfig{mk("y", "w"), mk("x", "v"), mk("z", "v")}
+	for i, s := range steps {
+		if i > 0 {
+			time.Sleep(1100 * time.Millisecond)
+		}
+		if _, err := svc.DetectDriftFromConfigs(ctx, "env", s); err != nil {
+			t.Fatalf("VIOLATION: detect %d failed: %v", i+1, err)
+		}
+	}
+	if _, err := svc.DetectDriftFromConfigs(ctx, "other", mk("q", "v")); err != nil {
+		t.Fatalf("VIOLATION: detect on other env failed: %v", err)
+	}
+
+	recs, total, err := svc.GetDriftRecords(ctx, "env", 50, 0)
+	if err != nil || total != 3 || len(recs) != 3 {
+		t.Fatalf("VIOLATION: GetDriftRecords(env,50,0) should return all 3 records of that environment (any status) with total 3; got len=%d total=%d err=%v: %s", len(recs), total, err, gtypes(recs))
+	}
+	for i := 1; i < len(recs); i++ {
+		if recs[i-1].DetectedAt.Before(recs[i].DetectedAt) {
+			t.Errorf("VIOLATION: GetDriftRecords must be newest-first by DetectedAt; record %d (%s) is older than record %d (%s)", i-1, recs[i-1].DetectedAt, i, recs[i].DetectedAt)
+		}
+	}
+	if recs[0].DriftType != "image_changed" || recs[0].Status != "detected" {
+		t.Errorf("VIOLATION: newest record (third detect) should be the detected image_changed; got %s", gtypes(recs[:1]))
+	}
+	p1, t1, _ := svc.GetDriftRecords(ctx, "env", 1, 0)
+	p2, t2, _ := svc.GetDriftRecords(ctx, "env", 1, 1)
+	p3, _, _ := svc.GetDriftRecords(ctx, "env", 5, 2)
+	if len(p1) != 1 || len(p2) != 1 || len(p3) != 1 || t1 != 3 || t2 != 3 || (len(p1) == 1 && len(p2) == 1 && p1[0].ID == p2[0].ID) || (len(p1) == 1 && p1[0].ID != recs[0].ID) || (len(p3) == 1 && p3[0].ID != recs[2].ID) {
+		t.Errorf("VIOLATION: GetDriftRecords limit/offset paging wrong (limit 1 offset 0/1 -> 1 record each, total 3; limit 5 offset 2 -> last record); got lens %d/%d/%d totals %d/%d", len(p1), len(p2), len(p3), t1, t2)
+	}
+	if _, to, _ := svc.GetDriftRecords(ctx, "other", 50, 0); to != 1 {
+		t.Errorf("VIOLATION: GetDriftRecords(other,...) total = %d, want 1 (records are per environment)", to)
+	}
+
+	hist, err := svc.GetComplianceHistory(ctx, "env", 10, 0)
+	if err != nil || len(hist) != 3 {
+		t.Fatalf("VIOLATION: GetComplianceHistory(env,10,0) should return the 3 snapshots of that environment; got len=%d err=%v", len(hist), err)
+	}
+	// newest first: [detect3 (critical 1, low 0, score 0), detect2 (score 100), detect1 (critical 1, low 1)]
+	if hist[0].ComplianceScore != 0 || hist[0].LowDrifts != 0 || hist[1].ComplianceScore != 100 || hist[2].LowDrifts != 1 {
+		t.Errorf("VIOLATION: GetComplianceHistory must be newest-first; expected scores [0 (low=0), 100, 0 (low=1)], got [%v (low=%d), %v, %v (low=%d)]", hist[0].ComplianceScore, hist[0].LowDrifts, hist[1].ComplianceScore, hist[2].ComplianceScore, hist[2].LowDrifts)
+	}
+	h2, _ := svc.GetComplianceHistory(ctx, "env", 1, 1)
+	if len(h2) != 1 || h2[0].ComplianceScore != 100 {
+		t.Errorf("VIOLATION: GetComplianceHistory(env, limit 1, offset 1) should return only the second-newest snapshot (score 100); got %d items", len(h2))
+	}
+	if ho, _ := svc.GetComplianceHistory(ctx, "other", 10, 0); len(ho) != 1 {
+		t.Errorf("VIOLATION: GetComplianceHistory(other,...) should return 1 snapshot, got %d", len(ho))
+	}
+}

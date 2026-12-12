@@ -1,0 +1,2 @@
+job,trial,task,language,agent,model,reward,f2p_passed,f2p_total,p2p_passed,p2p_total,steps,cost_usd,agent_min,total_min,input_tokens,cached_input_tokens,output_tokens,reasoning_tokens,peak_context_tokens,model_calls,patch_files,patch_added,patch_removed,exception
+smoke_oracle_bandit,bandit-structured-nosec-directiv__Usu62mv,bandit-structured-nosec-directives,python,oracle,,1,69,69,282,282,,,0.01,0.69,,,,,,,7,629,24,

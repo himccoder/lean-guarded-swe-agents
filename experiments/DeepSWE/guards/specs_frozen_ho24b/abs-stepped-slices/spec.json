@@ -1,0 +1,401 @@
+{
+ "task": "abs-stepped-slices",
+ "version": 2,
+ "language": "go",
+ "summary": "abs (a shell-like scripting language in Go). Extend index brackets so arrays and strings accept value[start:end:step] (omitted components allowed, positive and negative step, step 0 is an error), AST stringification keeps the step, array and string index/range assignment (broadcast, size-mismatch errors) is added, and strings are indexed by runes. Public interface: abs source syntax (run with the built binary: abs file.abs) and the parser's AST String().",
+ "setup": "probes/setup.sh",
+ "requirements": [
+  {
+   "id": "R0",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    1,
+    2
+   ],
+   "quote": "Extend indexing ranges so arrays and strings support a third slice component:",
+   "statement": "The tree builds (go build .) and the simplest examples run: [0,1,2,3,4,5][0:6:2] gives [0, 2, 4] and \"abcdef\"[::2] gives \"ace\". Exit 1 on a build failure or when these crash.",
+   "probe": "probes/R0.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "[0..5][0:6:2] == [0,2,4]",
+     "by": "every reading of start:end:step with positive step selects start, start+step, ... below end"
+    },
+    {
+     "detail": "\"abcdef\"[::2] == \"ace\"",
+     "by": "omitted start/end default to the whole string; step 2 picks every second character"
+    }
+   ]
+  },
+  {
+   "id": "R1",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    10,
+    11
+   ],
+   "quote": "Accept `start:end:step` inside index brackets.\n- Accept omitted components for stepped slices: `value[:end:step]`, `value[start::step]`, and `value[::step]`.",
+   "statement": "The parser accepts myArray[a:b:c], [:b:c], [a::c], [::c] (also negative steps and chained slices) without parser errors. Probed by an in-tree Go test over the parser.",
+   "probe": "probes/R1.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "no parser errors for the listed forms and for [:5:-1], [::-1], [1:5:2][::3]",
+     "by": "lines 10-11 list the forms; negative step is given by line 15; chaining is ordinary postfix indexing"
+    }
+   ]
+  },
+  {
+   "id": "R1b",
+   "kind": "explicit",
+   "category": "output_format",
+   "source_lines": [
+    12,
+    13,
+    14,
+    15
+   ],
+   "quote": "AST stringification must preserve stepped ranges, for example:",
+   "statement": "program.String() of `myArray[99 : 101 : 2]` is `(myArray[99:101:2])`, of `myArray[::2]` is `(myArray[::2])`, of `myArray[4::-1]` is `(myArray[4::(-1)])`. Existing forms stay `(myArray[99:101])`, `(myArray[99:])`, `(myArray[(1 + 1)])`.",
+   "probe": null,
+   "no_probe_reason": "Asserted by the same Go test as R1 (probes/R1.sh), which checks the three quoted strings and the unchanged two-part and single-index strings; kept in one probe to save budget."
+  },
+  {
+   "id": "R2",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    19,
+    20
+   ],
+   "quote": "New stepped range behavior (`value[start:end:step]`) must work in both directions:\n  - Positive step iterates forward.",
+   "statement": "Array slices with positive step select start, start+step, ... while < end; omitted start is 0, omitted end is the length; empty when start >= end; end beyond the length is clamped as for two-part ranges. Components may be expressions.",
+   "probe": "probes/R2.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "a[1:8:3]=[1,4,7], a[0:10:5]=[0,5], a[::2], a[1::3], a[:6:2], a[2:7:1]",
+     "by": "'iterates forward' from start by step to the exclusive end (same end semantics as existing ranges, line 18/34)"
+    },
+    {
+     "detail": "a[3:3:2] and a[6:2:2] are []",
+     "by": "nothing lies between start and end when start>=end for a forward iteration"
+    },
+    {
+     "detail": "a[7:100:2]=[7,9]",
+     "by": "end past the length is clamped in existing two-part ranges (a[3:100]); 'same semantics'"
+    }
+   ]
+  },
+  {
+   "id": "R3",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    19,
+    21
+   ],
+   "quote": "- Negative step iterates backward.",
+   "statement": "Array slices with negative step walk from start downward: a[4::-1]=[4,3,2,1,0], a[8:3:-2]=[8,6,4], a[5:1:-1]=[5,4,3,2] (end exclusive), a[2:7:-1]=[], step may be a variable.",
+   "probe": "probes/R3.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "a[4::-1] == [4,3,2,1,0]",
+     "by": "line 15 example: [4::-1]; walking down from 4 to the beginning"
+    },
+    {
+     "detail": "a[5:1:-1] == [5,4,3,2]",
+     "by": "end is exclusive as in every two-part range; the other reading (inclusive) is not used elsewhere"
+    },
+    {
+     "detail": "a[8:3:-2], a[6:1:-2], a[9:0:-3]",
+     "by": "the end value is not on the stride, so inclusive/exclusive does not matter"
+    },
+    {
+     "detail": "a[2:7:-1] == [] and a[3:3:-1] == []",
+     "by": "backward iteration from a lower start toward a higher end selects nothing"
+    }
+   ]
+  },
+  {
+   "id": "R4",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    17,
+    19,
+    20,
+    21
+   ],
+   "quote": "New stepped range behavior (`value[start:end:step]`) must work in both directions:",
+   "statement": "String slices behave like array slices in both directions and return a STRING of the selected characters (ASCII input): s[1:8:3]=beh, s[::2]=acegi, s[4::-1]=edcba, s[8:3:-2]=ige, empty selections give \"\".",
+   "probe": "probes/R4.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "table of cases over \"abcdefghij\"",
+     "by": "same selection rules as R2/R3 applied to characters"
+    }
+   ]
+  },
+  {
+   "id": "R5",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    22
+   ],
+   "quote": "A step of `0` must raise an error that starts with: `slice step cannot be 0`.",
+   "statement": "For arrays and strings, any slice with step 0 (including omitted start/end, start>end, step from a variable) fails with an error message starting 'slice step cannot be 0'.",
+   "probe": "probes/R5.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "message starts with 'slice step cannot be 0'",
+     "by": "line 22"
+    },
+    {
+     "detail": "it is raised also when start>=end or the step is a variable",
+     "by": "line 22 has no exception: 'A step of 0 must raise an error'"
+    }
+   ]
+  },
+  {
+   "id": "R6",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    23,
+    24,
+    25,
+    26,
+    27
+   ],
+   "quote": "A non-numeric `start` in array/string slices must keep the existing index-operator error format:",
+   "statement": "Stepped slices with a non-numeric start give 'index operator not supported: <inspect> on ARRAY|STRING'; with a non-numeric end or step they give 'index ranges can only be numerical: got \"<inspect>\" (type <TYPE>)', for arrays and strings. Only one component is bad per case.",
+   "probe": "probes/R6.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "start \"x\" / true -> 'index operator not supported: x on ARRAY', '... true on ARRAY', '... x on STRING'",
+     "by": "lines 24-25 with the inspect strings that the existing two-part errors produce"
+    },
+    {
+     "detail": "end or step \"x\" / {} -> 'index ranges can only be numerical: got \"x\" (type STRING)' / '\"{}\" (type HASH)'",
+     "by": "line 27 and existing error for two-part end"
+    },
+    {
+     "detail": "only one component is invalid per case",
+     "by": "which error wins when several are bad is not stated, so it is not probed"
+    }
+   ]
+  },
+  {
+   "id": "R7",
+   "kind": "explicit",
+   "category": "preserve_behavior",
+   "source_lines": [
+    5,
+    18,
+    45,
+    60,
+    61,
+    62
+   ],
+   "quote": "Existing index (`value[i]`) and two-part range (`value[start:end]`) behavior stays the same.",
+   "statement": "Single index and two-part ranges on arrays and ASCII strings, their errors, hash indexing, and single-index assignment (incl. += and growing the array, negative-index error) keep their current results, measured on the starting repo.",
+   "probe": "probes/R7.sh",
+   "base_expected": "pass",
+   "pinned": [
+    {
+     "detail": "every expected value in R7.sh",
+     "by": "measured on the starting repo (base_expected pass), and lines 18, 45, 61 forbid changes to them"
+    }
+   ]
+  },
+  {
+   "id": "R8",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    47,
+    48
+   ],
+   "quote": "If the assigned value is an array, its length must exactly match selected target indexes.",
+   "statement": "array[start:end] = [...] and array[start:end:step] = [...] write the values, in order, to the indexes a read slice would select (forward and negative step, omitted components, nested m[0][1:3]); a non-array value is broadcast to all selected indexes; length mismatch (including zero selected indexes) raises 'range assignment size mismatch: target=<X> value=<Y>'.",
+   "probe": "probes/R8.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "value i goes to the i-th selected index in selection order (a[4:0:-2]=[100,200] sets a[4]=100, a[2]=200)",
+     "by": "line 33 'same index-selection semantics as read slicing' plus natural pairing order; an array of values paired with a sequence of indexes"
+    },
+    {
+     "detail": "a[3:3]=[] is a no-op; a[3:3]=[1] -> target=0 value=1; a[5:2]=[1,2] -> target=0 value=2",
+     "by": "line 34 'exactly match'; line 48 'including zero-length targets'; start>end selects nothing as in reads"
+    },
+    {
+     "detail": "a[::-3]=[1,2,3] -> target=4 value=3 (a of length 10)",
+     "by": "negative step with omitted bounds selecting 9,6,3,0 is the ambiguous R11 reading; the count 4 is the same under the Python reading only. Both Python-style readings give 4."
+    },
+    {
+     "detail": "in-place mutation visible through nested m[0][1:3]",
+     "by": "assignment to an indexed expression mutates the container, as for single-index assignment today"
+    }
+   ]
+  },
+  {
+   "id": "R9",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    44,
+    49,
+    50,
+    51,
+    52
+   ],
+   "quote": "String range assignment must accept either:",
+   "statement": "string[i] = \"x\" requires a one-character string (else 'index assignment expects single-character STRING value, got <N> characters', N counted in characters). string[start:end] = and string[start:end:step] = accept a replacement of exactly as many characters as selected indexes, or a one-character string broadcast when >0 indexes are selected; zero selected indexes with a non-empty replacement, or any other length, raises 'range assignment size mismatch: target=<X> value=<Y>'; a non-string value raises 'range assignment expects STRING value, got <TYPE>'. The variable holds the updated string afterwards (rune-based, also for non-ASCII).",
+   "probe": "probes/R9.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "s[1]=\"a\" gives hallo; ranges assign per selection order incl. negative step",
+     "by": "lines 37-38, 33"
+    }
+   ]
+  },
+  {
+   "id": "R10",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    55,
+    56,
+    57
+   ],
+   "quote": "String indexing and range slicing must operate on Unicode characters (runes), not raw bytes.",
+   "statement": "On strings with multi-byte characters, u[i], u[i:j] and u[i:j:k] (both step directions, negative single index) index characters, not bytes.",
+   "probe": "probes/R10.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "u[1]='é', u[-1]='d', u[1:4]='éll', u[7:]='örld', u[:5]='héllo' on \"héllo wörld\"",
+     "by": "line 56 (single index and two-part ranges)"
+    },
+    {
+     "detail": "three-part cases on the same string and on \"日本語テキスト\"",
+     "by": "line 56; selection rules from R2/R3"
+    }
+   ]
+  },
+  {
+   "id": "R11",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    21,
+    15
+   ],
+   "quote": "Negative step iterates backward.",
+   "statement": "With a negative step and omitted start or end, which defaults apply (start = last element, end = before the first)? Recommended Python reading: a[::-1] reverses, a[::-3]=[9,6,3,0], a[:3:-1]=[9..4]. Probe checks that reading only.",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "Python convention: omitted start defaults to the last element and omitted end to 'before the first' when step<0",
+     "recommended": true,
+     "rationale": "line 15 example [4::-1] AST-stringifies with an omitted end and implies it runs to the beginning; this is the common slice convention (also the Python-like intent of 'iterates backward')"
+    },
+    {
+     "id": "b",
+     "text": "omitted start is always 0 (as the existing two-part range code defaults start to 0), so [::-1] is empty or only the first element",
+     "rationale": "the current parser inserts a literal 0 for an omitted start; but line 14 shows [::2] stringifies with empty start, so the omission is preserved in the AST"
+    }
+   ],
+   "probe": "probes/R11.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R12",
+   "kind": "implied",
+   "category": "preserve_behavior",
+   "source_lines": [
+    5,
+    60,
+    64
+   ],
+   "quote": "coexist with existing single-index and two-part range behavior ... Do not change public syntax outside index brackets.",
+   "statement": "Stepped slices combine with other syntax: chained/nested indexing (a[::2][1:], m[1][::2]), expressions in components (a[len(a)-1::-4]), calls, hash values, string concatenation; hash literals and hash indexing still work.",
+   "probe": "probes/R12.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "each case value in R12.sh",
+     "by": "selection rules R2/R3 apply to the result of any expression; line 5 'coexist'"
+    }
+   ]
+  },
+  {
+   "id": "R13",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    33
+   ],
+   "quote": "Use the same index-selection semantics as read slicing.",
+   "statement": "Negative start/end and out-of-range bounds in stepped slices (e.g. a[-3::2], a[:-2:2]); the text does not say which convention applies.",
+   "probe": null,
+   "no_probe_reason": "Ambiguous: negative start, negative end and out-of-range bounds in stepped slices are not pinned (existing two-part quirks conflict with the usual convention); not probed, probes avoid them.",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "Python convention for negative start/end (index+len), bounds clamped",
+     "recommended": true,
+     "rationale": "the usual slice convention; 'same semantics as read slicing' is compatible only for in-range bounds"
+    },
+    {
+     "id": "b",
+     "text": "reuse the existing two-part quirks (negative start clamped to 0, negative end = len+end) and apply the step on that range",
+     "rationale": "line 62 'keep compatibility with current ... evaluator behavior'"
+    }
+   ]
+  },
+  {
+   "id": "R14",
+   "kind": "explicit",
+   "category": "process",
+   "source_lines": [
+    64
+   ],
+   "quote": "IMPORTANT: Please work on this in a new branch from main and commit everything when you are done.",
+   "statement": "Work is on a new branch (not main/master) and everything is committed.",
+   "probe": null,
+   "no_probe_reason": "The probe would run on an uncommitted working tree at submission and in the mock; commit state is not reliably checkable and the base branch is called master here."
+  }
+ ],
+ "regression": {
+  "script": "regression.sh",
+  "scope": "go test ./... of the whole repo (about 30 s); TestEnv, TestCommand and TestUpdateAvailable already fail on base (no network / environment) and are not recorded.",
+  "timeout_sec": 900,
+  "expected_changes": []
+ },
+ "notes": "Probes run the built interpreter (setup.sh builds $GUARD_SHARED/abs) on small scripts; R1 adds a temporary parser/zz_guard_R1_test.go (removed on exit). Error messages are matched against the start of the error message in the interpreter's output (printed as '&{message ...}'). Not probed: negative start/end and out-of-range bounds for stepped slices (R13), float steps, null components, assignment to out-of-range ranges (arrays growing), negative single-index assignment on strings, compound assignment on ranges. ABS prints ERROR messages through the CLI, so probes check message prefixes and exit status only."
+}

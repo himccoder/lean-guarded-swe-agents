@@ -1,0 +1,56 @@
+package main
+
+import (
+	"bytes"
+	"fmt"
+	"text/template"
+
+	"github.com/muesli/termenv"
+)
+
+// Existing behavior (no preserve-resets involved) must stay byte-identical.
+func main() {
+	guarded(func() {
+		eq := func(what, got, want string) {
+			if got != want {
+				note("%s = %q, expected %q (existing behavior must not change)", what, got, want)
+			}
+		}
+		ansi := termenv.ANSI
+		eq(`ANSI.String("hi").Bold().String()`, ansi.String("hi").Bold().String(), "\x1b[1mhi\x1b[0m")
+		eq(`ANSI.String("hi").Foreground(red).Bold().String()`, ansi.String("hi").Foreground(ansi.Color("1")).Bold().String(), "\x1b[31;1mhi\x1b[0m")
+		eq(`ANSI.String("a<reset>b").Bold().String()`, ansi.String("a\x1b[0mb").Bold().String(), "\x1b[1ma\x1b[0mb\x1b[0m")
+		eq(`ANSI.String("hi").String()`, ansi.String("hi").String(), "hi")
+		eq(`Ascii.String("hi").Bold().String()`, termenv.Ascii.String("hi").Bold().String(), "hi")
+		eq(`String("a","b").Italic().String()`, termenv.String("a", "b").Italic().String(), "\x1b[3ma b\x1b[0m")
+		eq(`Style.Width()`, fmtInt(termenv.String("你好").Width()), "4")
+		eq(`Hyperlink`, termenv.NewOutput(&bytes.Buffer{}, termenv.WithProfile(termenv.ANSI)).Hyperlink("http://x", "n"), "\x1b]8;;http://x\x1b\\n\x1b]8;;\x1b\\")
+
+		var buf bytes.Buffer
+		o := termenv.NewOutput(&buf, termenv.WithProfile(termenv.ANSI))
+		eq(`Output.String("a<reset>b").Bold().String()`, o.String("a\x1b[0mb").Bold().String(), "\x1b[1ma\x1b[0mb\x1b[0m")
+		eq(`Output.String("hi").Underline().String()`, o.String("hi").Underline().String(), "\x1b[4mhi\x1b[0m")
+
+		run := func(fm template.FuncMap, tpl string) string {
+			t, err := template.New("t").Funcs(fm).Parse(tpl)
+			if err != nil {
+				return "ERR " + err.Error()
+			}
+			var b bytes.Buffer
+			if err := t.Execute(&b, nil); err != nil {
+				return "ERR " + err.Error()
+			}
+			return b.String()
+		}
+		tpl := `{{ Bold "hi" }}|{{ Color "1" "hi" }}|{{ Foreground "1" "x" }}|{{ Background "2" "y" }}|{{ Underline "u" }}|{{ CrossOut "c" }}`
+		want := "\x1b[1mhi\x1b[0m|\x1b[31mhi\x1b[0m|\x1b[31mx\x1b[0m|\x1b[42my\x1b[0m|\x1b[4mu\x1b[0m|\x1b[9mc\x1b[0m"
+		eq("TemplateFuncs(ANSI) template", run(termenv.TemplateFuncs(termenv.ANSI), tpl), want)
+		eq("Output.TemplateFuncs() template", run(o.TemplateFuncs(), tpl), want)
+		eq("TemplateFuncs(Ascii) template", run(termenv.TemplateFuncs(termenv.Ascii), tpl), "hi|hi|x|y|u|c")
+		eq("TemplateFuncs(ANSI) Bold with inner reset", run(termenv.TemplateFuncs(termenv.ANSI), `{{ Bold "a\x1b[0mb" }}`), "\x1b[1ma\x1b[0mb\x1b[0m")
+	})
+	finish()
+}
+
+func fmtInt(n int) string { return fmt.Sprint(n) }
+

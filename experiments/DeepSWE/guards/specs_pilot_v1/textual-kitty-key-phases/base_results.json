@@ -1,0 +1,168 @@
+{
+ "container_rc": 0,
+ "setup": null,
+ "probes": {
+  "R1": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "events.Key('a', 'a'): the Key event has no attribute 'phase' (events.Key must expose phase)\n"
+  },
+  "R2": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "events.Key('a', 'a'): the Key event has no attribute 'phase' (events.Key must expose phase)\n"
+  },
+  "R4": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "events.Key('a', 'a'): the Key event has no attribute 'phase' (events.Key must expose phase)\n"
+  },
+  "R5": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "XTermParser().feed('\\x1b[97;1:1u'): expected exactly one Key event, got [Key(key='left_square_bracket', character='['), Key(key='9', character='9'), Key(key='7', character='7'), Key(key='semicolon', character=';'), Key(key='1', character='1'), Key(key='colon', character=':'), ...]\n"
+  },
+  "R6": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "XTermParser().feed('\\x1b[1;1:3A'): expected exactly one Key event, got [Key(key='left_square_bracket', character='['), Key(key='1', character='1'), Key(key='semicolon', character=';'), Key(key='1', character='1'), Key(key='colon', character=':'), Key(key='3', character='3'), ...]\n"
+  },
+  "R7": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "events.Key('a', 'a'): the Key event has no attribute 'modifiers' (events.Key must expose modifiers)\n"
+  },
+  "R8": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "events.Key('a', 'a'): the Key event has no attribute 'is_press' (events.Key must expose is_press)\n"
+  },
+  "R9": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "events.Key('a', 'a'): the Key event has no attribute 'shift' (events.Key must expose shift)\n"
+  },
+  "R10": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "XTermParser().feed('\\x1b[97:65;2u'): expected exactly one Key event, got [Key(key='left_square_bracket', character='['), Key(key='9', character='9'), Key(key='7', character='7'), Key(key='colon', character=':'), Key(key='6', character='6'), Key(key='5', character='5'), ...]\n"
+  },
+  "R11": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "XTermParser().feed('\\x1b[97:65;4u'): expected exactly one Key event, got [Key(key='left_square_bracket', character='['), Key(key='9', character='9'), Key(key='7', character='7'), Key(key='colon', character=':'), Key(key='6', character='6'), Key(key='5', character='5'), ...]\n"
+  },
+  "R12": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "XTermParser().feed('\\x1b[0;;229u'): expected exactly one Key event, got [Key(key='left_square_bracket', character='['), Key(key='0', character='0'), Key(key='semicolon', character=';'), Key(key='semicolon', character=';'), Key(key='2', character='2'), Key(key='2', character='2'), ...]\n"
+  },
+  "R13": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "XTermParser().feed('\\x1b[61:43;6u'): expected exactly one Key event, got [Key(key='left_square_bracket', character='['), Key(key='6', character='6'), Key(key='1', character='1'), Key(key='colon', character=':'), Key(key='4', character='4'), Key(key='3', character='3'), ...]\n"
+  },
+  "R14": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "XTermParser().feed('\\x1b[1089::99;5u'): expected exactly one Key event, got [Key(key='left_square_bracket', character='['), Key(key='1', character='1'), Key(key='0', character='0'), Key(key='8', character='8'), Key(key='9', character='9'), Key(key='colon', character=':'), ...]\n"
+  },
+  "R15": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "XTermParser().feed('\\x1b[97;1;97u'): expected exactly one Key event, got [Key(key='left_square_bracket', character='['), Key(key='9', character='9'), Key(key='7', character='7'), Key(key='semicolon', character=';'), Key(key='1', character='1'), Key(key='semicolon', character=';'), ...]\n"
+  },
+  "R16": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "XTermParser().feed('\\x1b\\r') (legacy ESC-prefixed fallback): expected key 'alt+enter', got 'enter'\n"
+  },
+  "R17": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": ""
+  },
+  "R18": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "XTermParser().feed('\\x1b\\r') gave key='enter': the Key event has no attribute 'modifiers' (events.Key must expose modifiers)\n"
+  },
+  "R19": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "examples/kitty_keyboard_protocol.py does not exist (the task asks to add it)\n"
+  },
+  "R20": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "examples/kitty_keyboard_protocol.py does not exist (the task asks to add it)\n"
+  },
+  "R21": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "examples/kitty_keyboard_protocol.py does not exist (the task asks to add it)\n"
+  },
+  "R22": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "examples/kitty_keyboard_protocol.py does not exist (the task asks to add it)\n"
+  },
+  "R23": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": ""
+  },
+  "R24": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": ""
+  },
+  "R25": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": ""
+  },
+  "R26": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "current branch is 'main'; the task asks to work on a new branch created from main\n"
+  },
+  "R27": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": ""
+  }
+ },
+ "regression": {
+  "rc": 0,
+  "n_passed": 2966,
+  "log_tail": "regression: pytest exit 1, 2966 passing tests\n"
+ },
+ "repo_changed": false
+}

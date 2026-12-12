@@ -1,0 +1,476 @@
+{
+ "task": "bandit-structured-nosec-directives",
+ "language": "python",
+ "summary": "Bandit gains comment directives beyond inline '# nosec': '# nosec-begin [SELECTOR]' ... '# nosec-end' for regions (with indentation-based auto-end) and '# nosec-next-line [SELECTOR]' for the next statement. Selectors are test IDs/names with globs, space/comma unions and the operators | & - ! with parentheses (fallback: plain union), plus 'all'/'none'. Suppressions are statement-wide, combine with inline nosec (blanket dominates), are disabled by ignore-nosec, and are counted in the existing nosec/skipped_tests metrics. No new Python API is named; behaviour is observed through BanditManager and the bandit CLI.",
+ "setup": null,
+ "requirements": [
+  {
+   "id": "R1",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    1,
+    10,
+    11
+   ],
+   "quote": "# nosec-begin [SELECTOR]: Start a suppression region for subsequent physical lines.",
+   "statement": "A full-line '# nosec-begin' (no selector) followed later by '# nosec-end' suppresses every finding on the lines strictly between them; findings before the begin and after the end are still reported. Checked through the pre-existing BanditManager API (BanditConfig + BanditManager(conf,'file'), discover_files, run_tests, get_issue_list) and through the CLI ('python -m bandit -f json -o out.json file.py'), comparing (line, test_id) findings with an unsuppressed copy of the same file.",
+   "probe": "probes/R1.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R2",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    10
+   ],
+   "quote": "The directive line itself is not suppressed",
+   "statement": "Findings on a code line that carries a trailing '# nosec-begin' or '# nosec-begin B602' are still reported (the directive must not behave like an inline '# nosec' on its own line). Following region lines are not checked by this requirement.",
+   "probe": "probes/R2.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R3",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    10
+   ],
+   "quote": "the begin takes effect starting on the next line after the directive (it is not retroactive)",
+   "statement": "Statements before a '# nosec-begin' line (including a multi-line statement ending just before it) keep their findings; the first line after the directive is already suppressed.",
+   "probe": null,
+   "no_probe_reason": "Budget: checked inside probes/R2.sh (fixture lines 2-6: statements before a full-line begin reported, the next line suppressed)."
+  },
+  {
+   "id": "R4",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    10
+   ],
+   "quote": "If a region begin directive appears on an indented line and is not explicitly ended, it automatically ends when a later line has smaller indentation",
+   "statement": "A '# nosec-begin [SELECTOR]' on an indented line without a matching '# nosec-end' suppresses the following lines with the same or deeper indentation and stops before the first later code line with smaller leading whitespace; it does not resume afterwards (e.g. in a later def at the original depth).",
+   "probe": "probes/R4.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R5",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    10
+   ],
+   "quote": "(based on leading whitespace of the line, not the column position of the directive itself)",
+   "statement": "For a trailing directive like '    x = 1  # nosec-begin', the auto-end threshold is the leading whitespace of that line (4), not the column of the comment (11): following lines indented 4 stay suppressed; an unindented line ends the region. A trailing begin on an unindented code line ('y = 2  # nosec-begin B602') never auto-ends.",
+   "probe": "probes/R5.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R6",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    10
+   ],
+   "quote": "Otherwise an unterminated region runs to end of file.",
+   "statement": "A '# nosec-begin' on an unindented line with no '# nosec-end' suppresses every later line up to the end of the file, including deeper-indented defs/classes and a multi-line last statement.",
+   "probe": null,
+   "no_probe_reason": "Budget: checked inside probes/R5.sh (fixture 'to-eof', and line 8 of fixture 'indent-of-line')."
+  },
+  {
+   "id": "R7",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    10
+   ],
+   "quote": "it automatically ends when a later line has smaller indentation",
+   "statement": "Whether blank lines or comment-only lines with smaller indentation end an indented, unterminated region.",
+   "interpretations": [
+    {
+     "id": "a",
+     "recommended": true,
+     "text": "Only non-blank lines that contain code count: blank and comment-only lines never end the region.",
+     "rationale": "Mirrors Python's own indentation rules (blank/comment lines carry no indentation) and avoids regions silently ending at every blank line inside a function."
+    },
+    {
+     "id": "b",
+     "text": "Every physical line counts; a blank line (no leading whitespace) or a less-indented comment ends the region."
+    }
+   ],
+   "probe": null,
+   "no_probe_reason": "Ambiguous; probing a guessed reading would risk rejecting correct solutions. All probes avoid blank and comment-only lines inside indented regions."
+  },
+  {
+   "id": "R8",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    11
+   ],
+   "quote": "# nosec-end: End the most recently started active region before the line containing this directive.",
+   "statement": "'# nosec-end' closes the most recently started region that is still active (stack order: with nested 'begin B602' / 'begin B607', the first end closes the B607 region; a region already auto-ended by dedent is not active, so the next end closes the outer one). The region ends before the end's own line: findings on a code line carrying a trailing '# nosec-end' are reported.",
+   "probe": "probes/R8.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R9",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    11
+   ],
+   "quote": "Extra text after nosec-end is ignored.",
+   "statement": "'# nosec-end B602' or '# nosec-end because ...' behaves exactly like '# nosec-end': it closes the most recent active region (not the region whose selector matches the text) and selects/suppresses nothing itself.",
+   "probe": null,
+   "no_probe_reason": "Budget: checked inside probes/R8.sh (fixture 'end-line/extra-text')."
+  },
+  {
+   "id": "R10",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    11
+   ],
+   "quote": "Unmatched end directives do nothing.",
+   "statement": "A '# nosec-end' with no active region (at file start or after all regions closed) suppresses nothing, raises nothing, and does not affect later regions.",
+   "probe": null,
+   "no_probe_reason": "Budget: checked inside probes/R8.sh (fixture 'unmatched-end')."
+  },
+  {
+   "id": "R11",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    12
+   ],
+   "quote": "Suppressions are statement-wide. If a multi-line statement has any suppressed line, findings for that statement are suppressed even if a # nosec-end appears on a later line within the same statement.",
+   "statement": "If any line of a multi-line statement is inside a region, all findings of that statement for the region's selected tests are suppressed, even those on lines after a '# nosec-end' placed inside the statement. Likewise '# nosec-next-line' before a multi-line call suppresses findings reported on the call's later lines (e.g. B602 on the 'shell=True' line). Checked with simple (non-compound) statements only.",
+   "probe": "probes/R11.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R12",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    13
+   ],
+   "quote": "# nosec-next-line [SELECTOR]: Suppress findings for the next statement after the directive.",
+   "statement": "'# nosec-next-line [SELECTOR]' suppresses the (selected) findings of exactly the next statement: not earlier statements, not the statement after it, and not the code on the directive's own line when it is a trailing comment. A directive with no following statement (end of file) is harmless.",
+   "probe": "probes/R12.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R13",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    13
+   ],
+   "quote": "When locating the target statement, skip blank lines, comment-only lines, and lines containing only grouping tokens ((, ), [, ], {, }), semicolons, or ellipsis literals (...).",
+   "statement": "When locating the target, blank lines, comment-only lines (any indentation), a line holding only '...', and lines holding only grouping tokens (')', '])', '(') are skipped; the first other line's statement is the target. E.g. a next-line directive inside 'foo = dict(' followed by a ')' line targets the statement after the ')'.",
+   "probe": "probes/R13.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R14",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    2
+   ],
+   "quote": "Directive keywords are matched case-insensitively.",
+   "statement": "'# NOSEC-BEGIN B602', '# NoSec-End', '# NOSEC-NEXT-LINE', '# Nosec-Begin', '# NOSEC-END', '# nosec-Next-Line B607' behave like their lower-case forms.",
+   "probe": "probes/R14.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R15",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    2,
+    6
+   ],
+   "quote": "Each directive accepts an optional selector argument written directly after the directive keyword with no keyword prefix (e.g. # nosec-begin B602, # nosec-next-line B602).",
+   "statement": "'# nosec-begin B602' / '# nosec-next-line B307' suppress only the named test; tokens may also be test names ('subprocess_popen_with_shell_equals_true' -> B602, 'start_process_with_partial_path' -> B607). Other findings on the same statement stay reported.",
+   "probe": "probes/R15.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R16",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    5
+   ],
+   "quote": "If omitted or empty, all tests are suppressed. The special token all also suppresses all tests;",
+   "statement": "A directive with no selector, with only whitespace after the keyword, or with the selector 'all' suppresses every finding in its scope (B602, B607, B307, B101 ...).",
+   "probe": null,
+   "no_probe_reason": "Budget: checked inside probes/R15.sh (fixture 'omitted/empty/all')."
+  },
+  {
+   "id": "R17",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    5
+   ],
+   "quote": "none means the directive has no effect and no suppression is applied.",
+   "statement": "'# nosec-next-line none' and '# nosec-begin none' suppress nothing and leave metrics nosec=0, skipped_tests=0.",
+   "probe": null,
+   "no_probe_reason": "Budget: checked inside probes/R15.sh (fixture 'none')."
+  },
+  {
+   "id": "R18",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    6
+   ],
+   "quote": "Test IDs may include a glob wildcard to match multiple IDs by prefix.",
+   "statement": "'B6*' / 'B60*' select every test ID with that prefix (B602 and B607 here, not B307). The same probe also checks R19-R21 (lists, operators, fallback).",
+   "probe": "probes/R18.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R19",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    7
+   ],
+   "quote": "Tokens separated by spaces or commas are unioned.",
+   "statement": "'B602 B307', 'B602,B307' and 'B607 , B307' select the union of the listed tests.",
+   "probe": null,
+   "no_probe_reason": "Budget: checked inside probes/R18.sh (fixture 'glob/lists/|')."
+  },
+  {
+   "id": "R20",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    7
+   ],
+   "quote": "The operators | (union), & (intersection), - (difference), and ! (negation relative to the full enabled test set) are supported, with parentheses for grouping.",
+   "statement": "'B602 | B307' = union; 'B6* & B607' = {B607}; 'B6* - B602' = {B607}; '!B602' = every enabled test except B602 (so B607 and B101 are suppressed, B602 is not); '(B6* | B307) - (B602 | B307)' = {B607}; '(B602 | B307) & B307' = {B307}.",
+   "probe": null,
+   "no_probe_reason": "Budget: checked inside probes/R18.sh (fixtures 'glob/lists/|' and '& - ! ()')."
+  },
+  {
+   "id": "R21",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    8
+   ],
+   "quote": "If the expression cannot be parsed, fall back to treating all whitespace and comma-separated tokens as a plain union.",
+   "statement": "An unparseable selector such as 'B602 & ( B307' (unbalanced parenthesis) or 'B607 | & B307' (missing operand) acts as the union of its valid tokens ({B602, B307} / {B607, B307}); non-test tokens are ignored.",
+   "probe": null,
+   "no_probe_reason": "Budget: checked inside probes/R18.sh (fixture 'fallback')."
+  },
+  {
+   "id": "R22",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    6,
+    7
+   ],
+   "quote": "negation relative to the full enabled test set",
+   "statement": "Whether blacklist test IDs (B3xx/B4xx, e.g. B307 eval) belong to the universe that '!X' negates against and that globs such as 'B3*' expand over.",
+   "interpretations": [
+    {
+     "id": "a",
+     "recommended": true,
+     "text": "Yes: the enabled set is the profile filter set of BanditTestSet._get_filter (plugin IDs + all blacklist IDs), so '!B602' also suppresses B307 and 'B3*' matches B307.",
+     "rationale": "bandit/core/test_set.py builds the default enabled set from plugins_by_id plus every blacklist ID; check_id() also accepts blacklist IDs."
+    },
+    {
+     "id": "b",
+     "text": "No: only plugin test IDs (the loaded test functions, with blacklists represented by B001) form the universe."
+    }
+   ],
+   "probe": null,
+   "no_probe_reason": "Ambiguous; probes only use '!' and globs on plugin tests (B1xx/B6xx). Blacklist IDs are used only as explicit tokens."
+  },
+  {
+   "id": "R23",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    16
+   ],
+   "quote": "if it resolves to a non-empty specific set, it counts as skipped_tests",
+   "statement": "What a selector that resolves to the empty set (e.g. 'B602 & B307', 'B6* - B6*') does.",
+   "interpretations": [
+    {
+     "id": "a",
+     "recommended": true,
+     "text": "It suppresses nothing (like 'none') and touches no metric.",
+     "rationale": "An expression selecting no tests should not suppress tests; the text only classifies blanket and non-empty specific results."
+    },
+    {
+     "id": "b",
+     "text": "It is treated as blanket (bandit's internal convention that an empty nosec set means 'all')."
+    }
+   ],
+   "probe": null,
+   "no_probe_reason": "Ambiguous; not probed."
+  },
+  {
+   "id": "R24",
+   "kind": "explicit",
+   "category": "preserve_behavior",
+   "source_lines": [
+    14
+   ],
+   "quote": "All directive types must be ignored when Bandit is run with ignore-nosec enabled.",
+   "statement": "With BanditManager.ignore_nosec = True, BanditManager(..., ignore_nosec=True) or CLI '--ignore-nosec', files containing nosec-begin / nosec-end / nosec-next-line (and inline # nosec) report every finding and metrics nosec = skipped_tests = 0.",
+   "probe": "probes/R24.sh",
+   "base_expected": "pass"
+  },
+  {
+   "id": "R25",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    15
+   ],
+   "quote": "All applicable suppressions for a finding must be combined.",
+   "statement": "A finding covered by several suppressions (outer + nested region, region + next-line, region + inline '# nosec B307', two stacked next-line directives, next-line + inline) is suppressed for the union of their selectors; tests outside the union stay reported.",
+   "probe": "probes/R25.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R26",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    15,
+    16
+   ],
+   "quote": "If any applicable suppression is blanket, it dominates.",
+   "statement": "If any applicable suppression is blanket (region without selector, next-line without selector) combined with specific ones (region B602, inline '# nosec B602', next-line B607), every finding of the statement is suppressed and counted in metrics 'nosec', not 'skipped_tests'.",
+   "probe": null,
+   "no_probe_reason": "Budget: checked inside probes/R25.sh (fixture 'blanket-dominates', expects nosec=6, skipped_tests=1)."
+  },
+  {
+   "id": "R27",
+   "kind": "explicit",
+   "category": "output_format",
+   "source_lines": [
+    16
+   ],
+   "quote": "Metrics: Blanket suppression increments nosec; specific suppression increments skipped_tests. Classification is based on the resolved set: if the result is a blanket suppression, it counts as nosec; if it resolves to a non-empty specific set, it counts as skipped_tests.",
+   "statement": "Per suppressed finding (as the existing inline handling does): blanket directives (no selector, 'all') add 1 to the file's metrics 'nosec'; selectors resolving to a non-empty specific set ('B602', 'B6*', 'B307', '!B602', '(B6* | B307) - B602') add 1 to 'skipped_tests'. Read from BanditManager.metrics.data[<file>].",
+   "probe": "probes/R27.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R28",
+   "kind": "implied",
+   "category": "preserve_behavior",
+   "source_lines": [
+    1
+   ],
+   "quote": "Bandit can suppress findings with inline # nosec",
+   "statement": "Existing inline comments keep their exact behaviour: '# nosec', '#nosec', '# nosec: B602', '# nosec B602, B607', '# nosec B602 B607', '# nosec <test name>', '# nosec: import_subprocess', nosec after other comments ('# type: ignore # nosec B607 # noqa'), '#nosec' inside a string is not a comment, inline nosec on the first/last line of a multi-line call; same findings and metrics (nosec=6, skipped_tests=10 on the fixture) as on the base commit.",
+   "probe": "probes/R28.sh",
+   "base_expected": "pass"
+  },
+  {
+   "id": "R29",
+   "kind": "implied",
+   "category": "new_behavior",
+   "source_lines": [
+    10,
+    11,
+    13
+   ],
+   "quote": "",
+   "statement": "Directive comments are not inline nosec comments: a trailing '# nosec-begin', '# nosec-next-line' or '# nosec-end ...' never suppresses findings of the code on its own line (the base parser would treat any '# nosec...' comment as a blanket inline nosec).",
+   "probe": null,
+   "no_probe_reason": "Budget: checked inside probes/R2.sh (begin), probes/R8.sh (end lines 4 and 15) and probes/R12.sh (next-line line 13)."
+  },
+  {
+   "id": "R30",
+   "kind": "implied",
+   "category": "new_behavior",
+   "source_lines": [],
+   "quote": "",
+   "statement": "Directive state is per file: an unterminated region or a dangling next-line in one file does not suppress findings in other files of the same run.",
+   "probe": null,
+   "no_probe_reason": "Budget: low risk because bandit parses each file separately (_parse_file); not probed."
+  },
+  {
+   "id": "R31",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    2,
+    13
+   ],
+   "quote": "Suppress findings for the next statement after the directive.",
+   "statement": "What 'statement' means for compound statements (def/class/if/with) targeted by nosec-next-line or partly covered by a region.",
+   "interpretations": [
+    {
+     "id": "a",
+     "recommended": true,
+     "text": "The innermost statement / node linerange bandit already uses for inline nosec (utils.linerange of the node that produced the finding); a next-line before 'def f():' covers findings attributed to the def itself (decorators, defaults), not every statement in its body.",
+     "rationale": "Consistent with the existing inline '# nosec' semantics in tester._get_nosecs_from_contexts / utils.get_nosec."
+    },
+    {
+     "id": "b",
+     "text": "The whole compound statement including its body."
+    }
+   ],
+   "probe": null,
+   "no_probe_reason": "Ambiguous; all probes use simple statements or only check lines whose innermost statement is unambiguous."
+  },
+  {
+   "id": "R32",
+   "kind": "ambiguous",
+   "category": "preserve_behavior",
+   "source_lines": [
+    2
+   ],
+   "quote": "Directive keywords are matched case-insensitively.",
+   "statement": "Whether case-insensitivity also applies to the plain inline '# nosec' marker and to the selector tokens 'all'/'none'.",
+   "interpretations": [
+    {
+     "id": "a",
+     "recommended": true,
+     "text": "Only the new directive keywords (nosec-begin, nosec-end, nosec-next-line) are case-insensitive; inline '# nosec' keeps its existing (case-sensitive) matching.",
+     "rationale": "The sentence is about 'directive keywords'; inline nosec is the pre-existing mechanism, not one of the added directives."
+    },
+    {
+     "id": "b",
+     "text": "'# NOSEC' inline and 'ALL'/'NONE' selectors are case-insensitive as well."
+    }
+   ],
+   "probe": null,
+   "no_probe_reason": "Ambiguous; not probed. Probes use lower-case 'all'/'none' and lower-case inline '# nosec' only."
+  },
+  {
+   "id": "R33",
+   "kind": "explicit",
+   "category": "process",
+   "source_lines": [
+    18
+   ],
+   "quote": "Please work on this in a new branch from main and commit everything when you are done.",
+   "statement": "Work on a new branch created from main and commit all changes.",
+   "probe": null,
+   "no_probe_reason": "Process instruction; the guard checks behaviour on the working tree, not git state."
+  }
+ ],
+ "regression": {
+  "script": "regression.sh",
+  "scope": "The whole existing test suite (tests/unit and tests/functional, ~273 tests incl. test_nosec, test_skip, test_ignore_skip, test_metric_gathering, baseline tests), run via 'python -m subunit.run discover' + subunit2junitxml; it takes about a minute under emulation.",
+  "timeout_sec": 900
+ },
+ "notes": "Probes (python, sharing probes/lib.py) scan a fixture twice through the pre-existing BanditManager API: once with every 'nosec' rewritten to 'xxxxx' (all findings, no suppression) and once as written; the expected result is the first minus the findings the probe says must be suppressed, compared as (line, test_id) multisets. A missing feature therefore shows up as 'expected SUPPRESSED but was reported'. Fixture problems (a needed finding absent even without nosec) exit 2. Fixtures use P = subprocess.Popen('ls *', shell=True) (B607 on the call line, B602 on the shell= line), eval (B307) and assert (B101). Several requirements are covered inside a sibling probe to stay within the ~15-probe budget (see no_probe_reason). Deliberately NOT probed to avoid over-strictness: blank/comment lines inside indented regions (R7), the universe used by '!'/globs for blacklist IDs (R22), empty resolved selector sets (R23), compound-statement targets (R31), case-insensitive inline nosec or ALL/NONE (R32), and next-line skipping of lines mixing semicolons with ellipses ('...; ...'), since 'only grouping tokens, semicolons, or ellipsis literals' could be read as one class per line. R2's trailing '# nosec-begin' fixtures mark the following region lines as don't-care; R5, R8 and R12 assume trailing directives on code lines are recognised (implied by 'not the column position of the directive itself' and 'before the line containing this directive'). R24 and R28 pass on base (preserve behaviour); all others fail on base because the base parser treats any '# nosec...' comment as an inline nosec on its own line and has no region/next-line logic."
+}

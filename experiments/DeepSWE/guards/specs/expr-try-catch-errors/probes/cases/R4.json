@@ -1,0 +1,22 @@
+[
+ {
+  "desc": "control: two arguments are accepted",
+  "expr": "try(1, 2)",
+  "want": 1
+ },
+ {
+  "desc": "try() with one argument must be rejected",
+  "expr": "try(1)",
+  "want_error": true
+ },
+ {
+  "desc": "try() with three arguments must be rejected",
+  "expr": "try(1, 2, 3)",
+  "want_error": true
+ },
+ {
+  "desc": "try() with no arguments must be rejected",
+  "expr": "try()",
+  "want_error": true
+ }
+]

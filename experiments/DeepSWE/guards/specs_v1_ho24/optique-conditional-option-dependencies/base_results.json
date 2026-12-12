@@ -1,0 +1,90 @@
+{
+ "container_rc": 0,
+ "setup": null,
+ "probes": {
+  "R1": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "--mode slow --out f (value differs, required): expected a validation error, but parsing succeeded with {\"mode\":\"slow\",\"out\":\"f\"}\n--out f without --mode (required): expected a validation error, but parsing succeeded with {\"out\":\"f\"}\n"
+  },
+  "R2": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "--out f without --verbose (required, no value => truthy needed): expected a validation error, but parsing succeeded with {\"verbose\":false,\"out\":\"f\"}\n--verbose=false --out f (explicit falsy dependee, required): expected a validation error, but parsing succeeded with {\"verbose\":false,\"out\":\"f\"}\n--verbose false --out f (explicit falsy dependee, required): expected a validation error, but parsing succeeded with {\"verbose\":false,\"out\":\"f\"}\n"
+  },
+  "R3": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "[plain] dependsOn \"--mode\" (flag string), --mode slow --out f: expected a validation error, but parsing succeeded with {\"modeKey\":\"slow\",\"out\":\"f\"}\n[plain] dependsOn \"--mode\" (flag string), --out f only: expected a validation error, but parsing succeeded with {\"out\":\"f\"}\n[optional] dependsOn \"--mode\" (flag string), --mode slow --out f: expected a validation error, but parsing succeeded with {\"modeKey\":\"slow\",\"out\":\"f\"}\n[optional] dependsOn \"--mode\" (flag string), --out f only: expected a validation error, but parsing succeeded with {\"out\":\"f\"}\n[withDefault] dependsOn \"--mode\" (flag string), --mode slow --out f: expected a validation error, but parsing succeeded with {\"modeKey\":\"slow\",\"out\":\"f\"}\n"
+  },
+  "R4": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "required dependsOn on missing \"nope\", --mode a --out f: expected a validation error, but parsing succeeded with {\"mode\":\"a\",\"out\":\"f\"}\nnon-required dependsOn on missing \"nope\": help lists --out (should be hidden); help options: [\"--mode\",\"--out\"]\nrequired dependsOn on missing \"--nope\", --mode a --out f: expected a validation error, but parsing succeeded with {\"mode\":\"a\",\"out\":\"f\"}\nnon-required dependsOn on missing \"--nope\": help lists --out (should be hidden); help options: [\"--mode\",\"--out\"]\n"
+  },
+  "R5": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "[plain/value] unsatisfied, not required: help must hide --out but lists [\"--mode\",\"--out\"]\n[plain/value] unsatisfied, not required: completion for \"--\" must hide --out but gave [\"--mode\",\"--out\"]\n[plain/truthy] unsatisfied, not required: help must hide --out but lists [\"--mode\",\"--out\"]\n[plain/truthy] unsatisfied, not required: completion for \"--\" must hide --out but gave [\"--mode\",\"--out\"]\n[plain/flag-string] unsatisfied, not required: help must hide --out but lists [\"--mode\",\"--out\"]\n"
+  },
+  "R6": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "[plain] with --mode slow (unsatisfied) help should hide --out, got [\"--mode\",\"--out\"]\n[optional] with --mode slow (unsatisfied) help should hide --out, got [\"--mode\",\"--out\"]\n[withDefault] with --mode slow (unsatisfied) help should hide --out, got [\"--mode\",\"--out\"]\n"
+  },
+  "R7": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": ""
+  },
+  "R8": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "anyOf[mode=fast, level=hi]: --mode slow --level lo --out f: expected a validation error, but parsing succeeded with {\"mode\":\"slow\",\"level\":\"lo\",\"out\":\"f\"}\nanyOf[mode=fast, level=hi]: --out f alone: expected a validation error, but parsing succeeded with {\"out\":\"f\"}\nallOf[mode=fast, level=hi]: only mode satisfied: expected a validation error, but parsing succeeded with {\"mode\":\"fast\",\"out\":\"f\"}\nallOf[mode=fast, level=hi]: only level satisfied: expected a validation error, but parsing succeeded with {\"level\":\"hi\",\"out\":\"f\"}\nanyOf: [] is unsatisfied (required, --mode fast --out f): expected a validation error, but parsing succeeded with {\"mode\":\"fast\",\"out\":\"f\"}\n"
+  },
+  "R9": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "--b 1 --a 1 (b's own dependency on --c is unsatisfied): expected a validation error, but parsing succeeded with {\"b\":\"1\",\"a\":\"1\"}\n--c 1 --a 1 (a's dependency on --b is unsatisfied): expected a validation error, but parsing succeeded with {\"c\":\"1\",\"a\":\"1\"}\n--b 1 (b requires --c): expected a validation error, but parsing succeeded with {\"b\":\"1\"}\n"
+  },
+  "R10": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "@optique/core/primitives (src/primitives.ts) does not export function requiredWhen\n@optique/core/primitives (src/primitives.ts) does not export function optionalWhen\n@optique/core/primitives (src/primitives.ts) does not export function conditionalOption\n"
+  },
+  "R11": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "@optique/core/primitives does not export function optionalWhen\n@optique/core/primitives does not export function conditionalOption\n"
+  },
+  "R12": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": ""
+  },
+  "R13": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": ""
+  }
+ },
+ "regression": {
+  "rc": 0,
+  "n_passed": 2497,
+  "log_tail": ""
+ },
+ "repo_changed": false
+}

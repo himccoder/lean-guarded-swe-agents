@@ -1,0 +1,40 @@
+package main
+
+import (
+	"errors"
+	"fmt"
+	"os"
+	"reflect"
+
+	"github.com/mattn/anko/env"
+	"github.com/mattn/anko/vm"
+)
+
+func main() {
+	mode := os.Args[1]
+	script := os.Args[2]
+	opts := &vm.Options{}
+	if mode == "on" || mode == "soft" {
+		f := reflect.ValueOf(opts).Elem().FieldByName("TypedBindings")
+		if !f.IsValid() || f.Kind() != reflect.Bool {
+			if mode == "on" {
+				fmt.Println("NOFIELD")
+				return
+			}
+		} else {
+			f.SetBool(true)
+		}
+	}
+	e := env.NewEnv()
+	e.DefineReflectType("error", reflect.TypeOf((*error)(nil)).Elem())
+	e.Define("myErr", errors.New("boom"))
+	e.Define("i32", int32(7))
+	e.Define("u8", uint8(7))
+	e.Define("f32", float32(1.5))
+	res, err := vm.Execute(e, opts, script)
+	if err != nil {
+		fmt.Printf("ERR|%v\n", err)
+		return
+	}
+	fmt.Printf("OK|%T|%v\n", res, res)
+}

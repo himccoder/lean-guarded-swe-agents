@@ -1,0 +1,353 @@
+{
+ "task": "yaegi-go-embed-directives",
+ "version": 2,
+ "language": "go",
+ "summary": "Add //go:embed support to the yaegi interpreter: directive comments before package-level var declarations (standalone or grouped) fill string, []byte and embed.FS variables from files found next to the source file in Options.SourcecodeFilesystem, before the first interpreted statement runs. Adds an embed.FS type (fs.FS, ReadFileFS, ReadDirFS) usable via import \"embed\".",
+ "setup": "probes/setup.sh",
+ "requirements": [
+  {
+   "id": "R0",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    5
+   ],
+   "quote": "Support `//go:embed` directives that embed file contents into package-level variables.",
+   "statement": "The simplest examples run: `//go:embed hello.txt` before `var s string` gives the file's content, and before `var fsys embed.FS` gives an FS whose ReadFile(\"hello.txt\") returns it. The interpreter must build; `import \"embed\"` must resolve in interpreted code. Exit 1 if the tree does not build.",
+   "probe": "probes/R0.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "embed.FS usable via import \"embed\" with ReadFile",
+     "by": "line 11 names embed.FS with ReadFile (line 21)"
+    },
+    {
+     "detail": "string var receives file content",
+     "by": "line 9"
+    }
+   ]
+  },
+  {
+   "id": "R1",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    5,
+    9,
+    10,
+    11
+   ],
+   "quote": "The directive is a line comment before a `var` declaration, in both standalone and grouped `var ( ... )` forms. Files are resolved relative to the source file's directory using the interpreter's source filesystem.",
+   "statement": "Standalone and grouped directives work for string, []byte (byte-exact, including NUL and 0xFF bytes) and embed.FS targets; the file is found next to the source file (app/main.go -> app/top.txt, not a same-named file at the source filesystem root), through Options.SourcecodeFilesystem (os.DirFS).",
+   "probe": "probes/R1.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "standalone and grouped forms both work",
+     "by": "line 5"
+    },
+    {
+     "detail": "string/[]byte hold the file content exactly",
+     "by": "lines 9-10"
+    },
+    {
+     "detail": "patterns resolve relative to the source file's directory (app/), in the SourcecodeFilesystem",
+     "by": "line 5: 'resolved relative to the source file's directory using the interpreter's source filesystem'"
+    },
+    {
+     "detail": "FS keeps paths relative to the source dir (data/two.txt)",
+     "by": "implied by embed semantics and line 17 (directory embeds its tree); every reasonable reading keeps relative paths"
+    }
+   ]
+  },
+  {
+   "id": "R2",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    5
+   ],
+   "quote": "The variable must hold its embedded content by the time the first interpreted statement executes; the interpreter's standard variable initialization must not overwrite it.",
+   "statement": "string, []byte, embed.FS and grouped-declaration vars hold content in init() and at the first statement of main; non-embedded vars in the same group keep their initializer values.",
+   "probe": "probes/R2.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "content present in init() and main",
+     "by": "line 5: by the time the first interpreted statement executes"
+    },
+    {
+     "detail": "other grouped vars keep their initial values",
+     "by": "line 5: variable initialization must not overwrite (and existing behavior)"
+    }
+   ]
+  },
+  {
+   "id": "R3",
+   "kind": "implied",
+   "category": "new_behavior",
+   "source_lines": [
+    5
+   ],
+   "quote": "embed file contents into package-level variables",
+   "statement": "Directives work in interpreted packages other than the entry file: a GOPATH-style package imported from the source filesystem consisting of two files (directive in the non-first file, string and embed.FS dir), and a ./local package. Patterns resolve relative to that file's directory, not the importer's.",
+   "probe": "probes/R3.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "embed works in imported source packages, relative to that file's dir",
+     "by": "line 5 'package-level variables', 'source file's directory'; the title says interpreted packages; imports of source packages are the interpreter's normal way to load packages"
+    }
+   ]
+  },
+  {
+   "id": "R4",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    13
+   ],
+   "quote": "For `string` and `[]byte`, patterns must resolve to exactly one file.",
+   "statement": "A pattern set resolving to two files (glob or two patterns) is an error from EvalPath for string and []byte; a glob resolving to exactly one file (among other non-matching files) works.",
+   "probe": "probes/R4.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "error (any) when two files match",
+     "by": "line 13"
+    },
+    {
+     "detail": "one matching file is fine",
+     "by": "line 13 and line 9-10"
+    }
+   ]
+  },
+  {
+   "id": "R5",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    17
+   ],
+   "quote": "Each directive line contains space-separated glob patterns (`path.Match` syntax). Multiple `//go:embed` lines before one variable combine their patterns. A pattern matching a directory embeds its entire tree.",
+   "statement": "Multiple space-separated patterns, multiple directive lines combined, `?`, `[xy]`, `*` (not crossing '/'), directory trees and mixed patterns, all into embed.FS; listing by fs.WalkDir.",
+   "probe": "probes/R5.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "patterns space-separated; lines combine",
+     "by": "line 17"
+    },
+    {
+     "detail": "? [xy] * semantics, * not crossing /",
+     "by": "line 17: path.Match syntax"
+    },
+    {
+     "detail": "directory pattern embeds nested files with relative paths",
+     "by": "line 17"
+    },
+    {
+     "detail": "WalkDir listing is lexically ordered",
+     "by": "line 21 ReadDir sorted; fs.WalkDir sorts via ReadDir"
+    }
+   ]
+  },
+  {
+   "id": "R6",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    17
+   ],
+   "quote": "Files starting with `.` or `_` are excluded unless the `all:` prefix is used.",
+   "statement": "Inside a directory pattern's tree, files named .x / _x (also in nested dirs) are excluded; with `all:` on that pattern they are included; the prefix applies per pattern.",
+   "probe": "probes/R6.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "dot/underscore files in a directory tree excluded by default",
+     "by": "line 17"
+    },
+    {
+     "detail": "all:dir includes them",
+     "by": "line 17"
+    },
+    {
+     "detail": "in `all:d/sub d/ok.txt`, all: applies to d/sub only (irrelevant to result: d/ok.txt is a plain name)",
+     "by": "every reading gives same list"
+    }
+   ]
+  },
+  {
+   "id": "R7",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    17
+   ],
+   "quote": "Patterns matching no files produce an error.",
+   "statement": "A (single) pattern matching nothing is an error from EvalPath for string, []byte and embed.FS (missing file, no-match glob, missing dir). Precondition: the same decl with a valid pattern must run.",
+   "probe": "probes/R7.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "error when the only pattern matches nothing",
+     "by": "line 17; every reading agrees"
+    }
+   ]
+  },
+  {
+   "id": "R8",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    21
+   ],
+   "quote": "Implements `fs.FS`, `fs.ReadFileFS`, and `fs.ReadDirFS`. `ReadDir` entries are sorted by name. Opened directories implement `fs.ReadDirFile`.",
+   "statement": "embed.FS satisfies the three interfaces (type assertion), ReadDir(\".\") and ReadDir(dir) and fs.ReadDir are sorted by name (byte order: B.txt before a.txt) even when the directive lists patterns unsorted over several lines; Open(dir) result is an fs.ReadDirFile whose ReadDir(-1) is sorted; Open(file)+ReadAll+Stat; missing names error.",
+   "probe": "probes/R8.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "three interface assertions true",
+     "by": "line 21"
+    },
+    {
+     "detail": "sorted by name; byte order B<a",
+     "by": "line 21; ReadDir sorted by name as fs.ReadDir/sort by Name (byte-wise string comparison) - every Go implementation sorts strings bytewise"
+    },
+    {
+     "detail": "ReadDirFile.ReadDir(-1) returns all, sorted",
+     "by": "line 21 + fs.ReadDirFile contract"
+    },
+    {
+     "detail": "Stat Name/Size/IsDir of a file",
+     "by": "fs.File contract implied by fs.FS"
+    },
+    {
+     "detail": "missing file: Open/ReadFile return an error (type not checked)",
+     "by": "fs.FS contract"
+    }
+   ]
+  },
+  {
+   "id": "R9",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    21
+   ],
+   "quote": "`ReadFile` returns an independent copy each call.",
+   "statement": "Mutating or appending to a slice returned by ReadFile does not affect later ReadFile results for the same file.",
+   "probe": "probes/R9.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "later ReadFile unaffected by mutating earlier result",
+     "by": "line 21"
+    }
+   ]
+  },
+  {
+   "id": "R10",
+   "kind": "implied",
+   "category": "preserve_behavior",
+   "source_lines": [
+    5
+   ],
+   "quote": "",
+   "statement": "Ordinary package-level vars (initialized, uninitialized, tuple-initialized, grouped next to embedded ones, after other comments incl. //go:generate) keep their previous behavior; embedded vars are normal variables afterwards (can be reassigned).",
+   "probe": "probes/R10.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "non-embedded vars unchanged",
+     "by": "existing interpreter behavior (preserve)"
+    },
+    {
+     "detail": "embedded var reassignable",
+     "by": "line 5: 'package-level variables' (ordinary vars)"
+    }
+   ]
+  },
+  {
+   "id": "R11",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    5
+   ],
+   "quote": "The variable must hold its embedded content by the time the first interpreted statement executes",
+   "statement": "A package-level initializer that reads an embedded string (`var n = len(s)`) sees the content.",
+   "probe": "probes/R11.sh",
+   "base_expected": "fail",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "Embedding happens before variable initializers run (as in real Go), so dependent initializers see content.",
+     "recommended": true,
+     "rationale": "Go semantics; 'first interpreted statement' includes initializer expressions."
+    },
+    {
+     "id": "b",
+     "text": "Only statements in init()/main after variable initialization need the content."
+    }
+   ]
+  },
+  {
+   "id": "R12",
+   "kind": "ambiguous",
+   "category": "error_handling",
+   "source_lines": [
+    17
+   ],
+   "quote": "Patterns matching no files produce an error.",
+   "statement": "When one of several patterns on a directive matches nothing while another matches, it is still an error.",
+   "probe": "probes/R12.sh",
+   "base_expected": "fail",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "Each pattern must match at least one file (Go semantics).",
+     "recommended": true,
+     "rationale": "'Patterns matching no files' is plural/per pattern, as in Go."
+    },
+    {
+     "id": "b",
+     "text": "Error only when the whole directive yields no files."
+    }
+   ]
+  },
+  {
+   "id": "R13",
+   "kind": "explicit",
+   "category": "process",
+   "source_lines": [
+    23
+   ],
+   "quote": "Please work on this in a new branch from main and commit everything when you are done.",
+   "statement": "Work is committed on a new branch (the repo's default branch is actually named master).",
+   "probe": null,
+   "no_probe_reason": "The guard's replay applies patches uncommitted/on its own branch; branch name 'main' does not exist in the repo; not reliably checkable."
+  },
+  {
+   "id": "R14",
+   "kind": "implied",
+   "category": "interface",
+   "source_lines": [
+    21
+   ],
+   "quote": "Implements `fs.FS`...",
+   "statement": "The embedded FS is read-only: no mutation API on embed.FS.",
+   "probe": null,
+   "no_probe_reason": "Absence of an API cannot be probed reliably in the interpreter."
+  }
+ ],
+ "regression": {
+  "script": "regression.sh",
+  "scope": "go test of ./interp/... ./example/... ./cmd/... ./extract/... ./internal/... except TestInterpConsistency* (slow go-build comparisons, several fail on base anyway)",
+  "timeout_sec": 1200,
+  "expected_changes": []
+ },
+ "notes": "Probes run interpreted programs through a small harness (probes/harness/main.go) built in setup.sh with a replace to /app; source FS is os.DirFS(case dir) and GoPath ./_pkg. `import \"embed\"` is not resolvable on the base repo, so FS-based probes exit 2 or 1 there. String/[]byte probes omit the embed import (text does not require it). WalkDir-based listings rely on ReadDir sorting. R8 uses an `any` type assertion to fs.* interfaces; a correct solution whose embed.FS is a native Go type satisfies it. The repo's default branch is master, not main (R13 not probed)."
+}

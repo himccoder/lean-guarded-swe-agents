@@ -1,0 +1,108 @@
+{
+ "container_rc": 0,
+ "setup": null,
+ "probes": {
+  "R1": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "Y.Doc({ mapConflictPolicy: 'collect' }) has no getMapConflicts() method\n"
+  },
+  "R2": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "Y.Doc({ mapConflictPolicy: 'collect' }) has no getMapConflicts() method\n"
+  },
+  "R3": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "Y.Doc({ mapConflictPolicy: 'collect' }) has no getMapConflicts() method\n"
+  },
+  "R4": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "Y.Doc({ mapConflictPolicy: 'collect' }) has no getMapConflicts() method\n"
+  },
+  "R5": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "Y.Doc({ mapConflictPolicy: 'collect' }) has no getMapConflicts() method\n"
+  },
+  "R6": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "Y.Doc({ mapConflictPolicy: 'collect' }) has no getMapConflicts() method\n"
+  },
+  "R7": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "error policy: transact(() => { m.setAttr('k',1); m.setAttr('k',2) }) did not throw\n"
+  },
+  "R8": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "error policy, set-set: applyUpdate of a merged update with a conflicting key 'k' did not throw\n"
+  },
+  "R9": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": ""
+  },
+  "R10": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "Y.Doc({ mapConflictPolicy: 'collect' }) has no getMapConflicts() method\n"
+  },
+  "R11": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "Y.Doc({ mapConflictPolicy: 'collect' }) has no getMapConflicts() method\n"
+  },
+  "R12": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "Y.Doc({ mapConflictPolicy: 'collect' }) has no getMapConflicts() method\n"
+  },
+  "R13": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "Y.Doc({ mapConflictPolicy: 'collect' }) has no getMapConflicts() method\n"
+  },
+  "R14": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "Y.Doc({ mapConflictPolicy: 'collect' }) has no getMapConflicts() method\n"
+  },
+  "R15": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "Y.Doc({ mapConflictPolicy: 'collect' }) has no getMapConflicts() method\n"
+  },
+  "R16": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "expected work on a new branch created from main, but the current branch is 'main'\n"
+  }
+ },
+ "regression": {
+  "rc": 0,
+  "n_passed": 237,
+  "log_tail": "  sync protocol doesnt support v2 protocol yet, fallback to v1 encoding\n  sync protocol doesnt support v2 protocol yet, fallback to v1 encoding\npassed 237\n"
+ },
+ "repo_changed": false
+}

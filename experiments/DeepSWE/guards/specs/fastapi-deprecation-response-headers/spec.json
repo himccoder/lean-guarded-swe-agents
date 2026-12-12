@@ -1,0 +1,369 @@
+{
+ "task": "fastapi-deprecation-response-headers",
+ "language": "python",
+ "summary": "Add runtime Deprecation (RFC 8898), Sunset (RFC 8594) and successor Link (RFC 8288) response headers to FastAPI routes, via new sunset/deprecation_date/successor_url params (plus existing deprecated) on routes, routers, include_router and FastAPI(), with nearest-wins inheritance, x-sunset/x-deprecation-date/x-successor-url OpenAPI keys, header preservation/Link merging, and a DeprecationTrackingMiddleware in fastapi/middleware/deprecation.py with get_stats()/reset_stats().",
+ "requirements": [
+  {
+   "id": "R1",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    12
+   ],
+   "quote": "Any route with `deprecated=True` must emit `Deprecation: true`.",
+   "statement": "A GET/POST route declared with deprecated=True returns header 'Deprecation: true' on its responses; routes without any deprecation config emit no Deprecation, Sunset or Link header and are otherwise unchanged.",
+   "probe": "probes/R1.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R2",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    13,
+    14
+   ],
+   "quote": "If `sunset` is set, emit `Sunset` in RFC 7231 date format.",
+   "statement": "A route with sunset=datetime (tz-aware UTC) emits header Sunset in IMF-fixdate form e.g. 'Sat, 15 Mar 2031 12:30:00 GMT'; with or without deprecated=True; no Sunset header when sunset is unset. Naive datetimes are not probed (timezone not specified).",
+   "probe": "probes/R2.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R3",
+   "kind": "explicit",
+   "category": "output_format",
+   "source_lines": [
+    15
+   ],
+   "quote": "Emit `x-sunset` (ISO 8601) in OpenAPI when present.",
+   "statement": "The OpenAPI operation of a route with sunset has key 'x-sunset' whose string value parses as ISO 8601 and equals the datetime; the key is absent otherwise.",
+   "probe": "probes/R2.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R4",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    19,
+    20
+   ],
+   "quote": "If set, emit `Deprecation: <RFC 7231 date>` (not `true`).",
+   "statement": "A route with deprecation_date=datetime emits Deprecation: <IMF-fixdate>, even without deprecated=True.",
+   "probe": "probes/R3.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R5",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    21
+   ],
+   "quote": "`deprecation_date` takes precedence over `deprecated=True`.",
+   "statement": "A route with both deprecated=True and deprecation_date emits Deprecation: <date>, not 'true'.",
+   "probe": "probes/R3.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R6",
+   "kind": "explicit",
+   "category": "output_format",
+   "source_lines": [
+    22
+   ],
+   "quote": "Emit `x-deprecation-date` (ISO 8601) in OpenAPI when present.",
+   "statement": "OpenAPI operation has 'x-deprecation-date' ISO 8601 string equal to the datetime when deprecation_date is set; absent otherwise. (Whether deprecation_date also sets OpenAPI 'deprecated': true is not specified and not probed.)",
+   "probe": "probes/R3.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R7",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    26,
+    27
+   ],
+   "quote": "If set, emit `Link: <url>; rel=\"successor-version\"`.",
+   "statement": "A route with successor_url=U emits header Link exactly '<U>; rel=\"successor-version\"' when the handler sets no Link of its own; no Link when unset.",
+   "probe": "probes/R4.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R8",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    28
+   ],
+   "quote": "Support relative or absolute URLs.",
+   "statement": "successor_url '/v2/rel' and 'https://example.com/v2/abs' are both emitted verbatim inside the Link angle brackets (no rewriting to absolute).",
+   "probe": "probes/R4.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R9",
+   "kind": "explicit",
+   "category": "output_format",
+   "source_lines": [
+    29
+   ],
+   "quote": "Emit `x-successor-url` in OpenAPI when present.",
+   "statement": "OpenAPI operation has 'x-successor-url' equal to the successor_url string; absent otherwise.",
+   "probe": "probes/R4.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R10",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    33,
+    34
+   ],
+   "quote": "Create `DeprecationTrackingMiddleware` in `fastapi/middleware/deprecation.py`.",
+   "statement": "Importable from fastapi.middleware.deprecation, usable via app.add_middleware(DeprecationTrackingMiddleware) with no extra constructor args (standard ASGI middleware ctor). get_stats() maps request path -> {'deprecated_hits': int, 'sunset_hits': int}. Probe locates the instance by walking app.middleware_stack. Key is the request path (static paths used in probes, so a route-template key would coincide).",
+   "probe": "probes/R6.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R11",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    35
+   ],
+   "quote": "Deprecated hits: route has `deprecated=True` or `deprecation_date`.",
+   "statement": "Each request to a route with deprecated=True or deprecation_date increments deprecated_hits by one for that path; routes with neither are not counted.",
+   "probe": "probes/R6.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R12",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    36
+   ],
+   "quote": "Sunset hits: route has `sunset`.",
+   "statement": "Each request to a route with sunset increments sunset_hits by one; a route with both counts in both counters; sunset-only routes do not increase deprecated_hits.",
+   "probe": "probes/R6.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R13",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    37
+   ],
+   "quote": "Only track `\"http\"` scopes; skip others (for example, websocket).",
+   "statement": "A websocket connection through the middleware still works and produces no tracked hits for its path.",
+   "probe": "probes/R7.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R14",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    38
+   ],
+   "quote": "Expose `get_stats()` (copy semantics) and `reset_stats()`.",
+   "statement": "get_stats() returns a copy: mutating the returned dict (inner or outer) does not alter later get_stats(). reset_stats() clears counts so later hits start from zero.",
+   "probe": "probes/R7.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R15",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    42
+   ],
+   "quote": "If response already sets `Deprecation` or `Sunset`, preserve it (case-insensitive check).",
+   "statement": "If the handler returns a Response already carrying Deprecation or Sunset (any header-name case), the route-derived value does not replace it and no duplicate header line is added.",
+   "probe": "probes/R5.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R16",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    43
+   ],
+   "quote": "If response already sets `Link`, merge successor link by appending `, <new_link>` (RFC 8288 style list behavior).",
+   "statement": "Existing Link value V and successor link N=<url>; rel=\"successor-version\" yield a single Link header 'V, N' (existing first), including when existing header name is lowercase.",
+   "probe": "probes/R5.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R17",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    47
+   ],
+   "quote": "Add all three parameters (`sunset`, `deprecation_date`, `successor_url`) everywhere these routing and application APIs are exposed.",
+   "statement": "FastAPI.__init__/include_router/add_api_route/api_route and the 8 HTTP-method decorators, APIRouter.__init__/include_router/add_api_route/api_route and the 8 decorators, and APIRoute.__init__ accept sunset, deprecation_date, successor_url. Probed by inspect.signature. (FastAPI.add_api_websocket_route/websocket decorators are not HTTP-route APIs and not probed.)",
+   "probe": "probes/R9.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R18",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    48
+   ],
+   "quote": "The existing `deprecated` parameter must also follow the same propagation and inheritance rules described below",
+   "statement": "deprecated=True set on FastAPI(), APIRouter(), include_router() or nested routers reaches the route (Deprecation: true) under the same precedence as the new params; covered by the deprecated case in R8-probe.",
+   "probe": "probes/R8.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R19",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    50
+   ],
+   "quote": "Route-level value has highest precedence.",
+   "statement": "Route-level sunset/deprecation_date/successor_url beat include_router, router and FastAPI() values.",
+   "probe": "probes/R8.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R20",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    51
+   ],
+   "quote": "If a route omits a value, it inherits from the nearest ancestor configuration.",
+   "statement": "Routes omitting a value inherit APIRouter(...) value (decorator and add_api_route), and FastAPI() value when no closer ancestor; tested for each of the 4 params independently.",
+   "probe": "probes/R8.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R21",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    52
+   ],
+   "quote": "For included routers, `include_router(...)` parameters apply to omitted route values and override the included router's own defaults.",
+   "statement": "include_router(r, sunset=C) where r=APIRouter(sunset=B) gives C to routes omitting sunset; also overrides FastAPI(A); same for all params.",
+   "probe": "probes/R8.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R22",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    53
+   ],
+   "quote": "In nested routers, nearest-wins precedence applies (inner router over outer router when both specify a value and the route omits it).",
+   "statement": "inner=APIRouter(X=B) included in outer=APIRouter(X=A) included in app: route gets B; inner routes with no value get A; with only FastAPI(A), doubly nested routes get A. Case outer.include_router(inner) then app.include_router(outer, X=C) is not probed (unclear whether C or inner's B).",
+   "probe": "probes/R8.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R23",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    54
+   ],
+   "quote": "`add_api_route` routes inherit router defaults when route-level values are omitted.",
+   "statement": "APIRouter(X=B).add_api_route(...) with no X gets B; FastAPI(X=A).add_api_route gets A; explicit route value wins.",
+   "probe": "probes/R8.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R24",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    55
+   ],
+   "quote": "`FastAPI(...)` constructor parameters serve as the outermost defaults and are inherited by all routes and included routers when no closer ancestor provides a value.",
+   "statement": "FastAPI(X=A) reaches app.get/add_api_route routes, routes of included routers, and doubly nested routes; a router's own value beats it.",
+   "probe": "probes/R8.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R25",
+   "kind": "implied",
+   "category": "preserve_behavior",
+   "source_lines": [
+    1,
+    48
+   ],
+   "quote": "FastAPI currently treats `deprecated=True` as schema metadata only (`\"deprecated\": true`)",
+   "statement": "Existing OpenAPI behavior stays: deprecated True inherited from APIRouter(deprecated=True) / include_router(deprecated=True) yields 'deprecated': true in the operation; routes with no deprecation config have no 'deprecated' key and no Deprecation header. Added headers must not alter behavior for non-deprecated routes.",
+   "probe": "probes/R10.sh",
+   "base_expected": "pass"
+  },
+  {
+   "id": "R26",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    48,
+    50
+   ],
+   "quote": "Route-level value has highest precedence.",
+   "statement": "Existing code computes deprecated as 'route or router or app' so an explicit route deprecated=False cannot override an inherited True. Read together with 'route-level value has highest precedence ... apply independently to deprecated', an explicit False should win.",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "Explicit route deprecated=False overrides inherited deprecated=True (no Deprecation header, no OpenAPI deprecated).",
+     "recommended": true,
+     "rationale": "Lines 49-50 apply route-level-highest precedence to deprecated independently; 'omits' means the None default."
+    },
+    {
+     "id": "b",
+     "text": "deprecated stays OR-combined as before: inherited True cannot be switched off by route False.",
+     "rationale": "Preserves existing 'deprecated or self.deprecated' semantics."
+    }
+   ],
+   "probe": "probes/R11.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R27",
+   "kind": "implied",
+   "category": "new_behavior",
+   "source_lines": [
+    47,
+    51
+   ],
+   "quote": "If a route omits a value, it inherits from the nearest ancestor configuration.",
+   "statement": "Interaction: inherited values (from FastAPI, include_router and APIRouter) of different params combine on one route: all headers emitted, OpenAPI x- keys present for inherited values, and the middleware counts hits for inherited deprecation/sunset.",
+   "probe": "probes/R12.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R28",
+   "kind": "explicit",
+   "category": "process",
+   "source_lines": [
+    57
+   ],
+   "quote": "IMPORTANT: Please work on this in a new branch from main and commit everything when you are done.",
+   "statement": "Work done on a new git branch with everything committed.",
+   "probe": null,
+   "no_probe_reason": "Probes may run on an uncommitted working tree at submit time, and branch name is unspecified; not reliably probeable."
+  }
+ ],
+ "regression": {
+  "script": "regression.sh",
+  "scope": "tests/test_*.py (top-level) files mentioning deprecated/include_router/APIRouter/add_api_route/add_middleware/openapi; excludes docs tutorial tests. ~600 tests, ~10s.",
+  "timeout_sec": 900
+ },
+ "notes": "Probes use tz-aware UTC datetimes only (naive handling unspecified). Middleware instance is found by walking app.middleware_stack after app.add_middleware(DeprecationTrackingMiddleware); an implementation requiring constructor args would be reported as a probe error (exit 2 via guarded -> actually reported as violation). Stats key assumed to be request path. R8 probe is large (every param x many placement combos) so a failure message shows only the first five. The nested+include_router(outer, X=C) case and deprecation_date implying OpenAPI deprecated are intentionally not probed."
+}

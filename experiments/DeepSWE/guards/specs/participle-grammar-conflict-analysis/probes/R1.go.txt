@@ -1,0 +1,43 @@
+//go:build analyze
+
+package participle_test
+
+import (
+	"fmt"
+	"strings"
+	"testing"
+
+	"github.com/alecthomas/participle/v2"
+)
+
+func TestZGZGID_R1(t *testing.T) {
+	zgZGID_try("strings", func() {
+		eq := func(what, got, want string) {
+			if got != want {
+				zgZGID_v("%s: expected %q, got %q", what, got, want)
+			}
+		}
+		eq("ConflictFirstFirst.String()", participle.ConflictFirstFirst.String(), "first/first")
+		eq("ConflictFirstFollow.String()", participle.ConflictFirstFollow.String(), "first/follow")
+		eq("ConflictUnreachable.String()", participle.ConflictUnreachable.String(), "unreachable")
+		eq("SeverityWarning.String()", participle.SeverityWarning.String(), "warning")
+		eq("SeverityError.String()", participle.SeverityError.String(), "error")
+		eq("ConflictLocation{TypeName: \"T\"}.String()", participle.ConflictLocation{TypeName: "T"}.String(), "T")
+		eq("ConflictLocation{TypeName: \"T\", FieldName: \"F\"}.String()", participle.ConflictLocation{TypeName: "T", FieldName: "F"}.String(), "T.F")
+		c := participle.Conflict{Type: participle.ConflictFirstFirst, Severity: participle.SeverityWarning, Message: "msg one",
+			Location: participle.ConflictLocation{TypeName: "T", FieldName: "F"}}
+		eq("Conflict.String() (first/first, warning, T.F)", c.String(), "[warning] first/first at T.F: msg one")
+		c = participle.Conflict{Type: participle.ConflictUnreachable, Severity: participle.SeverityError, Message: "m2",
+			Location: participle.ConflictLocation{TypeName: "Other"}}
+		eq("Conflict.String() (unreachable, error, Other)", c.String(), "[error] unreachable at Other: m2")
+		c = participle.Conflict{Type: participle.ConflictFirstFollow, Severity: participle.SeverityWarning, Message: "m3",
+			Location: participle.ConflictLocation{TypeName: "A", FieldName: "B"}}
+		eq("Conflict.String() (first/follow, warning, A.B)", c.String(), "[warning] first/follow at A.B: m3")
+		if participle.ConflictFirstFirst == participle.ConflictFirstFollow || participle.ConflictFirstFollow == participle.ConflictUnreachable || participle.ConflictFirstFirst == participle.ConflictUnreachable {
+			zgZGID_v("the three ConflictType constants are not distinct")
+		}
+		if participle.SeverityWarning == participle.SeverityError {
+			zgZGID_v("SeverityWarning and SeverityError are not distinct")
+		}
+	})
+}

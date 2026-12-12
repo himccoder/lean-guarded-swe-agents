@@ -1,0 +1,96 @@
+{
+ "container_rc": 0,
+ "setup": null,
+ "probes": {
+  "R0": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "config sequence.shardStrategy/durationHistoryPath/durationHistoryMaxRuns not resolved: got {\"a\":\"time\",\"b\":\"h.json\"}\n"
+  },
+  "R1": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "default of sequence.shardStrategy: expected \"hash\", resolved undefined\ndefault of sequence.balanceShardsByTime: expected false, resolved undefined\ndefault of sequence.recordFileDurations: expected false, resolved undefined\ndefault of sequence.durationBasedSorting: expected false, resolved undefined\ndefault of sequence.durationHistoryTTL: expected 0, resolved undefined\n"
+  },
+  "R2": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "sequence.shardStrategy=\"foo\" is invalid but resolving the config did not throw\nsequence.shardStrategy=5 is invalid but resolving the config did not throw\nsequence.balanceShardsByTime=\"yes\" is invalid but resolving the config did not throw\nsequence.recordFileDurations=\"true\" is invalid but resolving the config did not throw\nsequence.durationBasedSorting=\"no\" is invalid but resolving the config did not throw\n"
+  },
+  "R3": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "sequence {\"balanceShardsByTime\":true,\"groupOrder\":0,\"hooks\":\"stack\"}: expected shardStrategy=time balanceShardsByTime=true, resolved undefined / true\nsequence {\"balanceShardsByTime\":true,\"shardStrategy\":\"hash\",\"groupOrder\":0,\"hooks\":\"stack\"}: expected shardStrategy=hash balanceShardsByTime=false, resolved hash / true\nsequence {\"balanceShardsByTime\":true,\"shardStrategy\":\"round-robin\",\"groupOrder\":0,\"hooks\":\"stack\"}: expected shardStrategy=round-robin balanceShardsByTime=false, resolved round-robin / true\nsequence {\"balanceShardsByTime\":true,\"shardStrategy\":\"affinity\",\"groupOrder\":0,\"hooks\":\"stack\"}: expected shardStrategy=affinity balanceShardsByTime=false, resolved affinity / true\nsequence {\"balanceShardsByTime\":false,\"groupOrder\":0,\"hooks\":\"stack\"}: expected shardStrategy=hash balanceShardsByTime=false, resolved undefined / false\n"
+  },
+  "R4": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "serialized worker config sequence.shardStrategy: expected \"affinity\", got undefined\nserialized worker config sequence.balanceShardsByTime: expected false, got undefined\nserialized worker config sequence.recordFileDurations: expected true, got undefined\nserialized worker config sequence.durationBasedSorting: expected true, got undefined\nserialized worker config sequence.durationHistoryTTL: expected 5000, got undefined\n"
+  },
+  "R5": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "t (duration 0): expected shard1=[test/a.test.ts,test/d.test.ts] shard2=[test/b.test.ts,test/c.test.ts,test/e.test.ts]; observed shard1=[test/a.test.ts,test/b.test.ts,test/e.test.ts] shard2=[test/c.test.ts,test/d.test.ts]\ndurationHistoryPath 'cfg/h.json' (relative to root) was not used: expected shard1=[test/a.test.ts,test/d.test.ts] shard2=[test/b.test.ts,test/c.test.ts,test/e.test.ts]; observed shard1=[test/a.test.ts,test/b.test.ts,test/e.test.ts] shard2=[test/c.test.ts,test/d.test.ts]\nstrategy 'time', no history file, fallback 'equal-split', count 2: expected shard1=[test/a.test.ts,test/c.test.ts,test/e.test.ts,test/g.test.ts] shard2=[test/b.test.ts,test/d.test.ts,test/f.test.ts]; observed shard1=[test/a.test.ts,test/e.test.ts,test/f.test.ts,test/g.test.ts] shard2=[test/b.test.ts,test/c.test.ts,test/d.test.ts]\nstrategy 'time', corrupt history file, fallback 'equal-split', count 2: expected shard1=[test/a.test.ts,test/c.test.ts,test/e.test.ts,test/g.test.ts] shard2=[test/b.test.ts,test/d.test.ts,test/f.test.ts]; observed shard1=[test/a.test.ts,test/e.test.ts,test/f.test.ts,test/g.test.ts] shard2=[test/b.test.ts,test/c.test.ts,test/d.test.ts]\nstrategy 'round-robin', no history file, fallback 'equal-split', count 2: expected shard1=[test/a.test.ts,test/c.test.ts,test/e.test.ts,test/g.test.ts] shard2=[test/b.test.ts,test/d.test.ts,test/f.test.ts]; observed shard1=[test/a.test.ts,test/e.test.ts,test/f.test.ts,test/g.test.ts] shard2=[test/b.test.ts,test/c.test.ts,test/d.test.ts]\n"
+  },
+  "R6": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "time/LPT count 2, durations a=10 b=6 c=4 d=3 (loads tie 10/10 before d -> lowest shard): expected shard1=[test/a.test.ts,test/d.test.ts] shard2=[test/b.test.ts,test/c.test.ts]; observed shard1=[test/a.test.ts,test/b.test.ts] shard2=[test/c.test.ts,test/d.test.ts]\ntime/LPT count 3, durations a=9 b=8 c=7 d=6 e=5 f=4: expected shard1=[test/a.test.ts,test/f.test.ts] shard2=[test/b.test.ts,test/e.test.ts] shard3=[test/c.test.ts,test/d.test.ts]; observed shard1=[test/a.test.ts,test/e.test.ts] shard2=[test/b.test.ts,test/f.test.ts] shard3=[test/c.test.ts,test/d.test.ts]\nbalanceShardsByTime=true (strategy unset) must shard like 'time': expected shard1=[test/a.test.ts,test/f.test.ts] shard2=[test/b.test.ts,test/e.test.ts] shard3=[test/c.test.ts,test/d.test.ts]; observed shard1=[test/a.test.ts,test/e.test.ts] shard2=[test/b.test.ts,test/f.test.ts] shard3=[test/c.test.ts,test/d.test.ts]\n"
+  },
+  "R7": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "round-robin count 3 (bouncing pointer 0,1,2,2,1,0,0 over files sorted by duration desc, path asc on ties): expected shard1=[test/a.test.ts,test/f.test.ts,test/g.test.ts] shard2=[test/b.test.ts,test/e.test.ts] shard3=[test/c.test.ts,test/d.test.ts]; observed shard1=[test/a.test.ts,test/e.test.ts,test/g.test.ts] shard2=[test/b.test.ts,test/f.test.ts] shard3=[test/c.test.ts,test/d.test.ts]\nround-robin count 2 (pointer 0,1,1,0,0,1,1): expected shard1=[test/a.test.ts,test/d.test.ts,test/e.test.ts] shard2=[test/b.test.ts,test/c.test.ts,test/f.test.ts,test/g.test.ts]; observed shard1=[test/a.test.ts,test/e.test.ts,test/f.test.ts,test/g.test.ts] shard2=[test/b.test.ts,test/c.test.ts,test/d.test.ts]\n"
+  },
+  "R8": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "affinity count 3, rules [**/pin/** -> 1, **/pin/x* -> 2, **/far/** -> 99 (clamped to 2)], unmatched files by LPT counting affinity loads: expected shard1=[test/u1.ts,test/u3.ts] shard2=[test/pin/x1.ts,test/u4.ts] shard3=[test/far/y.ts,test/u2.ts]; observed shard1=[test/pin/x1.ts,test/u2.ts] shard2=[test/u3.ts,test/u4.ts] shard3=[test/far/y.ts,test/u1.ts]\naffinity with rules [{\"pattern\":\"**/nomatch/**\",\"shardIndex\":0}] matching no file must fall back to 'time': expected shard1=[test/a.test.ts,test/f.test.ts] shard2=[test/b.test.ts,test/e.test.ts] shard3=[test/c.test.ts,test/d.test.ts]; observed shard1=[test/a.test.ts,test/e.test.ts] shard2=[test/b.test.ts,test/f.test.ts] shard3=[test/c.test.ts,test/d.test.ts]\naffinity with rules [] matching no file must fall back to 'time': expected shard1=[test/a.test.ts,test/f.test.ts] shard2=[test/b.test.ts,test/e.test.ts] shard3=[test/c.test.ts,test/d.test.ts]; observed shard1=[test/a.test.ts,test/e.test.ts] shard2=[test/b.test.ts,test/f.test.ts] shard3=[test/c.test.ts,test/d.test.ts]\n"
+  },
+  "R9": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "isolateSlowThreshold=50, count 3, slow files s1..s4 (>50): expected shards 1 and 2 hold exactly one slow file each, shard 3 holds the 2 extra slow files plus all 3 remaining; observed shard1=[test/r1.test.ts,test/s1.test.ts,test/s3.test.ts] shard2=[test/r3.test.ts,test/s4.test.ts] shard3=[test/r2.test.ts,test/s2.test.ts]\nisolateSlowThreshold=75, count 3, slow s1..s3: expected shards 1,2 one slow file each, shard 3 one slow file plus all remaining (s4,r1,r2,r3); observed shard1=[test/r1.test.ts,test/s1.test.ts,test/s3.test.ts] shard2=[test/r3.test.ts,test/s4.test.ts] shard3=[test/r2.test.ts,test/s2.test.ts]\n"
+  },
+  "R10": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "rebalanceThreshold=0.5, shard loads 9/3: expected ctx.logger.warn message containing 'ratio=0.33' and 'threshold=0.50'; observed warnings: []\nrebalanceThreshold=0.8, shard loads 9/7: expected ctx.logger.warn message containing 'ratio=0.78' and 'threshold=0.80'; observed warnings: []\nrebalanceThreshold=1, shard loads 9/3: expected ctx.logger.warn message containing 'ratio=0.33' and 'threshold=1.00'; observed warnings: []\n"
+  },
+  "R11": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "durationBasedSorting=true, history a=30 b=50 c=10, d absent: expected sort order [b,a,c,d]; observed [a,b,c,d]\ndurationSmoothing='latest': file with observations [500,100,900] should smooth to 100 (between 99 and 101; a tie with a marker also fails); observed order [lo,t,hi] instead of [hi,t,lo]\ndurationSmoothing='average': file with observations [1000,1001] should smooth to 1001 (between 1000 and 1002; a tie with a marker also fails); observed order [lo,t,hi] instead of [hi,t,lo]\ndurationSmoothing='average': file with observations [10,20,31] should smooth to 20 (between 19 and 21; a tie with a marker also fails); observed order [lo,t,hi] instead of [hi,t,lo]\ndurationSmoothing='p95': file with observations [21,20,19,18,17,16,15,14,13,12,11,10,9,8,7,6,5,4,3,2,1] should smooth to 20 (between 19 and 21; a tie with a marker also fails); observed order [lo,t,hi] instead of [hi,t,lo]\n"
+  },
+  "R12": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": "ok\n"
+  },
+  "R13": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "maxRuns=1: expected hist2/h.json[\"a.test.js\"] = {duration:<positive integer ms>, recordedAt:<number>}, got undefined\nmaxRuns=1: expected hist2/h.json[\"b.test.js\"] = {duration:<positive integer ms>, recordedAt:<number>}, got undefined\nrecordFileDurations=true, durationHistoryPath=newdir/deep/h.json: history file missing or not JSON after the run (parent dirs must be created)\n"
+  }
+ },
+ "regression": {
+  "rc": 0,
+  "n_passed": 38,
+  "log_tail": "38 passing\n"
+ },
+ "repo_changed": false
+}

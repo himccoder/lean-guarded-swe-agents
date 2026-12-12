@@ -1,0 +1,32 @@
+[
+ {
+  "desc": "message contains the filter substring",
+  "expr": "try { throw(\"disk full\") } catch e is \"disk\" { \"handled\" }",
+  "want": "handled"
+ },
+ {
+  "desc": "filter equal to the whole message",
+  "expr": "try { throw(\"disk full\") } catch e is \"disk full\" { \"handled\" }",
+  "want": "handled"
+ },
+ {
+  "desc": "filter on a built-in runtime error message",
+  "expr": "try { [1, 2, 3][5] } catch e is \"out of range\" { \"oor\" }",
+  "want": "oor"
+ },
+ {
+  "desc": "filter on a Go function error message",
+  "expr": "try { fail(\"db timeout\") } catch e is \"timeout\" { \"t\" }",
+  "want": "t"
+ },
+ {
+  "desc": "filtered catch binds the error",
+  "expr": "try { int(\"x\") } catch e is \"int\" { errtype(e) }",
+  "want": "conversion"
+ },
+ {
+  "desc": "filtered catch binds the error",
+  "expr": "try { [1][5] } catch e is \"out of range\" { errtype(e) }",
+  "want": "index"
+ }
+]

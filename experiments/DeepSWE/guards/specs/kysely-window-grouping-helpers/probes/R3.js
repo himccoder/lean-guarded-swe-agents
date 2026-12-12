@@ -1,0 +1,11 @@
+// groupByCube/Rollup/GroupingSets compose with groupBy() and each other, in call order
+const { mk, check, finish } = require('./h.js')
+const db = mk()
+const q = () => db.selectFrom('person').select('a')
+check(`groupBy('a').groupByCube('b','c')`, () => q().groupBy('a').groupByCube('b', 'c'), `group by "a", cube("b", "c")`)
+check(`groupByRollup('a','b').groupBy('c')`, () => q().groupByRollup('a', 'b').groupBy('c'), `group by rollup("a", "b"), "c"`)
+check(`groupBy(['a','b']).groupByRollup('c')`, () => q().groupBy(['a', 'b']).groupByRollup('c'), `group by "a", "b", rollup("c")`)
+check(`groupBy('a').groupByGroupingSets(['b'],['c']).groupBy('d')`, () => q().groupBy('a').groupByGroupingSets(['b'], ['c']).groupBy('d'), `group by "a", grouping sets(("b"), ("c")), "d"`)
+check(`groupByCube('a').groupByRollup('b')`, () => q().groupByCube('a').groupByRollup('b'), `group by cube("a"), rollup("b")`)
+check(`groupByCube('a','b') with having and order by`, () => q().groupByCube('a', 'b').having('a', '>', 1).orderBy('a'), `group by cube("a", "b") having "a" > $1 order by "a"`, { inline: false })
+finish()

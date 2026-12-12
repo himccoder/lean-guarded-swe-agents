@@ -1,0 +1,99 @@
+{
+ "container_rc": 0,
+ "setup": {
+  "rc": 0,
+  "log_tail": ""
+ },
+ "probes": {
+  "R0": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "asClass(...).singleton().initializer is not a function\n"
+  },
+  "R1": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "cannot evaluate: asFunction(...).initializer is not a function\n"
+  },
+  "R2": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "cannot evaluate: asFunction(...).initializer is not a function\n"
+  },
+  "R3": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "cannot evaluate: asFunction(...).initializer is not a function\n"
+  },
+  "R4": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "cannot evaluate: asFunction(...).initializer is not a function\n"
+  },
+  "R5": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "cannot evaluate: asFunction(...).initializer is not a function\n"
+  },
+  "R6": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "cannot evaluate: asFunction(...).initializer is not a function\n"
+  },
+  "R7": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "cannot evaluate: asFunction(...).initializer is not a function\n"
+  },
+  "R8": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "cannot evaluate: asFunction(...).initializer is not a function\n"
+  },
+  "R9": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": ""
+  },
+  "R10": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "cannot evaluate: asFunction(...).initializer is not a function\n"
+  },
+  "R11": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "cannot evaluate: asFunction(...).initializer is not a function\n"
+  },
+  "R12": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "cannot evaluate: asFunction(...).initializer is not a function\n"
+  },
+  "R13": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "cannot evaluate: asFunction(...).initializer is not a function\n"
+  }
+ },
+ "regression": {
+  "rc": 0,
+  "n_passed": 158,
+  "log_tail": ""
+ },
+ "repo_changed": false
+}

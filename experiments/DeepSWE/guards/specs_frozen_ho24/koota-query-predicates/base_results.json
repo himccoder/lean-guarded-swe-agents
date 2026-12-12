@@ -1,0 +1,90 @@
+{
+ "container_rc": 0,
+ "setup": null,
+ "probes": {
+  "R1": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "[createPredicate(deps, fn) matches entities that have all deps and fn(dataArray) true; data in deps order] Error: createPredicate is not exported from the koota core package\n[single dependency receives a one-element array] Error: createPredicate is not exported from the koota core package\n"
+  },
+  "R2": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "[each createPredicate call returns a distinct instance that queries independently] Error: createPredicate is not exported from the koota core package\n"
+  },
+  "R3": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "[tags and relations as dependencies throw; data traits do not] AssertionError: createPredicate([Position], fn) with a data trait must not throw: expected [Function] to not throw an error but 'Error: createPredicate is not exporte\u2026' was thrown\n"
+  },
+  "R4": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "[set on a dependency re-evaluates the predicate (query created before the change)] Error: createPredicate is not exported from the koota core package\n[add on a dependency re-evaluates the predicate; remove drops it; re-add matches again] Error: createPredicate is not exported from the koota core package\n"
+  },
+  "R5": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "[Not(predicate) matches entities missing any dependency or where predicate is false] Error: createPredicate is not exported from the koota core package\n[Not(predicate) stays up to date after set/add/remove] Error: createPredicate is not exported from the koota core package\n"
+  },
+  "R6": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "[Or accepts predicates (union), reacts to set] Error: createPredicate is not exported from the koota core package\n[Or mixes predicates with plain traits] Error: createPredicate is not exported from the koota core package\n"
+  },
+  "R7": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "[Added(predicate): entities that newly satisfy the predicate, drained per read] Error: createPredicate is not exported from the koota core package\n[Added(predicate) triggered by adding a dependency; independent predicates sharing one Added; combined with trait] Error: createPredicate is not exported from the koota core package\n[Added(predicate) includes entities that already satisfy it when first queried (like Added(trait))] Error: createPredicate is not exported from the koota core package\n"
+  },
+  "R8": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "[Removed(predicate): entities whose predicate transitioned to false] Error: createPredicate is not exported from the koota core package\n"
+  },
+  "R9": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "[Changed(predicate): any truthiness transition, not value changes that keep the truthiness] Error: createPredicate is not exported from the koota core package\n"
+  },
+  "R10": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "[predicates add no data to the updateEach/readEach tuple] Error: createPredicate is not exported from the koota core package\n"
+  },
+  "R11": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "[set on a dependency inside updateEach defers re-evaluation (enter)] Error: createPredicate is not exported from the koota core package\n[add of a dependency inside updateEach defers re-evaluation] Error: createPredicate is not exported from the koota core package\n[leaving the predicate inside updateEach is deferred too] Error: createPredicate is not exported from the koota core package\n"
+  },
+  "R12": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "[predicates compose with relation pairs] Error: createPredicate is not exported from the koota core package\n[Added(predicate) composes with a relation pair] Error: createPredicate is not exported from the koota core package\n"
+  },
+  "R15": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "work is on 'main' (expected a new branch created from main). no commit beyond the base commit exists on this branch. \nExpected: a new branch from main with all changes committed.\n"
+  }
+ },
+ "regression": {
+  "rc": 0,
+  "n_passed": 137,
+  "log_tail": ""
+ },
+ "repo_changed": false
+}

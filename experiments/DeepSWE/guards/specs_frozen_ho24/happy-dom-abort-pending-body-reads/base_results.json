@@ -1,0 +1,66 @@
+{
+ "container_rc": 0,
+ "setup": null,
+ "probes": {
+  "R1": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "After happyDOM.close with 16 body reads in flight, expected every read to reject with a DOMException named AbortError; 16 did not: Response.text() before any chunk stayed pending; Response.text() after first chunk stayed pending; Response.json() before any chunk stayed pending\n"
+  },
+  "R2": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "After page.close with 16 body reads in flight, expected every read to reject with a DOMException named AbortError; 16 did not: Response.text() before any chunk stayed pending; Response.text() after first chunk stayed pending; Response.json() before any chunk stayed pending\n"
+  },
+  "R3": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "After browser.close with 16 body reads in flight, expected every read to reject with a DOMException named AbortError; 16 did not: Response.text() before any chunk stayed pending; Response.text() after first chunk stayed pending; Response.json() before any chunk stayed pending\n"
+  },
+  "R4": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "After navigate with 16 body reads in flight, expected every read to reject with a DOMException named AbortError; 16 did not: Response.text() before any chunk stayed pending; Response.text() after first chunk stayed pending; Response.json() before any chunk stayed pending\n"
+  },
+  "R5": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "After happyDOM.close with 4 body reads in flight, expected every read to reject with a DOMException named AbortError; 4 did not: Response.formData() before any chunk stayed pending; Response.formData() after first chunk stayed pending; Request.formData() before any chunk stayed pending\nAfter page.close with 4 body reads in flight, expected every read to reject with a DOMException named AbortError; 4 did not: Response.formData() before any chunk stayed pending; Response.formData() after first chunk stayed pending; Request.formData() before any chunk stayed pending\nAfter browser.close with 4 body reads in flight, expected every read to reject with a DOMException named AbortError; 4 did not: Response.formData() before any chunk stayed pending; Response.formData() after first chunk stayed pending; Request.formData() before any chunk stayed pending\nAfter navigate with 4 body reads in flight, expected every read to reject with a DOMException named AbortError; 4 did not: Response.formData() before any chunk stayed pending; Response.formData() after first chunk stayed pending; Request.formData() before any chunk stayed pending\n"
+  },
+  "R6": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": ""
+  },
+  "R7": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "After happyDOM.close, a fully buffered Response (constructed from a string/Buffer before shutdown) .text() should still return its body, got ok with wrong/empty content\nAfter happyDOM.close, a fully buffered Response (constructed from a string/Buffer before shutdown) .json() should still return its body, got err SyntaxError:SyntaxError:Unexpected end of JSON input\nAfter happyDOM.close, a fully buffered Response (constructed from a string/Buffer before shutdown) .arrayBuffer() should still return its body, got ok with wrong/empty content\nAfter happyDOM.close, a fully buffered Response (constructed from a string/Buffer before shutdown) .blob() should still return its body, got ok with wrong/empty content\nAfter happyDOM.close, a fully buffered Response (constructed from a string/Buffer before shutdown) .buffer() should still return its body, got ok with wrong/empty content\nAfter page.close, a fully buffered Response (constructed from a string/Buffer before shutdown) .text() should still return its body, got ok with wrong/empty content\nAfter page.close, a fully buffered Response (constructed from a string/Buffer before shutdown) .json() should still return its body, got err SyntaxError\n"
+  },
+  "R8": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": ""
+  },
+  "R9": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": ""
+  }
+ },
+ "regression": {
+  "rc": 0,
+  "n_passed": 902,
+  "log_tail": ""
+ },
+ "repo_changed": false
+}

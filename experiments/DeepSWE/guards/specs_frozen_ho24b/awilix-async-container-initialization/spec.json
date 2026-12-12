@@ -1,0 +1,400 @@
+{
+ "task": "awilix-async-container-initialization",
+ "version": 2,
+ "language": "typescript",
+ "summary": "Adds BuildResolver.initializer(fn) and AwilixContainer.initialize({concurrency}) to awilix. initialize() builds a dependency graph, groups initializer-bearing services into levels, runs each level in parallel limited by concurrency, returns {totalDuration, metrics:{name:{duration, level}}}, rolls back (dispose in reverse) on failure, and adds AwilixNotInitializedError / AwilixInitializationError.",
+ "setup": "probes/setup.sh",
+ "requirements": [
+  {
+   "id": "R0",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    1,
+    4,
+    13
+   ],
+   "quote": "Add support for asynchronous initialization of container registrations with automatic dependency-aware startup ordering",
+   "statement": "asClass(X).singleton().initializer(fn) exists; container.initialize({concurrency: 5}) runs the example from the text and returns an object with numeric totalDuration, metrics.database.duration and metrics.database.level; afterwards resolve('database') is the connected instance. Exit 1 if the project does not build (no emitted lib/awilix.js), the entry points are missing or the example fails.",
+   "probe": "probes/R0.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "initializer() chains after .singleton() on asClass",
+     "by": "lines 4-6 example"
+    },
+    {
+     "detail": "initialize({concurrency:5}) resolves to an object with totalDuration, metrics.<name>.duration and .level, all numbers",
+     "by": "lines 13-16 print these fields; 'duration' and 'level' are numeric by their meaning (level: 'levels' N / N+1, line 21)"
+    },
+    {
+     "detail": "resolve('database') returns the instance (connect() called) after initialize()",
+     "by": "lines 7-10 initializer awaits instance.connect() and returns instance"
+    }
+   ]
+  },
+  {
+   "id": "R1",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    27,
+    28
+   ],
+   "quote": "The initializer function receives the resolved instance and may return a replacement\n Works with both `asFunction()` and `asClass()` resolvers",
+   "statement": "For asClass and asFunction singletons: the initializer is called exactly once with the resolved instance (an instance of the class for asClass); if it returns a different object, resolve() afterwards returns that replacement, if it returns the instance itself resolve() returns it. A dependent service receives the dependency's replacement.",
+   "probe": "probes/R1.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "initializer called once with the resolved instance",
+     "by": "line 27 'receives the resolved instance'"
+    },
+    {
+     "detail": "resolve after initialize returns the replacement",
+     "by": "line 27 'may return a replacement'"
+    },
+    {
+     "detail": "a dependent sees the replacement object of its dependency",
+     "by": "every reading of 'replacement' (line 27) means the replacement is what the container hands out; dependents resolve through the container"
+    }
+   ]
+  },
+  {
+   "id": "R2",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    21
+   ],
+   "quote": "The initialization respects the dependency graph by organizing services into \"levels\", all services at level N must complete before level N+1 begins. Within each level, services initialize in parallel.",
+   "statement": "On a graph with several chains/diamond and independent services (CLASSIC injection, dependencies = constructor/function parameter names): a dependent has a strictly higher metrics level than each dependency; for any two services with level(x) < level(y) in the reported metrics, x's initializer finishes before y's starts; and 3 independent services with concurrency 5 are all in flight at once (barrier).",
+   "probe": "probes/R2.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "for reported levels x<y, all of x finishes before y starts",
+     "by": "line 21 'all services at level N must complete before level N+1 begins' (checked against the implementation's own reported levels, so the level numbering is not assumed)"
+    },
+    {
+     "detail": "a dependent has a higher level than its dependency",
+     "by": "line 21 'respects the dependency graph' and 'level N+1 after N'; a dependent must start after its dependency completes"
+    },
+    {
+     "detail": "dependencies are discovered from CLASSIC-mode parameter names",
+     "by": "existing awilix injection (functions/classes resolved by parameter name in CLASSIC mode); line 21 'dependency graph'"
+    },
+    {
+     "detail": "services in one level run in parallel (3 independent services all in flight with concurrency 5)",
+     "by": "line 21 'Within each level, services initialize in parallel' and line 13 concurrency: 5"
+    }
+   ]
+  },
+  {
+   "id": "R3",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    21
+   ],
+   "quote": "The `concurrency` option limits the maximum number of parallel initializers running simultaneously within a level.",
+   "statement": "7 independent services, initialize({concurrency: N}) for N = 1, 2, 3: all 7 initializers complete and never more than N are running simultaneously.",
+   "probe": "probes/R3.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "max in-flight <= N and all 7 complete",
+     "by": "line 21 'limits the maximum number of parallel initializers running simultaneously'"
+    }
+   ]
+  },
+  {
+   "id": "R4",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    19
+   ],
+   "quote": "If any initializer throws or rejects, the container calls `dispose()` on all already-initialized services (in reverse order).",
+   "statement": "Chain a<-b<-c<-d with the failure at d, c or b, by sync throw and by rejection, with concurrency 5 and 1: initialize() fails; every service initialized before the failing one has its disposer called (the registered .disposer(); an instance dispose() method is also accepted, counted once per service), in the reverse of initialization order; services after the failing one (never initialized) are not disposed.",
+   "probe": "probes/R4.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "initialize() fails when an initializer throws or rejects",
+     "by": "line 19 'throws or rejects'"
+    },
+    {
+     "detail": "disposers of earlier chain services are called, in reverse order of initialization (chain order is the only possible init order)",
+     "by": "line 19 'already-initialized services (in reverse order)'"
+    },
+    {
+     "detail": "never-initialized services are not disposed",
+     "by": "line 19 'already-initialized'"
+    },
+    {
+     "detail": "'dispose()' means the registration's disposer (or instance dispose method)",
+     "by": "existing awilix .disposer() concept; see R_A1 for the alternative"
+    }
+   ]
+  },
+  {
+   "id": "R5",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    19
+   ],
+   "quote": "When a failure occurs within a level, other in-flight initializers in that level are allowed to complete before rollback begins.",
+   "statement": "Level 1 has x (fails after 10ms) and y (completes after 250ms), both depending on a: y runs to completion; no disposer (e.g. a's) runs and initialize() does not reject before y has finished. Exit 2 if y never started.",
+   "probe": "probes/R5.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "y reaches its end, a's disposal and the rejection come after y's end",
+     "by": "line 19 'other in-flight initializers in that level are allowed to complete before rollback begins'"
+    },
+    {
+     "detail": "y is in flight when x fails (parallel level, concurrency 5)",
+     "by": "line 21 parallel within a level; probe exits 2 if y never started"
+    }
+   ]
+  },
+  {
+   "id": "R6",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    19
+   ],
+   "quote": "Errors thrown by disposers during rollback do not override the original initialization error.",
+   "statement": "a's disposer throws (sync) or rejects (async); b (depends on a) fails with error E: initialize() rejects with an AwilixInitializationError whose cause is E and whose message does not come from the disposer.",
+   "probe": "probes/R6.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "error is AwilixInitializationError with err.cause === original",
+     "by": "lines 19 and 32"
+    },
+    {
+     "detail": "disposer error text not in the message",
+     "by": "line 19 'do not override the original initialization error'"
+    }
+   ]
+  },
+  {
+   "id": "R7",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    24
+   ],
+   "quote": "`initialize()` is idempotent, calling it multiple times after success returns immediately",
+   "statement": "After a successful initialize() (initializer takes 500 ms), a second and third call do not throw, do not rerun initializers, and the second returns in under 250 ms.",
+   "probe": "probes/R7.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "no rerun, no throw, returns within 250ms (initializer 500ms)",
+     "by": "line 24 'idempotent ... returns immediately'"
+    }
+   ]
+  },
+  {
+   "id": "R8",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    25
+   ],
+   "quote": "Scoped containers can be initialized independently; parent container's singletons are not reinitialized",
+   "statement": "root registers singleton s and scoped x (both with initializers); root.initialize(); then two scopes each initialize(): s's initializer is called once in total; each scope's resolve('x') is an initialized, scope-specific instance; s is still the shared initialized instance.",
+   "probe": "probes/R8.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "s initializer runs once overall",
+     "by": "line 25 'parent container's singletons are not reinitialized'"
+    },
+    {
+     "detail": "each scope initializes its own scoped x after scope.initialize()",
+     "by": "line 25 'Scoped containers can be initialized independently'"
+    }
+   ]
+  },
+  {
+   "id": "R9",
+   "kind": "explicit",
+   "category": "preserve_behavior",
+   "source_lines": [
+    26
+   ],
+   "quote": "Services without initializers can be resolved before `initialize()` is called",
+   "statement": "asValue/asFunction/asClass registrations without initializers resolve normally with no initialize() call (cradle too); in a container that also has an initializer-bearing registration, plain registrations still resolve before initialize() and after it.",
+   "probe": "probes/R9.sh",
+   "base_expected": "pass",
+   "pinned": [
+    {
+     "detail": "plain registrations resolve before initialize()",
+     "by": "line 26"
+    },
+    {
+     "detail": "existing resolve/cradle behavior for plain registrations unchanged",
+     "by": "pre-existing public API (base passes)"
+    }
+   ]
+  },
+  {
+   "id": "R10",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    31
+   ],
+   "quote": "Resolving an uninitialized service throws AwilixNotInitializedError with message containing \"not initialized\"",
+   "statement": "A registration with an initializer, resolved via resolve() or cradle before initialize(): throws an error whose class name is AwilixNotInitializedError and whose message contains 'not initialized' (singleton asFunction, singleton asClass, scoped asFunction); after initialize() it resolves.",
+   "probe": "probes/R10.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "error identified by constructor name AwilixNotInitializedError (the module exporting it is not pinned)",
+     "by": "line 31; awilix errors set name = constructor name"
+    },
+    {
+     "detail": "message contains 'not initialized'",
+     "by": "line 31 quoted"
+    },
+    {
+     "detail": "applies to both resolve() and cradle access, all three kinds",
+     "by": "line 31 'Resolving an uninitialized service'"
+    }
+   ]
+  },
+  {
+   "id": "R11",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    32
+   ],
+   "quote": "Initialization failures throw AwilixInitializationError with message containing the registration name and original error message; the original error is exposed via err.cause",
+   "statement": "For asFunction and asClass, sync throw and rejection, failing at the only service and at a second-level service: initialize() fails with name AwilixInitializationError, message containing the registration name and the original message, and err.cause === the original error.",
+   "probe": "probes/R11.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "name AwilixInitializationError",
+     "by": "line 32"
+    },
+    {
+     "detail": "message includes registration name and original message",
+     "by": "line 32 'message containing the registration name and original error message'"
+    },
+    {
+     "detail": "err.cause is the original error object (identity)",
+     "by": "line 32 'the original error is exposed via err.cause'"
+    }
+   ]
+  },
+  {
+   "id": "R12",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    33
+   ],
+   "quote": "Re-initialization after failure throws with message matching /previously failed|Cannot re-initialize/",
+   "statement": "After initialize() failed, a second initialize() throws/rejects with a message matching /previously failed|Cannot re-initialize/.",
+   "probe": "probes/R12.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "second call fails with message matching the regex",
+     "by": "line 33 quoted"
+    }
+   ]
+  },
+  {
+   "id": "R13",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    36
+   ],
+   "quote": "Circular dependencies detected during initialization graph construction must throw AwilixResolutionError, and such graph-build failures must not transition the container into a failed state, allowing initialize() to be retried.",
+   "statement": "a(b) <-> b(a) both with initializers (CLASSIC): initialize() throws AwilixResolutionError (instanceof exported class); a retry does not throw the /previously failed|Cannot re-initialize/ error; after re-registering a without dependencies, initialize() succeeds and a, b resolve.",
+   "probe": "probes/R13.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "error instanceof AwilixResolutionError",
+     "by": "line 36"
+    },
+    {
+     "detail": "retry is not in failed state, and succeeds after the cycle is removed by re-registering a",
+     "by": "line 36 'must not transition the container into a failed state, allowing initialize() to be retried'; register() overwrites existing registrations (existing behavior)"
+    }
+   ]
+  },
+  {
+   "id": "RA1",
+   "kind": "ambiguous",
+   "category": "error_handling",
+   "source_lines": [
+    19
+   ],
+   "quote": "the container calls `dispose()` on all already-initialized services",
+   "statement": "What 'calls dispose()' means: the registered disposer (resolver.dispose via .disposer()) vs. container.dispose() vs. an instance.dispose method.",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "The registration's disposer (.disposer(fn)) is called with the instance; an instance dispose() method is also accepted by the probe (counted once).",
+     "recommended": true,
+     "rationale": "awilix already defines disposers via .disposer(); container.dispose() exists with that exact name and calls resolver disposers on cached entries"
+    },
+    {
+     "id": "b",
+     "text": "container.dispose() is called as a whole (clearing caches)."
+    },
+    {
+     "id": "c",
+     "text": "Only an instance.dispose() method is called."
+    }
+   ],
+   "probe": null,
+   "no_probe_reason": "semantics of 'dispose()' unclear; R4 probes the tolerant reading (a)"
+  },
+  {
+   "id": "RA2",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    13,
+    21
+   ],
+   "quote": "The `concurrency` option limits the maximum number of parallel initializers running simultaneously within a level.",
+   "statement": "Base of level numbers (0 vs 1) and default concurrency are unspecified.",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "Level numbering is whatever the implementation reports; only relative order is relied upon.",
+     "recommended": true,
+     "rationale": "text never says the first level is 0 or 1"
+    },
+    {
+     "id": "b",
+     "text": "Level 0 is the first level."
+    }
+   ],
+   "probe": null,
+   "no_probe_reason": "no stated value"
+  }
+ ],
+ "regression": {
+  "script": "regression.sh",
+  "scope": "the whole existing jest suite (src/__tests__) via ts-jest",
+  "timeout_sec": 900,
+  "expected_changes": []
+ },
+ "notes": "Probes compile src with tsc into $GUARD_SHARED/lib (type errors do not block emission) and drive the compiled JS with node. Dependencies are expressed with CLASSIC injection parameter names; an implementation that discovers dependencies only by another mechanism (e.g. PROXY destructuring only) would exit 2/1 on graph probes. Error classes are identified by .name because their export location is not stated. Disposal is probed via .disposer() and instance.dispose() (either)."
+}

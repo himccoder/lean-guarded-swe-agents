@@ -1,0 +1,76 @@
+//go:build analyze
+
+package participle_test
+
+import (
+	"fmt"
+	"strings"
+	"testing"
+
+	"github.com/alecthomas/participle/v2"
+)
+
+type ZgZGIDDup struct {
+	A string `@Ident | @Ident`
+}
+type ZgZGIDOpt struct {
+	A string `@Ident?`
+	B string `@Ident`
+}
+type ZgZGIDSeq struct {
+	A string `@Ident "=" @Int | @Ident "(" @Int`
+}
+
+func TestZGZGID_R7(t *testing.T) {
+	zgZGID_try("fields", func() {
+		for _, g := range []struct {
+			desc, typ string
+			rep       *participle.AnalysisReport
+		}{
+			{"`@Ident | @Ident`", "ZgZGIDDup", zgZGID_run[ZgZGIDDup]("dup")},
+			{"`@Ident?` then `@Ident`", "ZgZGIDOpt", zgZGID_run[ZgZGIDOpt]("opt")},
+			{"`@Ident \"=\" @Int | @Ident \"(\" @Int`", "ZgZGIDSeq", zgZGID_run[ZgZGIDSeq]("seq")},
+		} {
+			if g.rep == nil {
+				continue
+			}
+			if len(g.rep.Conflicts) == 0 {
+				zgZGID_n("grammar %s: no conflicts to inspect", g.desc)
+				continue
+			}
+			for i, c := range g.rep.Conflicts {
+				what := fmt.Sprintf("grammar %s, conflict #%d (%s)", g.desc, i, c.Type)
+				if c.Message == "" || c.GrammarSnippet == "" || c.Example == "" || c.Suggestion == "" || c.Location.TypeName == "" {
+					zgZGID_v("%s: all string fields must be non-empty, got Message=%q GrammarSnippet=%q Example=%q Suggestion=%q TypeName=%q", what, c.Message, c.GrammarSnippet, c.Example, c.Suggestion, c.Location.TypeName)
+				}
+				if len(c.GrammarSnippet) < 4 {
+					zgZGID_v("%s: GrammarSnippet must be at least 4 characters, got %q", what, c.GrammarSnippet)
+				}
+				if len(strings.Fields(c.Suggestion)) < 2 {
+					zgZGID_v("%s: Suggestion must be multi-word, got %q", what, c.Suggestion)
+				}
+				if c.Location.TypeName != g.typ {
+					zgZGID_v("%s: Location.TypeName should be the Go struct type containing the conflict %q, got %q", what, g.typ, c.Location.TypeName)
+				}
+				wantLoc := c.Location.TypeName
+				if c.Location.FieldName != "" {
+					wantLoc += "." + c.Location.FieldName
+				}
+				if c.Location.String() != wantLoc {
+					zgZGID_v("%s: Location.String() should be %q, got %q", what, wantLoc, c.Location.String())
+				}
+				wantSev := participle.SeverityWarning
+				if c.Type == participle.ConflictUnreachable {
+					wantSev = participle.SeverityError
+				}
+				if c.Severity != wantSev {
+					zgZGID_v("%s: severity should be %s, got %s", what, wantSev, c.Severity)
+				}
+				want := "[" + c.Severity.String() + "] " + c.Type.String() + " at " + c.Location.String() + ": " + c.Message
+				if c.String() != want {
+					zgZGID_v("%s: Conflict.String() should be %q, got %q", what, want, c.String())
+				}
+			}
+		}
+	})
+}

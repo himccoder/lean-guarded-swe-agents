@@ -1,0 +1,97 @@
+package services_test
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/getarcaneapp/arcane/backend/internal/models"
+)
+
+func TestGuardR5(t *testing.T) {
+	ctx := gctx()
+	type tc struct {
+		name     string
+		mutate   func(c *models.ContainerConfig)
+		dtype    string
+		field    string
+		severity string
+	}
+	cases := []tc{
+		{"image", func(c *models.ContainerConfig) { c.Image = "nginx:2.0" }, "image_changed", "", "critical"},
+		{"env", func(c *models.ContainerConfig) { c.Env = []string{"A=1", "B=3"} }, "env_changed", "", "high"},
+		{"env-added", func(c *models.ContainerConfig) { c.Env = []string{"A=1", "B=2", "C=3"} }, "env_changed", "", "high"},
+		{"network", func(c *models.ContainerConfig) { c.NetworkMode = "host" }, "network_changed", "", "high"},
+		{"ports", func(c *models.ContainerConfig) { c.Ports = []string{"80:80", "443:8443"} }, "config_changed", "ports", "high"},
+		{"volumes", func(c *models.ContainerConfig) { c.Volumes = []string{"/d:/d"} }, "config_changed", "volumes", "high"},
+		{"memory", func(c *models.ContainerConfig) { c.MemoryLimit = 1024 }, "resource_changed", "memoryLimit", "medium"},
+		{"cpu", func(c *models.ContainerConfig) { c.CpuLimit = 2.5 }, "resource_changed", "cpuLimit", "medium"},
+		{"restart", func(c *models.ContainerConfig) { c.RestartPolicy = "no" }, "restart_policy_changed", "", "medium"},
+		{"label", func(c *models.ContainerConfig) { c.Labels = map[string]string{"tier": "be"} }, "label_changed", "", "low"},
+	}
+	// each field on its own: exactly one record with the right type/field/severity
+	for i, c := range cases {
+		svc, _ := gnewSvc(t)
+		env := "env"
+		bl, err := svc.CaptureBaselineFromConfigs(ctx, env, "b", "", "u", map[string]models.ContainerConfig{"web": gfull(), "same": gfull()})
+		if err != nil || bl == nil {
+			t.Fatalf("VIOLATION: capture failed: %v", err)
+		}
+		live := gfull()
+		c.mutate(&live)
+		snap, err := svc.DetectDriftFromConfigs(ctx, env, map[string]models.ContainerConfig{"web": live, "same": gfull()})
+		if err != nil || snap == nil {
+			t.Fatalf("VIOLATION: DetectDriftFromConfigs failed for %s change: %v", c.name, err)
+		}
+		recs, err := svc.GetActiveDrifts(ctx, env)
+		if err != nil {
+			t.Fatalf("VIOLATION: GetActiveDrifts: %v", err)
+		}
+		if len(recs) != 1 {
+			t.Errorf("VIOLATION: changing only %s on container web should yield exactly 1 drift record, got %d: %s", c.name, len(recs), gtypes(recs))
+			continue
+		}
+		r := recs[0]
+		if r.DriftType != c.dtype || r.Field != c.field || r.Severity != c.severity || r.Status != "detected" || r.ContainerName != "web" || r.EnvironmentID != env || r.BaselineID != bl.ID || r.DetectedAt.IsZero() || r.ResolvedAt != nil || r.ID == "" {
+			t.Errorf("VIOLATION: %s change: got type=%q field=%q severity=%q status=%q container=%q env=%q baselineMatch=%v detectedAtSet=%v resolvedAtNil=%v; want type=%q field=%q severity=%q status=detected container=web", c.name, r.DriftType, r.Field, r.Severity, r.Status, r.ContainerName, r.EnvironmentID, r.BaselineID == bl.ID, !r.DetectedAt.IsZero(), r.ResolvedAt == nil, c.dtype, c.field, c.severity)
+		}
+		if c.name == "image" && (!strings.Contains(r.ExpectedValue, "nginx:1.0") || !strings.Contains(r.ActualValue, "nginx:2.0")) {
+			t.Errorf("VIOLATION: image_changed record should carry expected \"nginx:1.0\" and actual \"nginx:2.0\"; got expected=%q actual=%q", r.ExpectedValue, r.ActualValue)
+		}
+		if snap.DriftedContainers != 1 || snap.CompliantContainers != 1 || snap.TotalContainers != 2 {
+			t.Errorf("VIOLATION: %s change on 1 of 2 containers: snapshot total=%d compliant=%d drifted=%d, want 2/1/1", c.name, snap.TotalContainers, snap.CompliantContainers, snap.DriftedContainers)
+		}
+		sev := map[string]int{"critical": snap.CriticalDrifts, "high": snap.HighDrifts, "medium": snap.MediumDrifts, "low": snap.LowDrifts}
+		for k, v := range sev {
+			want := 0
+			if k == c.severity {
+				want = 1
+			}
+			if v != want {
+				t.Errorf("VIOLATION: %s change: snapshot %sDrifts=%d, want %d", c.name, k, v, want)
+			}
+		}
+		_ = i
+	}
+
+	// all fields changed at once: one record per changed field (9)
+	svc, _ := gnewSvc(t)
+	if _, err := svc.CaptureBaselineFromConfigs(ctx, "env", "b", "", "u", map[string]models.ContainerConfig{"web": gfull()}); err != nil {
+		t.Fatalf("VIOLATION: capture failed: %v", err)
+	}
+	live := models.ContainerConfig{
+		Image: "nginx:1.1", RestartPolicy: "unless-stopped", NetworkMode: "host",
+		Env: []string{"A=1", "B=3"}, Ports: []string{"80:81"}, Volumes: []string{"/x:/d"},
+		Labels: map[string]string{"tier": "be"}, MemoryLimit: 1024, CpuLimit: 2.0,
+	}
+	snap, err := svc.DetectDriftFromConfigs(ctx, "env", map[string]models.ContainerConfig{"web": live})
+	if err != nil || snap == nil {
+		t.Fatalf("VIOLATION: DetectDriftFromConfigs failed: %v", err)
+	}
+	recs, _ := svc.GetActiveDrifts(ctx, "env")
+	if len(recs) != 9 {
+		t.Errorf("VIOLATION: changing all 9 config fields of one container should create 9 drift records (one per changed field), got %d: %s", len(recs), gtypes(recs))
+	}
+	if snap.CriticalDrifts != 1 || snap.HighDrifts != 4 || snap.MediumDrifts != 3 || snap.LowDrifts != 1 || snap.CompliantContainers != 0 || snap.DriftedContainers != 1 || snap.ComplianceScore != 0 {
+		t.Errorf("VIOLATION: all-fields-changed snapshot: critical=%d high=%d medium=%d low=%d compliant=%d drifted=%d score=%v; want 1/4/3/1, compliant 0, drifted 1, score 0", snap.CriticalDrifts, snap.HighDrifts, snap.MediumDrifts, snap.LowDrifts, snap.CompliantContainers, snap.DriftedContainers, snap.ComplianceScore)
+	}
+}

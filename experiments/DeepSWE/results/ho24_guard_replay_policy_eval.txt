@@ -1,0 +1,29 @@
+task                                         hidden  explicit_only        default         strict  blocking reasons (default)
+adaptix-name-mapping-aliases                      1     accept(TN)     accept(TN)     REFUSE(FP)  
+anko-default-function-arguments                   1     REFUSE(FP)     REFUSE(FP)     REFUSE(FP)  R3
+anko-typed-variable-bindings                      1     REFUSE(FP)     REFUSE(FP)     REFUSE(FP)  R10
+arcane-drift-detection-baselines                  1     accept(TN)     accept(TN)     accept(TN)  
+arktype-json-schema-refs-dependencies             0     REFUSE(TP)     REFUSE(TP)     REFUSE(TP)  R15
+bandit-interprocedural-taint-checks               1     REFUSE(FP)     REFUSE(FP)     REFUSE(FP)  R2
+fastapi-deprecation-response-headers              1     accept(TN)     accept(TN)     accept(TN)  
+go-critic-doc-link-checker                        0     accept(FN)     accept(FN)     accept(FN)  
+happy-dom-abort-pending-body-reads                1     accept(TN)     REFUSE(FP)     REFUSE(FP)   +1 regressions
+happy-dom-deterministic-intersectionobserver      1     accept(TN)     REFUSE(FP)     REFUSE(FP)   +5 regressions
+kombu-virtual-queue-dead-lettering                1     accept(TN)     accept(TN)     accept(TN)  
+koota-pair-relation-tracking                      0     accept(FN)     accept(FN)     REFUSE(TP)   | adv R7
+koota-query-predicates                            1     accept(TN)     accept(TN)     accept(TN)  
+mnamer-daemon-watch-lifecycle                     1     accept(TN)     accept(TN)     accept(TN)  
+opa-template-string-reconstruction                1     accept(TN)     accept(TN)     accept(TN)  
+optique-conditional-option-dependencies           0     REFUSE(TP)     REFUSE(TP)     REFUSE(TP)  R7
+prometheus-typed-label-sorting                    1     REFUSE(FP)     REFUSE(FP)     REFUSE(FP)  R4
+python-statemachine-state-data-scoping            0     REFUSE(TP)     REFUSE(TP)     REFUSE(TP)  R1,R2,R3,R4,R5,R6,R7,R15,R17 | adv R8,R22
+superjson-error-stack-serialization               1     REFUSE(FP)     REFUSE(FP)     REFUSE(FP)  R5
+ts-pattern-match-each                             1     accept(TN)     accept(TN)     accept(TN)  
+vulture-persistent-analysis-cache                 1     accept(TN)     accept(TN)     accept(TN)  
+wasmi-trap-coredumps                              1     accept(TN)     accept(TN)     accept(TN)  
+wazero-multi-module-snapshots                     1     accept(TN)     REFUSE(FP)     REFUSE(FP)   +1 regressions
+yjs-map-conflict-detection                        1     REFUSE(FP)     REFUSE(FP)     REFUSE(FP)  R4,R8,R11
+
+explicit_only  TP 3  FN 2  FP 6  TN 13
+default        TP 3  FN 2  FP 9  TN 10
+strict         TP 4  FN 1  FP 10  TN 9

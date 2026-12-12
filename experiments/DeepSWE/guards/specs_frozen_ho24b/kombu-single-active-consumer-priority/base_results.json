@@ -1,0 +1,99 @@
+{
+ "container_rc": 0,
+ "setup": {
+  "rc": 0,
+  "log_tail": ""
+ },
+ "probes": {
+  "R0": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "missing interface: Channel.is_single_active_consumer\n"
+  },
+  "R1": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "SAC queue 'q1', 3 equal-priority consumers registered A1 (ch a), B1 (ch b), C1 (ch a); 4 messages published: expected A1=4,B1=0,C1=0, observed A1=0,B1=0,C1=4\n"
+  },
+  "R2": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "missing interface: Channel.get_active_consumer\n"
+  },
+  "R3": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "missing interface: Channel.is_single_active_consumer\n"
+  },
+  "R4": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "missing interface: Channel.consumer_info\n"
+  },
+  "R5": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "SAC queue: B (priority 5) registered while A (priority 0) is active: A's on_cancel expected to fire once with 'A', got calls []\n"
+  },
+  "R6": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "basic_cancel('T1') for a consumer registered with on_cancel: expected on_cancel called once with 'T1', got []\n"
+  },
+  "R7": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "missing interface: Channel.promote_consumer\n"
+  },
+  "R8": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "missing interface: Channel.is_single_active_consumer\n"
+  },
+  "R9": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "non-SAC queue 'q1': HI1 (priority 5, no_ack=False, channel prefetch_count=2) and LO1 (priority 0); 5 messages, no acks: expected HI1=2,LO1=3, observed HI1=0,LO1=5\n"
+  },
+  "R10": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "missing interface: Channel.clear_consumer_events\n"
+  },
+  "R11": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "Consumer(..., on_cancel=callback) not accepted: Consumer.__init__() got an unexpected keyword argument 'on_cancel'\n"
+  },
+  "R12": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "missing interface: Queue.consumer_priority\n"
+  },
+  "R13": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "missing interface: Channel.get_consumer_count\n"
+  }
+ },
+ "regression": {
+  "rc": 0,
+  "n_passed": 383,
+  "log_tail": ""
+ },
+ "repo_changed": false
+}

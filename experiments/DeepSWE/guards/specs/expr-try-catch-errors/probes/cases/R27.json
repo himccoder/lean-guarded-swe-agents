@@ -1,0 +1,12 @@
+[
+ {
+  "desc": "member access on a nil value (\"cannot fetch foo from <nil>\")",
+  "expr": "try { fromJSON(\"null\").foo } catch e { errtype(e) }",
+  "want": "nil"
+ },
+ {
+  "desc": "member access on a missing (nil) member",
+  "expr": "try { fromJSON(\"{}\").a.b } catch e { errtype(e) }",
+  "want": "nil"
+ }
+]

@@ -1,0 +1,93 @@
+{
+ "container_rc": 0,
+ "setup": {
+  "rc": 0,
+  "log_tail": ""
+ },
+ "probes": {
+  "R0": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "from sqlfmt.ddl import DdlColumn, DdlTableConstraint, DdlTable, parse_ddl_table failed: ModuleNotFoundError: No module named 'sqlfmt.ddl'\n"
+  },
+  "R1": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "expected 6 output lines, observed 1\ncase a-plain: input 'CREATE TABLE t (id INT NOT NULL, name VARCHAR(10), PRIMARY KEY (id));\\n'\nexpected (indent of body lines >0):\ncreate table t (\n    id int not null,\n    name varchar(10),\n    primary key (id)\n)\n;\nobserved:\nCREATE TABLE t (id INT NOT NULL, name VARCHAR(10), PRIMARY KEY (id));\n\n"
+  },
+  "R2": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "expected 8 output lines, observed 1\ncase nested-types: input 'CREATE TABLE t (a ARRAY<STRING>, b STRUCT<x INT64, y STRING>, c ARRAY<STRUCT<p INT64, q ARRAY<STRING>>>, d NUMERIC(10,2) NOT NULL, e VARCHAR(10));\\n'\nexpected (indent of body lines >0):\ncreate table t (\n    a array<string>,\n    b struct<x int64, y string>,\n    c array<struct<p int64, q array<string>>>,\n    d numeric(10, 2) not null,\n    e varchar(10)\n)\n;\nobserved:\nCREATE TABLE t (a ARRAY<STRING>, b STRUCT<x INT64, y STRING>, c ARRAY<STRUCT<p INT64, q ARRAY<STRING>>>, d NUMERIC(10,2) NOT NULL, e VARCHAR(10));\n\n"
+  },
+  "R3": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "expected 10 output lines, observed 1\ncase one-line-input: input 'create table t (id INT NOT NULL, age INT CHECK(age > 0), qty INT DEFAULT 0 NOT NULL, ref_id INT REFERENCES other_t(id), code CHAR(5) CONSTRAINT firstkey PRIMARY KEY, price INT CONSTRAINT price_ck CHEC'\nexpected (indent of body lines >0):\ncreate table t (\n    id int not null,\n    age int check (age > 0),\n    qty int default 0 not null,\n    ref_id int references other_t(id),\n    code char(5) constraint firstkey primary key,\n    price int constraint price_ck check (price > 0) not null,\n    note text null unique\n)\n;\nobserved:\ncreate table t (id INT NOT NULL, age INT CHECK(age > 0), qty INT DEFAULT 0 NOT NULL, ref_id INT REFERENCES other_t(id), code CHAR(5) CONSTRAINT firstkey PRIMARY KEY, price INT CONSTRAINT price_ck CHECK(price > 0) NOT NULL, note TEXT NULL UNIQUE);\n\n"
+  },
+  "R4": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "expected 14 output lines, observed 1\ncase one-line-input-no-space-before-paren: input 'CREATE TABLE t (a INT, b INT, c INT, PRIMARY KEY(a, b), FOREIGN KEY(c) REFERENCES other_t(id), UNIQUE(b, c), CHECK(a > 0), CONSTRAINT ck_b CHECK(b > 0), CONSTRAINT uq_c UNIQUE(c), CONSTRAINT pk_x PRIM'\nexpected (indent of body lines >0):\ncreate table t (\n    a int,\n    b int,\n    c int,\n    primary key (a, b),\n    foreign key (c) references other_t(id),\n    unique (b, c),\n    check (a > 0),\n    constraint ck_b check (b > 0),\n    constraint uq_c unique (c),\n    constraint pk_x primary key (a),\n    constraint fk_c foreign key (c) references other_t(id)\n)\n;\nobserved:\nCREATE TABLE t (a INT, b INT, c INT, PRIMARY KEY(a, b), FOREIGN KEY(c) REFERENCES other_t(id), UNIQUE(b, c), CHECK(a > 0), CONSTRAINT ck_b CHECK(b > 0), CONSTRAINT uq_c UNIQUE(c), CONSTRAINT pk_x PRIMARY KEY(a), CONSTRAINT fk_c FOREIGN KEY(c) REFERENCES other_t(id));\n\n"
+  },
+  "R5": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "expected 8 output lines, observed 1\ncase all-three-one-line: input 'CREATE TABLE t (a INT, ts TIMESTAMP) PARTITION BY date(ts) CLUSTER BY a, ts OPTIONS(description=\"Hello\");\\n'\nexpected (indent of body lines >0):\ncreate table t (\n    a int,\n    ts timestamp\n)\npartition by date(ts)\ncluster by a, ts\noptions(description=\"Hello\")\n;\nobserved:\nCREATE TABLE t (a INT, ts TIMESTAMP) PARTITION BY date(ts) CLUSTER BY a, ts OPTIONS(description=\"Hello\");\n\n"
+  },
+  "R6": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "expected 17 output lines, observed 1\ncase uppercase-input: input 'CREATE TABLE orders (id BIGINT NOT NULL DEFAULT 0, label TEXT DEFAULT \\'N/A\\' NULL, \"MixedCase\" VARCHAR(5) NOT NULL, ts TIMESTAMP, d DATE, flag BOOLEAN, n INTEGER, s STRING, CONSTRAINT pk PRIMARY KEY (i'\nexpected (indent of body lines >0):\ncreate table orders (\n    id bigint not null default 0,\n    label text default 'N/A' null,\n    \"MixedCase\" varchar(5) not null,\n    ts timestamp,\n    d date,\n    flag boolean,\n    n integer,\n    s string,\n    constraint pk primary key (id),\n    unique (label),\n    foreign key (n) references other_t(id),\n    check (n > 0)\n)\npartition by d\ncluster by id\n;\nobserved:\nCREATE TABLE orders (id BIGINT NOT NULL DEFAULT 0, label TEXT DEFAULT 'N/A' NULL, \"MixedCase\" VARCHAR(5) NOT NULL, ts TIMESTAMP, d DATE, flag BOOLEAN, n INTEGER, s STRING, CONSTRAINT pk PRIMARY KEY (id), UNIQUE (label), FOREIGN KEY (n) REFERENCES other_t(id), CHECK (n > 0)) PARTITION BY d CLUSTER BY id;\n\n"
+  },
+  "R7": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "expected 5 output lines, observed 1\ncase plain: input 'CREATE TABLE IF NOT EXISTS t (id INT NOT NULL, name TEXT);\\n'\nexpected (indent of body lines >0):\ncreate table if not exists t (\n    id int not null,\n    name text\n)\n;\nobserved:\nCREATE TABLE IF NOT EXISTS t (id INT NOT NULL, name TEXT);\n\n"
+  },
+  "R8": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "the column definition 'payload struct<alpha int64, beta string, gamma array<string>' exceeds the limit in its minimal form and must stay on one line\nobserved:\nCREATE TABLE t (col_a INT, payload STRUCT<alpha INT64, beta STRING, gamma ARRAY<STRING>, delta STRUCT<eps INT64, zeta STRING, eta STRING>>, CONSTRAINT fk_orders_customer_region FOREIGN KEY (cust_id, reg_id) REFERENCES customers_master_table(cust_id, reg_id), CONSTRAINT uq_orders_customer_region_long_name UNIQUE (cust_id, reg_id, col_a)) PARTITION BY col_a OPTIONS(description=\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\");\n\n"
+  },
+  "R9": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "CTAS and LIKE statements must pass through unchanged while the plain CREATE TABLE between them is formatted:\ninput: 'CREATE TABLE a AS SELECT 1;\\nCREATE TABLE b (x INT, y TEXT);\\nCREATE TABLE c LIKE a;\\n'\nexpected lines: ['CREATE TABLE a AS SELECT 1;', 'create table b (', '    x int,', '    y text', ')', ';', 'CREATE TABLE c LIKE a;']\nobserved: ['CREATE TABLE a AS SELECT 1;', 'CREATE TABLE b (x INT, y TEXT);', 'CREATE TABLE c LIKE a;']\n"
+  },
+  "R10": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "from sqlfmt.ddl import DdlColumn, DdlTableConstraint, DdlTable, parse_ddl_table failed: ModuleNotFoundError: No module named 'sqlfmt.ddl'\n"
+  },
+  "R11": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "could not evaluate: sqlfmt.ddl not importable (R0 reports it): No module named 'sqlfmt.ddl'\n"
+  },
+  "R12": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "could not evaluate: sqlfmt.ddl not importable (R0 reports it): No module named 'sqlfmt.ddl'\n"
+  }
+ },
+ "regression": {
+  "rc": 0,
+  "n_passed": 1228,
+  "log_tail": ""
+ },
+ "repo_changed": false
+}

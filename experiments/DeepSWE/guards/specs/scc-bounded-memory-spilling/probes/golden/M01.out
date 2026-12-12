@@ -1,0 +1,29 @@
+[{"Name":"C","Bytes":2249,"CodeBytes":0,"Lines":172,"Code":64,"Comment":52,"Blank":56,"Complexity":32,"Count":4,"WeightedComplexity":0,"Files":[],"LineLength":null,"ULOC":0},{"Name":"Go","Bytes":2216,"CodeBytes":0,"Lines":160,"Code":52,"Comment":56,"Blank":52,"Complexity":48,"Count":4,"WeightedComplexity":0,"Files":[],"LineLength":null,"ULOC":0},{"Name":"JavaScript","Bytes":2281,"CodeBytes":0,"Lines":168,"Code":60,"Comment":56,"Blank":52,"Complexity":40,"Count":4,"WeightedComplexity":0,"Files":[],"LineLength":null,"ULOC":0},{"Name":"Python","Bytes":2114,"CodeBytes":0,"Lines":164,"Code":56,"Comment":52,"Blank":56,"Complexity":22,"Count":4,"WeightedComplexity":0,"Files":[],"LineLength":null,"ULOC":0},{"Name":"Rust","Bytes":2388,"CodeBytes":0,"Lines":176,"Code":68,"Comment":56,"Blank":52,"Complexity":32,"Count":4,"WeightedComplexity":0,"Files":[],"LineLength":null,"ULOC":0},{"Name":"Shell","Bytes":2288,"CodeBytes":0,"Lines":180,"Code":48,"Comment":64,"Blank":68,"Complexity":36,"Count":4,"WeightedComplexity":0,"Files":[],"LineLength":null,"ULOC":0}]
+Language,Lines,Code,Comments,Blanks,Complexity,Bytes,Files,ULOC
+C,172,64,52,56,32,2249,4,0
+Go,160,52,56,52,48,2216,4,0
+JavaScript,168,60,56,52,40,2281,4,0
+Python,164,56,52,56,22,2114,4,0
+Rust,176,68,56,52,32,2388,4,0
+Shell,180,48,64,68,36,2288,4,0
+
+{"languageSummary":[{"Name":"C","Bytes":2249,"CodeBytes":0,"Lines":172,"Code":64,"Comment":52,"Blank":56,"Complexity":32,"Count":4,"WeightedComplexity":0,"Files":[],"LineLength":null,"ULOC":0},{"Name":"Go","Bytes":2216,"CodeBytes":0,"Lines":160,"Code":52,"Comment":56,"Blank":52,"Complexity":48,"Count":4,"WeightedComplexity":0,"Files":[],"LineLength":null,"ULOC":0},{"Name":"JavaScript","Bytes":2281,"CodeBytes":0,"Lines":168,"Code":60,"Comment":56,"Blank":52,"Complexity":40,"Count":4,"WeightedComplexity":0,"Files":[],"LineLength":null,"ULOC":0},{"Name":"Python","Bytes":2114,"CodeBytes":0,"Lines":164,"Code":56,"Comment":52,"Blank":56,"Complexity":22,"Count":4,"WeightedComplexity":0,"Files":[],"LineLength":null,"ULOC":0},{"Name":"Rust","Bytes":2388,"CodeBytes":0,"Lines":176,"Code":68,"Comment":56,"Blank":52,"Complexity":32,"Count":4,"WeightedComplexity":0,"Files":[],"LineLength":null,"ULOC":0},{"Name":"Shell","Bytes":2288,"CodeBytes":0,"Lines":180,"Code":48,"Comment":64,"Blank":68,"Complexity":36,"Count":4,"WeightedComplexity":0,"Files":[],"LineLength":null,"ULOC":0}],"estimatedCost":8917.71384195809,"estimatedScheduleMonths":2.2882865022309544,"estimatedPeople":0.3462254983062237}
+───────────────────────────────────────────────────────────────────────────────
+Language            Files       Lines    Blanks  Comments       Code Complexity
+───────────────────────────────────────────────────────────────────────────────
+C                       4         172        56        52         64         32
+Go                      4         160        52        56         52         48
+JavaScript              4         168        52        56         60         40
+Python                  4         164        56        52         56         22
+Rust                    4         176        52        56         68         32
+Shell                   4         180        68        64         48         36
+───────────────────────────────────────────────────────────────────────────────
+Total                  24       1,020       336       336        348        210
+───────────────────────────────────────────────────────────────────────────────
+Estimated Cost to Develop (organic) $8,917
+Estimated Schedule Effort (organic) 2.29 months
+Estimated People Required (organic) 0.35
+───────────────────────────────────────────────────────────────────────────────
+Processed 13536 bytes, 0.014 megabytes (SI)
+───────────────────────────────────────────────────────────────────────────────
+

@@ -1,0 +1,135 @@
+package zzguard
+
+// R9: Compare(other) is a byte-level diff of the fully reconstructed memory, entries grouped by module in
+// capture order, offsets ascending within each module. Old/New orientation is not fixed by the task text,
+// so either consistent orientation (receiver=old or receiver=new) is accepted.
+
+import (
+	"fmt"
+	"testing"
+
+	"github.com/tetratelabs/wazero/experimental/snapshot"
+)
+
+type change struct {
+	mod int
+	off uint32
+}
+
+func fmtDiffs(d []snapshot.DiffEntry) string {
+	s := "["
+	for i, x := range d {
+		if i == 8 {
+			s += fmt.Sprintf(" ... (%d entries)", len(d))
+			break
+		}
+		if i > 0 {
+			s += " "
+		}
+		s += fmt.Sprintf("{%d %#02x->%#02x}", x.Offset, x.OldValue, x.NewValue)
+	}
+	return s + "]"
+}
+
+// expected builds the diff list from two memory images (receiver images, other images).
+func expected(recv, other [][]byte) []snapshot.DiffEntry {
+	var out []snapshot.DiffEntry
+	for m := range recv {
+		for i := range recv[m] {
+			if recv[m][i] != other[m][i] {
+				out = append(out, snapshot.DiffEntry{Offset: uint32(i), OldValue: recv[m][i], NewValue: other[m][i]})
+			}
+		}
+	}
+	return out
+}
+
+func sameDiffs(got, want []snapshot.DiffEntry) bool {
+	if len(got) != len(want) {
+		return false
+	}
+	for i := range got {
+		if got[i].Offset != want[i].Offset || got[i].OldValue != want[i].OldValue || got[i].NewValue != want[i].NewValue {
+			return false
+		}
+	}
+	return true
+}
+
+func TestR9(t *testing.T) {
+	what := "setting up"
+	defer guardRecover(t, &what)
+	e := newEnv(t)
+	a, b := e.mod(1), e.mod(1)
+	e.write(a, 0, pattern(65536, 7))
+	e.write(b, 0, pattern(65536, 8))
+	c := snapshot.NewCoordinator()
+	what = "calling CaptureSnapshot(a, b)"
+	s1, err := c.CaptureSnapshot(a, b)
+	if err != nil || s1 == nil {
+		violation(t, "CaptureSnapshot(a, b) returned %s", errStr(err))
+		return
+	}
+	img1 := [][]byte{memBytes(a), memBytes(b)}
+	// Changes written in non-sorted order, in both modules; module b has lower offsets than module a.
+	for _, ch := range []change{{0, 300}, {0, 7}, {1, 4000}, {1, 2}, {1, 65535}, {0, 65535}, {0, 0}} {
+		m := a
+		if ch.mod == 1 {
+			m = b
+		}
+		old := memBytes(m)[ch.off]
+		e.write(m, ch.off, []byte{old ^ 0x5c})
+	}
+	img2 := [][]byte{memBytes(a), memBytes(b)}
+	what = "calling CaptureSnapshot(a, b) again"
+	s2, err := c.CaptureSnapshot(a, b)
+	if err != nil || s2 == nil {
+		violation(t, "CaptureSnapshot(a, b) returned %s", errStr(err))
+		return
+	}
+	what = "calling CaptureIncremental(s1, a, b)"
+	inc, err := c.CaptureIncremental(s1, a, b)
+	if err != nil || inc == nil {
+		violation(t, "CaptureIncremental(s1, a, b) returned %s", errStr(err))
+		return
+	}
+
+	fwd := expected(img1, img2) // receiver = old
+	bwd := expected(img2, img1) // OldValue taken from the argument, NewValue from the receiver
+	check := func(name string, x, y snapshot.Snapshot, wantA, wantB []snapshot.DiffEntry) {
+		what = "calling " + name
+		got := x.Compare(y)
+		if !sameDiffs(got, wantA) && !sameDiffs(got, wantB) {
+			violation(t, "%s = %s, want %s (per module in capture order, offsets ascending; 7 bytes changed: a@0,7,300,65535 then b@2,4000,65535)", name, fmtDiffs(got), fmtDiffs(wantA))
+		}
+	}
+	check("s1.Compare(s2) [both full]", s1, s2, fwd, bwd)
+	check("s1.Compare(inc) [inc = CaptureIncremental(s1, a, b) of the same state as s2]", s1, inc, fwd, bwd)
+
+	same := func(name string, x, y snapshot.Snapshot) {
+		what = "calling " + name
+		if got := x.Compare(y); len(got) != 0 {
+			violation(t, "%s = %s, want no entries (identical reconstructed memory)", name, fmtDiffs(got))
+		}
+	}
+	same("s1.Compare(s1)", s1, s1)
+	same("inc.Compare(s2)", inc, s2)
+	same("s2.Compare(inc)", s2, inc)
+
+	// Incremental of an incremental: Compare against the first full snapshot must include all changes so far.
+	e.write(b, 1000, []byte{memBytes(b)[1000] ^ 0x0f})
+	e.write(a, 2, []byte{memBytes(a)[2] ^ 0xf0})
+	img3 := [][]byte{memBytes(a), memBytes(b)}
+	what = "calling CaptureIncremental(inc, a, b)"
+	inc2, err := c.CaptureIncremental(inc, a, b)
+	if err != nil || inc2 == nil {
+		violation(t, "CaptureIncremental(inc, a, b) returned %s", errStr(err))
+		return
+	}
+	fwd3 := expected(img1, img3)
+	bwd3 := expected(img3, img1)
+	what = "calling s1.Compare(inc2)"
+	if got := s1.Compare(inc2); !sameDiffs(got, fwd3) && !sameDiffs(got, bwd3) {
+		violation(t, "s1.Compare(inc2) where inc2 = CaptureIncremental(CaptureIncremental(s1,...),...) = %s, want %s (diff of fully reconstructed memory, all 9 changed bytes)", fmtDiffs(got), fmtDiffs(fwd3))
+	}
+}

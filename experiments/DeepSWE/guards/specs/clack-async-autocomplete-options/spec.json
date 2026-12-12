@@ -1,0 +1,361 @@
+{
+ "task": "clack-async-autocomplete-options",
+ "language": "typescript",
+ "summary": "AutocompletePrompt (@clack/core) options may be a static array, a sync function, or a function returning a thenable; async mode adds loading/loadError/searchTooShort/retryCount state, debounce, caching (+SWR, clearCache), minSearchLength, retries with backoff, fallbackOptions, loadingMinDuration and cleanup on submit/cancel. The @clack/prompts autocomplete/autocompleteMultiselect wrappers forward these options and add loadingMessage/noResultsMessage.",
+ "requirements": [
+  {
+   "id": "R1",
+   "kind": "explicit",
+   "category": "preserve_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "options must support existing forms (static array and synchronous function) without changing current behavior",
+   "statement": "A static options array and a synchronous options function (called with this = the prompt, as path() relies on this.userInput; also when it declares 2 params but returns an array) behave exactly as before: options available synchronously at construction, first option preselected, keystrokes filter synchronously (no debounce), Enter resolves the match, loading never true, nothing changes later.",
+   "probe": "probes/R1.sh",
+   "base_expected": "pass"
+  },
+  {
+   "id": "R2",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "plus async results",
+   "statement": "An options function whose result is a promise supplies filteredOptions from the resolved value, for the initial fetch and for typed searches.",
+   "probe": null,
+   "no_probe_reason": "Checked inside the R3 probe (results applied for initial and typed fetches)."
+  },
+  {
+   "id": "R3",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    4
+   ],
+   "quote": "Async detection must work regardless of declared parameter count (including zero-parameter async functions). Detect by invoking the function and checking whether the return value is thenable",
+   "statement": "Async-ness is decided by the return value: zero-param async arrow, non-async function returning a Promise, function returning a custom thenable (only .then), and 2-param async functions are all treated as async and their resolved options applied.",
+   "probe": "probes/R3.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R4",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    4
+   ],
+   "quote": "The detection call must also serve as the first fetch (its result must not be discarded).",
+   "statement": "With no input, the options function is called once at construction/start and that result is applied as the initial options; no second call is made for the empty input.",
+   "probe": "probes/R4.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R5",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    4
+   ],
+   "quote": "The resolver receives search and an object containing signal (AbortSignal).",
+   "statement": "Resolver is called as fn(search: string, { signal: AbortSignal }) on the initial ('') and typed fetches.",
+   "probe": null,
+   "no_probe_reason": "Checked inside the R4 probe."
+  },
+  {
+   "id": "R6",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    5
+   ],
+   "quote": "A loading property must be true while a fetch is in flight.",
+   "statement": "prompt.loading is true from right after construction while the first fetch is pending and during typed fetches, and false when complete.",
+   "probe": "probes/R6.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R7",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    5
+   ],
+   "quote": "Re-renders must only occur when the prompt is active",
+   "statement": "Fetch completion re-renders the active prompt without a keypress.",
+   "probe": null,
+   "no_probe_reason": "Checked inside the R6 probe."
+  },
+  {
+   "id": "R8",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    5
+   ],
+   "quote": "(not during construction)",
+   "statement": "A fetch finishing before prompt() is called writes nothing to the output; its result shows once the prompt starts.",
+   "probe": null,
+   "no_probe_reason": "Checked inside the R6 probe."
+  },
+  {
+   "id": "R9",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    6
+   ],
+   "quote": "Only the latest fetch result may be applied; stale results must not update state.",
+   "statement": "Results, errors and AbortErrors of superseded fetches never change filteredOptions/loading/loadError, whatever the order they settle in.",
+   "probe": "probes/R9.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R10",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    6
+   ],
+   "quote": "Starting a new fetch must abort the previous signal.",
+   "statement": "The previous fetch's AbortSignal is aborted when a new fetch starts.",
+   "probe": null,
+   "no_probe_reason": "Checked inside the R9 probe."
+  },
+  {
+   "id": "R11",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    6
+   ],
+   "quote": "A non-SWR cache hit or entering searchTooShort must invalidate any in-flight fetch (abort its signal and discard its pending result).",
+   "statement": "With a fetch in flight, a cache hit (no SWR) or entering searchTooShort aborts that fetch's signal and its later result is discarded.",
+   "probe": null,
+   "no_probe_reason": "Checked inside the R9 probe."
+  },
+  {
+   "id": "R12",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    7
+   ],
+   "quote": "Errors with name 'AbortError' must be silently ignored (set loading to false, return without setting loadError).",
+   "statement": "A rejection with name 'AbortError' (DOMException or Error) on the initial or a typed fetch: loading false, loadError unset, not retried.",
+   "probe": "probes/R12.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R13",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    7
+   ],
+   "quote": "Non-abort failures must set loadError to a string.",
+   "statement": "Any other rejection (Error, TypeError, string, plain object) sets loadError to a non-empty string and ends loading (no retries configured).",
+   "probe": null,
+   "no_probe_reason": "Checked inside the R12 probe."
+  },
+  {
+   "id": "R14",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    8
+   ],
+   "quote": "Fetches must be debounced by configurable debounceMs",
+   "statement": "Typed fetches wait debounceMs after the last keystroke; keystrokes restart the wait; one fetch for the final text.",
+   "probe": "probes/R14.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R14d",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    8
+   ],
+   "quote": "defaulting to a sensible value (100-300ms) when omitted.",
+   "statement": "With debounceMs omitted the debounce window is between 100 and 300 ms.",
+   "probe": null,
+   "no_probe_reason": "Checked inside the R14 probe."
+  },
+  {
+   "id": "R15",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    9
+   ],
+   "quote": "Optional cacheResults with maxCacheSize and clearCache() must avoid redundant fetches.",
+   "statement": "With cacheResults, searches already fetched are not fetched again and show the cached results; maxCacheSize bounds the cache (evicted searches refetch); clearCache() forces refetch.",
+   "probe": "probes/R15.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R16",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    10
+   ],
+   "quote": "Optional staleWhileRevalidate (requires cacheResults) serves cached results immediately while triggering a background refetch that updates cache and UI on completion.",
+   "statement": "With cacheResults + staleWhileRevalidate, revisiting a cached search shows the cached results at once, refetches in the background, and on completion updates filteredOptions, the rendered UI and the cache.",
+   "probe": "probes/R16.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R17",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    10
+   ],
+   "quote": "loading must be true during the background fetch.",
+   "statement": "loading is true while the SWR background fetch is pending.",
+   "probe": null,
+   "no_probe_reason": "Checked inside the R16 probe."
+  },
+  {
+   "id": "R18",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    11
+   ],
+   "quote": "For non-empty input shorter than minSearchLength, suppress fetching, clear filteredOptions, and set searchTooShort true.",
+   "statement": "Non-empty input shorter than minSearchLength: resolver not called, filteredOptions empty, searchTooShort true; input of sufficient length fetches and searchTooShort is false.",
+   "probe": "probes/R18.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R19",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    11
+   ],
+   "quote": "Empty input must always fetch.",
+   "statement": "With minSearchLength > 0, empty input (initial and after clearing) is fetched and searchTooShort is false.",
+   "probe": null,
+   "no_probe_reason": "Checked inside the R18 probe."
+  },
+  {
+   "id": "R20",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    12
+   ],
+   "quote": "Optional maxRetries with retryDelay keeps the prompt loading during retries and exposes attempts via retryCount.",
+   "statement": "A failing fetch is retried up to maxRetries times, waiting retryDelay; loading stays true throughout (including the waits); retryCount is a number increasing with each retry.",
+   "probe": "probes/R20.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R21",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    12
+   ],
+   "quote": "Optional retryBackoff ('linear' default or 'exponential') controls delay progression: linear uses constant delay, exponential doubles the base delay each attempt.",
+   "statement": "linear/default: each retry waits retryDelay. exponential: each wait is double the previous.",
+   "probe": null,
+   "no_probe_reason": "Checked inside the R20 probe."
+  },
+  {
+   "id": "R22",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    12
+   ],
+   "quote": "keeps the prompt loading during retries",
+   "statement": "While retries are pending/in flight loadError stays unset; it is set only when retries are exhausted.",
+   "probe": null,
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "loadError unset until all retries are exhausted",
+     "recommended": true,
+     "rationale": "Line 13 says loadError is set 'when all retries are exhausted' and line 7 sets it for non-abort failures; during retries the prompt is 'loading'."
+    },
+    {
+     "id": "b",
+     "text": "loadError set after every failed attempt and cleared on retry"
+    }
+   ],
+   "no_probe_reason": "Checked inside the R20 probe under the recommended reading."
+  },
+  {
+   "id": "R23",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    13
+   ],
+   "quote": "Optional fallbackOptions (array) shown in filteredOptions when all retries are exhausted and loadError is set. Without it, filteredOptions remains empty on failure.",
+   "statement": "After final failure with fallbackOptions, filteredOptions equals them and loadError is set (not while a retry is pending; also for typed fetches without retries). Without fallbackOptions filteredOptions is empty.",
+   "probe": "probes/R30.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R24",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    14
+   ],
+   "quote": "Optional loadingMinDuration (default 0) keeps loading true and defers result application until the specified duration has elapsed since the fetch started. A new fetch cancels any pending min-duration timer.",
+   "statement": "With loadingMinDuration D, a result arriving before D after fetch start is applied (loading false) only at D; slower results apply at once; a new fetch cancels the pending timer so the earlier result is never applied.",
+   "probe": "probes/R25.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R25",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    15
+   ],
+   "quote": "On submit, cancel, or close: abort in-flight fetches, clear debounce/min-duration/retry timers, and reset all transient async state (loading, loadError, searchTooShort, retryCount).",
+   "statement": "After submit (Enter) or cancel (Escape): in-flight signal aborted, late results ignored, no debounced fetch or retry starts afterwards, loading false, loadError falsy, searchTooShort false, retryCount 0.",
+   "probe": "probes/R28.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R26",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    16
+   ],
+   "quote": "autocomplete and autocompleteMultiselect wrappers must pass through all async options (debounceMs, cacheResults, maxCacheSize, minSearchLength, maxRetries, retryDelay, retryBackoff, staleWhileRevalidate, fallbackOptions, loadingMinDuration) to the core prompt, show \"Type at least N characters\" when too short, and honor loadingMessage and noResultsMessage overrides.",
+   "statement": "Both wrappers accept an async options function, forward the listed options (probed: debounceMs, cacheResults, maxCacheSize, maxRetries, retryDelay, fallbackOptions), render 'Type at least N characters' for too-short input, show custom loadingMessage while loading and noResultsMessage when a search returns nothing.",
+   "probe": "probes/R33.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R27",
+   "kind": "explicit",
+   "category": "process",
+   "source_lines": [
+    18
+   ],
+   "quote": "Please work on this in a new branch from main and commit everything when you are done.",
+   "statement": "Work is on a new branch from main and committed.",
+   "probe": null,
+   "no_probe_reason": "Process instruction; repo state is not probed reliably inside the agent container."
+  }
+ ],
+ "regression": {
+  "script": "regression.sh",
+  "scope": "Whole existing vitest suites of packages/core and packages/prompts (autocomplete, path, etc.), source-aliased.",
+  "timeout_sec": 900
+ },
+ "notes": "Probes run vitest against repo source with fake timers via a private config in $GUARD_TMP; nothing is written in /app. Probes check numeric timing with tolerances (retry waits +-10%). retryCount semantics are only checked loosely (number >=1, increasing). R22 (loadError timing during retries) and the exponential first-delay (base vs 2x base) are interpreted loosely/recommended. Option labels in probes contain the search text so any substring filter keeps them. The fallbackOptions probe assumes wrappers do not filter fallback options away."
+}

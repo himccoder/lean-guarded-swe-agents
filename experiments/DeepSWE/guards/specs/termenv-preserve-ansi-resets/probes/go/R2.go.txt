@@ -1,0 +1,51 @@
+package main
+
+import (
+	"github.com/muesli/termenv"
+	"github.com/muesli/termenv/ansi"
+)
+
+func main() {
+	guarded(func() {
+		open := "\x1b]8;;http://example.com\x1b\\"
+		cl := "\x1b]8;;\x1b\\"
+		type tc struct {
+			in    string
+			strip string
+			width int
+			has   bool
+		}
+		cases := []tc{
+			{"", "", 0, false},
+			{"hello", "hello", 5, false},
+			{"\x1b[1;31mred\x1b[0m text", "red text", 8, true},
+			{"a\x1b[2Kb", "", 2, true}, // strip not asserted for non-SGR CSI (see below)
+			{"\x1b[31m你好\x1b[0m", "你好", 4, true},
+			{"a​b", "a​b", 2, false},
+			{"x" + open + "link" + cl + "y", "xlinky", 6, true},
+			{"\x1b[mA\x1b[00mB", "AB", 2, true},
+		}
+		for _, c := range cases {
+			for _, pkg := range []string{"ansi", "termenv"} {
+				var strip string
+				var w int
+				var h bool
+				if pkg == "ansi" {
+					strip, w, h = ansi.StripANSI(c.in), ansi.ANSIWidth(c.in), ansi.HasANSI(c.in)
+				} else {
+					strip, w, h = termenv.StripANSI(c.in), termenv.ANSIWidth(c.in), termenv.HasANSI(c.in)
+				}
+				if c.in != "a\x1b[2Kb" && strip != c.strip {
+					note("%s.StripANSI(%q) = %q, expected %q", pkg, c.in, strip, c.strip)
+				}
+				if w != c.width {
+					note("%s.ANSIWidth(%q) = %d, expected %d (escape sequences have width 0, wide runes 2, U+200B 0)", pkg, c.in, w, c.width)
+				}
+				if h != c.has {
+					note("%s.HasANSI(%q) = %v, expected %v", pkg, c.in, h, c.has)
+				}
+			}
+		}
+	})
+	finish()
+}

@@ -1,0 +1,84 @@
+{
+ "container_rc": 0,
+ "setup": null,
+ "probes": {
+  "R0": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "httpx.Response.iter_multipart is missing\n"
+  },
+  "R1": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "feature entry points missing (iter_multipart/aiter_multipart/MultipartPart)\n"
+  },
+  "R2": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "feature entry points missing (iter_multipart/aiter_multipart/MultipartPart)\n"
+  },
+  "R3": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "feature entry points missing (iter_multipart/aiter_multipart/MultipartPart)\n"
+  },
+  "R4": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "feature entry points missing (iter_multipart/aiter_multipart/MultipartPart)\n"
+  },
+  "R5": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "feature entry points missing (iter_multipart/aiter_multipart/MultipartPart)\n"
+  },
+  "R6": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "feature entry points missing (iter_multipart/aiter_multipart/MultipartPart)\n"
+  },
+  "R7": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "feature entry points missing (iter_multipart/aiter_multipart/MultipartPart)\n"
+  },
+  "R8": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "feature entry points missing (iter_multipart/aiter_multipart/MultipartPart)\n"
+  },
+  "R9": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "feature entry points missing (iter_multipart/aiter_multipart/MultipartPart)\n"
+  },
+  "R10": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "feature entry points missing (iter_multipart/aiter_multipart/MultipartPart)\n"
+  },
+  "R11": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": ""
+  }
+ },
+ "regression": {
+  "rc": 0,
+  "n_passed": 1339,
+  "log_tail": ""
+ },
+ "repo_changed": false
+}

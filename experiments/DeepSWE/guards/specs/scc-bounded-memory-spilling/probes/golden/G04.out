@@ -1,0 +1,7 @@
+Language,Lines,Code,Comments,Blanks,Complexity,Bytes,Files,ULOC
+C,172,64,52,56,32,2249,4,0
+Go,160,52,56,52,48,2216,4,0
+JavaScript,168,60,56,52,40,2281,4,0
+Python,164,56,52,56,22,2114,4,0
+Rust,176,68,56,52,32,2388,4,0
+Shell,180,48,64,68,36,2288,4,0

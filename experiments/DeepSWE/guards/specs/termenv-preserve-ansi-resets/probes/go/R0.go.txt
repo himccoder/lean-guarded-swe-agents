@@ -1,0 +1,73 @@
+package main
+
+import (
+	"bytes"
+	"text/template"
+
+	"github.com/muesli/termenv"
+	"github.com/muesli/termenv/ansi"
+)
+
+func main() {
+	guard := func(f func()) {
+		defer func() {
+			if r := recover(); r != nil {
+				note("R0: simplest use panicked: %v", r)
+			}
+		}()
+		f()
+	}
+	// compile-time interface check (a build failure is reported by lib.sh as exit 1)
+	var _ ansi.TokenType = ansi.TokenText
+	_ = []ansi.TokenType{ansi.TokenText, ansi.TokenSGR, ansi.TokenReset, ansi.TokenHyperlinkOpen, ansi.TokenHyperlinkClose}
+	var _ []ansi.Token = ansi.Tokenize("x")
+	_ = ansi.Token{Type: ansi.TokenText, Raw: "x", Text: "x"}
+	var _ string = ansi.TruncateANSI("x", 1, ansi.TruncateOptions{Tail: "", PreserveResets: false})
+	var _ string = ansi.StripANSI("x")
+	var _ int = ansi.ANSIWidth("x")
+	var _ bool = ansi.HasANSI("x")
+	var _ string = termenv.TruncateANSI("x", 1, termenv.TruncateOptions{Tail: "", PreserveResets: false})
+	var _ string = termenv.StripANSI("x")
+	var _ int = termenv.ANSIWidth("x")
+	var _ bool = termenv.HasANSI("x")
+	var _ termenv.Style = termenv.String("x").PreserveResets()
+	var _ termenv.OutputOption = termenv.WithPreserveResets(true)
+	var _ string = termenv.String("x").Truncate(1, termenv.TruncateOptions{})
+	var buf bytes.Buffer
+	o := termenv.NewOutput(&buf, termenv.WithProfile(termenv.ANSI), termenv.WithPreserveResets(true))
+	var _ string = o.Truncate("x", 1, termenv.TruncateOptions{})
+	var _ termenv.Style = o.String("x")
+	fm := o.TemplateFuncs()
+	if fm["Truncate"] == nil || fm["truncate"] == nil {
+		note("R0: Output.TemplateFuncs() lacks the template helpers Truncate and/or truncate")
+	}
+
+	guard(func() {
+		if got := ansi.TruncateANSI("hello world", 8, ansi.TruncateOptions{Tail: "..."}); got != "hello..." {
+			note("R0: ansi.TruncateANSI(%q, 8, {Tail:\"...\"}) = %q, expected %q", "hello world", got, "hello...")
+		}
+		if got := o.Truncate("hello world", 8, termenv.TruncateOptions{Tail: "..."}); got != "hello..." {
+			note("R0: Output.Truncate(%q, 8, {Tail:\"...\"}) = %q, expected %q", "hello world", got, "hello...")
+		}
+		toks := ansi.Tokenize("a\x1b[31mb\x1b[0m")
+		if len(toks) != 4 {
+			note("R0: ansi.Tokenize(%q) returned %d tokens, expected 4 (text, SGR, text, reset)", "a\x1b[31mb\x1b[0m", len(toks))
+		}
+		out := termenv.ANSI.String("a\x1b[0mb").Bold().PreserveResets().String()
+		if e := Emulate(out); e.Text() != "ab" {
+			note("R0: Style.PreserveResets().String() output %q does not render as %q", out, "ab")
+		}
+		tpl, err := template.New("t").Funcs(fm).Parse(`{{ Truncate 8 "..." "hello world" }}|{{ truncate 5 "hello world" }}`)
+		if err != nil {
+			note("R0: template with Truncate/truncate failed to parse: %v", err)
+			return
+		}
+		var tb bytes.Buffer
+		if err := tpl.Execute(&tb, nil); err != nil {
+			note("R0: template with Truncate/truncate failed: %v", err)
+		} else if tb.String() != "hello...|hello" {
+			note("R0: template {{ Truncate 8 \"...\" \"hello world\" }}|{{ truncate 5 \"hello world\" }} = %q, expected %q", tb.String(), "hello...|hello")
+		}
+	})
+	finish()
+}

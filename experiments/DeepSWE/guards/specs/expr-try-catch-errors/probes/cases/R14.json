@@ -1,0 +1,43 @@
+[
+ {
+  "desc": "int value -> message is its string conversion",
+  "expr": "try { throw(40 + 2) } catch e is \"42\" { \"ok\" }",
+  "want": "ok"
+ },
+ {
+  "desc": "float value -> message is its string conversion",
+  "expr": "try { throw(1.25 * 2) } catch e is \"2.5\" { \"ok\" }",
+  "want": "ok"
+ },
+ {
+  "desc": "bool value -> message is its string conversion",
+  "expr": "try { throw(1 > 0) } catch e is \"true\" { \"ok\" }",
+  "want": "ok"
+ },
+ {
+  "desc": "array value -> message is its string conversion",
+  "expr": "try { throw([4, 2]) } catch e is \"[4 2]\" { \"ok\" }",
+  "want": "ok"
+ },
+ {
+  "desc": "map value -> message is its string conversion",
+  "expr": "try { throw({\"k\": 7}) } catch e is \"map[k:7]\" { \"ok\" }",
+  "want": "ok"
+ },
+ {
+  "desc": "throw(nil) also throws",
+  "expr": "try { throw(nil) } catch { \"caught\" }",
+  "want": "caught"
+ },
+ {
+  "desc": "nil value -> message is its string conversion",
+  "expr": "try { throw(nil) } catch e is \"<nil>\" { \"ok\" }",
+  "want": "ok"
+ },
+ {
+  "desc": "uncaught throw of an int",
+  "expr": "throw(40 + 2)",
+  "want_runtime_error": true,
+  "error_contains": "42"
+ }
+]

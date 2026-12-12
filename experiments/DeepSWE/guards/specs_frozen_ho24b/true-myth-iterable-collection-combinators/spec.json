@@ -1,0 +1,489 @@
+{
+ "task": "true-myth-iterable-collection-combinators",
+ "version": 2,
+ "language": "typescript",
+ "summary": "Adds iterable-aware combinators to true-myth: Maybe/Result sync iterators and Task async iterator (yields one Result); sequence/traverse/zip/zipWith on maybe, result, task; maybe.compact/filterMap/firstJust; result.partition; task.traverseSerial/tap/tapRejected/retryN; toolbelt.{sequence,traverse,zip}MaybeAsResult with curried forms taking an errValue.",
+ "setup": "probes/setup.sh",
+ "requirements": [
+  {
+   "id": "R0",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    5
+   ],
+   "quote": "Add `sequence`, `traverse`, `zip`, and `zipWith` to `maybe`, `result`, and `task`.",
+   "statement": "The working tree type-checks (tsc --noEmit -p ts/publish.tsconfig.json) and every new entry point exists: maybe.{sequence,traverse,zip,zipWith,compact,filterMap,firstJust}, result.{sequence,traverse,zip,zipWith,partition}, task.{sequence,traverse,zip,zipWith,traverseSerial,tap,tapRejected,retryN}, toolbelt.{sequenceMaybeAsResult,traverseMaybeAsResult,zipMaybeAsResult}, Maybe/Result [Symbol.iterator], Task [Symbol.asyncIterator]; the simplest example of each family runs: maybe.sequence([Just(1),Just(2)]) = Just([1,2]), result.sequence = Ok([1,2]), await task.sequence = Ok([1,2]), for-await over a resolved task yields one Ok, toolbelt.sequenceMaybeAsResult('E',[Just(1)]) = Ok([1]).",
+   "probe": "probes/R0.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "sequence of successes returns the wrapped array in input order",
+     "by": "line 5 (sequence) - every reading agrees"
+    }
+   ]
+  },
+  {
+   "id": "R1",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    3
+   ],
+   "quote": "Make `Maybe` and `Result` implement `[Symbol.iterator]`",
+   "statement": "Just, Nothing, Ok and Err instances each have a callable [Symbol.iterator] returning an iterator (object with next()), and iterating them terminates without throwing. What they yield is not checked (see A1).",
+   "probe": "probes/R1.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "[Symbol.iterator] is a function on Just/Nothing/Ok/Err and returns an iterator",
+     "by": "line 3 says Maybe and Result implement [Symbol.iterator]"
+    }
+   ]
+  },
+  {
+   "id": "R2",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "The async iterator must yield exactly one `Result`: `Ok` for a resolved task and `Err` for a rejected one.",
+   "statement": "for await over a task yields exactly one item then finishes: Ok(value) when the task resolves, Err(reason) when it rejects; holds for already-settled tasks and for pending tasks that settle later; the item is a Result instance and a further next() reports done.",
+   "probe": "probes/R2.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "exactly one item, Ok(value) for resolved",
+     "by": "line 3"
+    },
+    {
+     "detail": "exactly one item, Err(reason) for rejected",
+     "by": "line 3"
+    },
+    {
+     "detail": "works on pending tasks too",
+     "by": "every reading agrees: a Task can be pending when iteration starts"
+    }
+   ]
+  },
+  {
+   "id": "R3",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    5
+   ],
+   "quote": "`traverse` has the non-curried signature `traverse(items, fn)`; its single-argument curried form is `traverse(fn)` returning `(items) => result`.",
+   "statement": "maybe/result.sequence over an array, Set, generator, custom iterable and empty input returns Just/Ok wrapping the array of unwrapped values in iteration order (empty -> Just([])/Ok([])); with a failure it returns that (first) failure (Nothing / the first Err). maybe/result.traverse(items, fn) and traverse(fn)(items) give the same for fn returning Maybe/Result, over array/Set/generator/empty, and return the first failing item's failure.",
+   "probe": "probes/R3.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "success value is the array of unwrapped values in iteration order",
+     "by": "'sequence'/'traverse' collect the successes (line 5); the order of an array/generator is iteration order"
+    },
+    {
+     "detail": "empty input gives Just([]) / Ok([])",
+     "by": "every reasonable reading agrees (no failure occurred)"
+    },
+    {
+     "detail": "first Err is returned when several failures exist",
+     "by": "line 5: stops after the FIRST failure, so the later ones are never seen"
+    },
+    {
+     "detail": "traverse(fn) returns a function, traverse(fn)(items) equals traverse(items, fn)",
+     "by": "line 5 curried form"
+    }
+   ]
+  },
+  {
+   "id": "R4",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    5
+   ],
+   "quote": "`sequence` and `traverse` accept any `Iterable` and stop advancing the iterator immediately after the first failure.",
+   "statement": "With a counting iterable (hand-written iterator and a generator) of 6 items whose item k is a failure (k in 0,2,4), maybe/result.sequence advances the iterator exactly k+1 times; traverse (both (items, fn) and curried fn)(items)) advances it k+1 times and calls fn exactly k+1 times.",
+   "probe": "probes/R4.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "iterator next() called exactly k+1 times when item k is the first failure",
+     "by": "line 5: stop advancing immediately after the first failure (the failing item itself must be pulled to be seen)"
+    },
+    {
+     "detail": "fn called k+1 times by traverse",
+     "by": "traverse cannot know item k fails without calling fn on it, and 'stop' means no further items are processed"
+    }
+   ]
+  },
+  {
+   "id": "R5",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    5
+   ],
+   "quote": "`zipWith` takes `(a, b, fn)` - data arguments first, combiner function last.",
+   "statement": "maybe.zip / result.zip combine two values into a pair [a, b] (Just/Ok), returning Nothing or the Err of whichever argument failed (cases with exactly one failure); maybe/result.zipWith(a, b, fn) calls fn once with (a's value, b's value) in that order and yields a success wrapper; with a failing argument it yields that failure (Nothing / that Err).",
+   "probe": "probes/R5.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "zip yields [a, b] tuple",
+     "by": "'zip' convention; every reading of 'zip' of two values is a pair"
+    },
+    {
+     "detail": "zipWith: fn receives (aValue, bValue)",
+     "by": "line 5: (a, b, fn), data first"
+    },
+    {
+     "detail": "Err of the failing argument is returned (only one failing at a time)",
+     "by": "no other value is available; both-failing case is excluded (see A4)"
+    }
+   ]
+  },
+  {
+   "id": "R6",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    5
+   ],
+   "quote": "Add `sequence`, `traverse`, `zip`, and `zipWith` to `maybe`, `result`, and `task`.",
+   "statement": "task.sequence(array) resolves to Ok(array of values in input order, even if tasks resolve out of order), [] -> Ok([]), one rejecting task -> Err(its reason); task.traverse(items, fn) and traverse(fn)(items) likewise with fn returning Tasks; task.zip(a, b) -> Ok([a, b]) or Err of the (single) rejecting task; task.zipWith(a, b, fn) calls fn once with (aValue, bValue), and never when an input rejects.",
+   "probe": "probes/R6.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "results in input order",
+     "by": "sequence/traverse produce arrays aligned with the inputs"
+    },
+    {
+     "detail": "single rejection gives Err(reason)",
+     "by": "only one task rejects in the cases"
+    },
+    {
+     "detail": "zipWith fn not called when an input rejects",
+     "by": "fn needs both values"
+    }
+   ]
+  },
+  {
+   "id": "R7",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    7
+   ],
+   "quote": "Add `traverseSerial` to `task` (sequential, stops on first rejection) with non-curried signature `traverseSerial(items, fn)` and a curried form `traverseSerial(fn)` returning `(items) => result`.",
+   "statement": "task.traverseSerial(items, fn) and traverseSerial(fn)(items) start item i+1 only after item i's task resolved (observed via event log with earlier items slower), resolve to Ok(values in order); when item j rejects, the result is Err(that reason) and fn is never called for items after j; empty input -> Ok([]).",
+   "probe": "probes/R7.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "event order startI/endI strictly alternating",
+     "by": "line 7 'sequential'"
+    },
+    {
+     "detail": "no later fn calls after a rejection",
+     "by": "line 7 'stops on first rejection'"
+    }
+   ]
+  },
+  {
+   "id": "R8",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    7,
+    13
+   ],
+   "quote": "Add `compact` and `filterMap` to `maybe` (drop failures silently)",
+   "statement": "maybe.compact drops Nothings keeping order; maybe.filterMap(items, fn) / filterMap(fn)(items) keep the values of Just results in order, calling fn once per item in order; maybe.firstJust(array) returns the first Just (Nothing for empty / all Nothing); result.partition(results) returns a 2-element array [oks, errs] with order preserved (bare values or wrapped Ok/Err objects both accepted).",
+   "probe": "probes/R8.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "results hold the successes' values in input order",
+     "by": "'drop failures silently' (line 7)"
+    },
+    {
+     "detail": "filterMap fn called once per item in order",
+     "by": "every reading of filterMap maps each item"
+    },
+    {
+     "detail": "firstJust returns first Just or Nothing",
+     "by": "line 13"
+    },
+    {
+     "detail": "partition returns [oks, errs] of length 2 with order preserved",
+     "by": "line 7; element wrapping tolerated either way (A5)"
+    }
+   ]
+  },
+  {
+   "id": "R9",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    9
+   ],
+   "quote": "Add `tap(task, fn)` and `tapRejected(task, fn)` to `task` for side effects that pass the value through unchanged; each also has a curried form `tap(fn)` returning `(task) => result`.",
+   "statement": "task.tap(task, fn) / tap(fn)(task): fn is called once with the resolved value, not at all for a rejected task; the resulting task settles with the same Ok(value) / Err(reason) regardless of fn's return value. tapRejected is the mirror (fn(reason) on rejection only; same settlement). tap(fn) and tapRejected(fn) return functions.",
+   "probe": "probes/R9.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "tap fn receives the resolved value only on resolution",
+     "by": "'side effects ... pass the value through'"
+    },
+    {
+     "detail": "tapRejected fn receives rejection reason only on rejection",
+     "by": "name tapRejected, mirrors existing inspectRejected"
+    },
+    {
+     "detail": "outcome unchanged",
+     "by": "line 9 'unchanged'"
+    }
+   ]
+  },
+  {
+   "id": "R10",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    11
+   ],
+   "quote": "Add `retryN(n, fn)` to `task` to retry a task-producing function up to `n` additional times on rejection.",
+   "statement": "task.retryN(n, fn) calls fn once, and again after each rejection up to n more times: always-rejecting fn -> called n+1 times and the result rejects (n = 0, 2, 3); fn succeeding after j<=n failures -> resolves with its value after j+1 calls; fn succeeding first time -> exactly 1 call.",
+   "probe": "probes/R10.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "call count n+1 on exhaustion, j+1 on success after j failures",
+     "by": "line 11 'up to n additional times on rejection'"
+    },
+    {
+     "detail": "final result rejected on exhaustion",
+     "by": "a task that never succeeded cannot resolve (value of the rejection: see A3)"
+    }
+   ]
+  },
+  {
+   "id": "R11",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    15
+   ],
+   "quote": "In `toolbelt`, add `sequenceMaybeAsResult`, `traverseMaybeAsResult`, and `zipMaybeAsResult`. Each takes a caller-supplied `errValue` that converts `Nothing` into `Err`, with a curried form `fn(errValue)` returning a function that takes the remaining arguments. The non-curried signature for `traverseMaybeAsResult` is `traverseMaybeAsResult(errValue, items, fn)`.",
+   "statement": "toolbelt.sequenceMaybeAsResult(errValue, maybes) -> Ok([values]) or Err(errValue) (same object identity-compared by value; string and object errValues), empty -> Ok([]); traverseMaybeAsResult(errValue, items, fn) with fn returning Maybe; zipMaybeAsResult(errValue, a, b) -> Ok([a,b]) or Err(errValue) for any Nothing; each curried as f(errValue) returning a function of the remaining arguments ((maybes), (items, fn), (a, b)).",
+   "probe": "probes/R11.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "Err value is exactly the supplied errValue",
+     "by": "line 15"
+    },
+    {
+     "detail": "curried form takes remaining args together: (items, fn) / (a, b)",
+     "by": "line 15 'takes the remaining arguments'"
+    },
+    {
+     "detail": "zip result is the pair [a, b] in Ok",
+     "by": "consistent with zip on result/maybe (line 5)"
+    }
+   ]
+  },
+  {
+   "id": "R12",
+   "kind": "implied",
+   "category": "preserve_behavior",
+   "source_lines": [
+    1
+   ],
+   "quote": "Maybe, Result, and Task have no standard way to work with arrays of them or compose across types.",
+   "statement": "Existing public API is unchanged: maybe.map/equals/first/find, Maybe.of, toString of Just/Ok, result.map/mapErr/andThen, task.all/map, await of Task.resolve/reject, toolbelt.fromMaybe/toOkOrErr/transposeResult behave as before (adding iterators and new exports must not disturb them).",
+   "probe": "probes/R12.sh",
+   "base_expected": "pass",
+   "pinned": [
+    {
+     "detail": "each listed call returns what it does on the unmodified repo",
+     "by": "verified on base"
+    }
+   ]
+  },
+  {
+   "id": "R13",
+   "kind": "explicit",
+   "category": "process",
+   "source_lines": [
+    17
+   ],
+   "quote": "IMPORTANT: Please work on this in a new branch from main and commit everything when you are done.",
+   "statement": "HEAD is on a branch other than main/master, descended from the base commit with at least one new commit, and the working tree has no uncommitted changes.",
+   "probe": "probes/R13.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "branch not main/master; >=1 commit past base; clean tree",
+     "by": "line 17"
+    }
+   ]
+  },
+  {
+   "id": "A1",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "Make `Maybe` and `Result` implement `[Symbol.iterator]`",
+   "statement": "What the sync iterators yield is not stated.",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "Just(v)/Ok(v) yield v once; Nothing/Err yield nothing",
+     "recommended": true,
+     "rationale": "the natural 'zero-or-one element container' reading; makes [...maybe] and for-of useful"
+    },
+    {
+     "id": "b",
+     "text": "Err yields its error; or Result yields itself"
+    }
+   ],
+   "probe": null,
+   "no_probe_reason": "Unpinned by the text; R1 only checks that the iterator exists and terminates."
+  },
+  {
+   "id": "A2",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    5
+   ],
+   "quote": "`zipWith` takes `(a, b, fn)` - data arguments first, combiner function last.",
+   "statement": "What fn returns / what the zipWith result wraps: combiner result wrapped (Just(fn(a,b)) / Ok / resolved).",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "fn returns a plain value; result is Just/Ok/resolved of it",
+     "recommended": true,
+     "rationale": "'combiner' in zipWith conventions"
+    },
+    {
+     "id": "b",
+     "text": "fn returns a Maybe/Result/Task that is flattened (andThen-style)"
+    }
+   ],
+   "probe": null,
+   "no_probe_reason": "R5/R6 only check call arguments and failure propagation, not the wrapped value."
+  },
+  {
+   "id": "A3",
+   "kind": "ambiguous",
+   "category": "error_handling",
+   "source_lines": [
+    11
+   ],
+   "quote": "retry a task-producing function up to `n` additional times on rejection",
+   "statement": "The rejection reason when all attempts fail.",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "the last rejection reason of fn, unchanged",
+     "recommended": true,
+     "rationale": "simplest; withRetries's RetryFailed wrapper is not mentioned"
+    },
+    {
+     "id": "b",
+     "text": "a RetryFailed aggregate like task.withRetries"
+    }
+   ],
+   "probe": null,
+   "no_probe_reason": "R10 only checks that the task rejects."
+  },
+  {
+   "id": "A4",
+   "kind": "ambiguous",
+   "category": "error_handling",
+   "source_lines": [
+    5
+   ],
+   "quote": "Add `sequence`, `traverse`, `zip`, and `zipWith`",
+   "statement": "result.zip / zipWith / task.zip when BOTH arguments fail: which error.",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "the first argument's error",
+     "recommended": true,
+     "rationale": "left-to-right, consistent with 'first failure' in sequence"
+    },
+    {
+     "id": "b",
+     "text": "the second's, or an aggregate (task.zip concurrent: whichever rejects first in time)"
+    }
+   ],
+   "probe": null,
+   "no_probe_reason": "Unpinned; probes use only single-failure cases."
+  },
+  {
+   "id": "A5",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    7
+   ],
+   "quote": "Add `partition` to `result` (split into `[oks, errs]`).",
+   "statement": "Whether compact/filterMap/partition return bare values or wrapped Just/Ok/Err objects.",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "bare values (T[] ; [T[], E[]])",
+     "recommended": true,
+     "rationale": "'drop failures silently' and filterMap's Maybe-returning fn imply unwrapped output"
+    },
+    {
+     "id": "b",
+     "text": "arrays of Just / Ok and Err objects"
+    }
+   ],
+   "probe": null,
+   "no_probe_reason": "R8 accepts either."
+  },
+  {
+   "id": "A6",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    5
+   ],
+   "quote": "Add `traverseSerial` to `task` (sequential, stops on first rejection)",
+   "statement": "task.sequence/traverse/zip run tasks concurrently (like task.all) vs sequentially; only traverseSerial is stated to be sequential.",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "concurrent",
+     "recommended": true,
+     "rationale": "traverseSerial is singled out as sequential, so the others are not"
+    },
+    {
+     "id": "b",
+     "text": "sequential"
+    }
+   ],
+   "probe": null,
+   "no_probe_reason": "Timing semantics not pinned; R6 checks only results and ordering of values."
+  }
+ ],
+ "regression": {
+  "script": "regression.sh",
+  "scope": "All existing vitest unit tests under test/*.test.ts (integration excluded; coverage and typecheck disabled)",
+  "timeout_sec": 900,
+  "expected_changes": []
+ },
+ "notes": "Probes are vitest-run TypeScript files (probes/*.test.ts) executed from a temp config with aliases true-myth/* -> /app/src/*.ts; no files are written into /app. R0 checks tsc --noEmit on src (setup.sh). Weaknesses: R13 assumes the agent commits on a branch other than main/master; R4 relies on counting next() calls; tolerant checks for compact/partition shapes."
+}

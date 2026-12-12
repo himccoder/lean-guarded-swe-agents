@@ -1,0 +1,12 @@
+[
+ {
+  "desc": "Go nil-pointer dereference in a function",
+  "expr": "try { nilDeref() } catch e { errtype(e) }",
+  "want": "nil"
+ },
+ {
+  "desc": "method call dereferencing a nil pointer receiver",
+  "expr": "try { nilUser.Greet() } catch e { errtype(e) }",
+  "want": "nil"
+ }
+]

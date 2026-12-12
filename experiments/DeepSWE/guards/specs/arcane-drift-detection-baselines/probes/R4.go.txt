@@ -1,0 +1,58 @@
+package services_test
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/getarcaneapp/arcane/backend/internal/models"
+)
+
+func TestGuardR4(t *testing.T) {
+	ctx := gctx()
+	svc, db := gnewSvc(t)
+	b1, err := svc.CaptureBaselineFromConfigs(ctx, "e1", "b1", "", "u", map[string]models.ContainerConfig{"a": gcfg("x")})
+	if err != nil || b1 == nil {
+		t.Fatalf("VIOLATION: capture failed: %v", err)
+	}
+	if _, err := svc.DetectDriftFromConfigs(ctx, "e1", map[string]models.ContainerConfig{"a": gcfg("y")}); err != nil {
+		t.Fatalf("VIOLATION: DetectDriftFromConfigs failed: %v", err)
+	}
+	b2, err := svc.CaptureBaselineFromConfigs(ctx, "e1", "b2", "", "u", map[string]models.ContainerConfig{"a": gcfg("x")})
+	if err != nil || b2 == nil {
+		t.Fatalf("VIOLATION: second capture failed: %v", err)
+	}
+	if _, err := svc.DetectDriftFromConfigs(ctx, "e1", map[string]models.ContainerConfig{"a": gcfg("z")}); err != nil {
+		t.Fatalf("VIOLATION: detect against second baseline failed: %v", err)
+	}
+	count := func(table, id string) int64 {
+		var n int64
+		if err := db.WithContext(ctx).Table(table).Where("baseline_id = ?", id).Count(&n).Error; err != nil {
+			t.Fatalf("PROBE_ERROR count %s: %v", table, err)
+		}
+		return n
+	}
+	if count("drift_records", b1.ID) == 0 || count("compliance_snapshots", b1.ID) == 0 || count("drift_records", b2.ID) == 0 || count("compliance_snapshots", b2.ID) == 0 {
+		t.Fatalf("VIOLATION: after DetectDriftFromConfigs, drift_records/compliance_snapshots rows should exist with baseline_id set to the active baseline (b1 drifts=%d snaps=%d, b2 drifts=%d snaps=%d)", count("drift_records", b1.ID), count("compliance_snapshots", b1.ID), count("drift_records", b2.ID), count("compliance_snapshots", b2.ID))
+	}
+	n2d, n2s := count("drift_records", b2.ID), count("compliance_snapshots", b2.ID)
+	if err := svc.DeleteBaseline(ctx, b1.ID); err != nil {
+		t.Fatalf("VIOLATION: DeleteBaseline returned error: %v", err)
+	}
+	if d, s := count("drift_records", b1.ID), count("compliance_snapshots", b1.ID); d != 0 || s != 0 {
+		t.Errorf("VIOLATION: DeleteBaseline must delete the baseline's drift_records and compliance_snapshots; remaining after delete: %d drift records, %d snapshots", d, s)
+	}
+	if d, s := count("drift_records", b2.ID), count("compliance_snapshots", b2.ID); d != n2d || s != n2s {
+		t.Errorf("VIOLATION: DeleteBaseline of one baseline must not delete other baselines' records; other baseline had %d/%d drift records/snapshots, now %d/%d", n2d, n2s, d, s)
+	}
+	// delete the active one: no active baseline remains
+	if err := svc.DeleteBaseline(ctx, b2.ID); err != nil {
+		t.Fatalf("VIOLATION: DeleteBaseline(active) returned error: %v", err)
+	}
+	_, err = svc.DetectDriftFromConfigs(ctx, "e1", map[string]models.ContainerConfig{"a": gcfg("x")})
+	if err == nil || !strings.Contains(err.Error(), "no active baseline") {
+		t.Errorf("VIOLATION: DetectDriftFromConfigs with no active baseline must return an error containing \"no active baseline\"; got %v", err)
+	}
+	if _, err := svc.DetectDriftFromConfigs(ctx, "never-seen-env", nil); err == nil || !strings.Contains(err.Error(), "no active baseline") {
+		t.Errorf("VIOLATION: DetectDriftFromConfigs for an environment without baselines must return an error containing \"no active baseline\"; got %v", err)
+	}
+}

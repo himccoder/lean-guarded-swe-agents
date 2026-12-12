@@ -1,0 +1,93 @@
+package zzguard
+
+// R8: snapshots are immutable after capture: Data() and Tags() return independent deep copies;
+// later writes to module memory and later captures do not change an existing snapshot. Also SetTag/Tags basics.
+
+import (
+	"testing"
+
+	"github.com/tetratelabs/wazero/experimental/snapshot"
+)
+
+func checkImmutable(t *testing.T, name string, s snapshot.Snapshot, want [][]byte, what *string) {
+	*what = "mutating the result of " + name + ".Data()"
+	d := s.Data()
+	if len(d) != len(want) {
+		violation(t, "%s.Data() has %d entries, want %d", name, len(d), len(want))
+		return
+	}
+	for i := range d {
+		for j := range d[i] {
+			d[i][j] ^= 0xff
+		}
+	}
+	d[0] = nil
+	if diff := dataDiff(s.Data(), want); diff != "" {
+		violation(t, "after modifying the slices returned by %s.Data(), a second Data() call differs: %s (Data() must return an independent deep copy)", name, diff)
+	}
+
+	*what = "using " + name + ".SetTag/Tags"
+	s.SetTag("guard-k", "v1")
+	s.SetTag("guard-k2", "w")
+	s.SetTag("guard-k", "v2")
+	tg := s.Tags()
+	if tg["guard-k"] != "v2" || tg["guard-k2"] != "w" {
+		violation(t, "after SetTag(\"guard-k\",\"v1\"), SetTag(\"guard-k2\",\"w\"), SetTag(\"guard-k\",\"v2\"): %s.Tags() = %v, want guard-k=v2 and guard-k2=w", name, tg)
+		return
+	}
+	tg["guard-k"] = "mutated"
+	tg["guard-added"] = "x"
+	delete(tg, "guard-k2")
+	tg2 := s.Tags()
+	if tg2["guard-k"] != "v2" || tg2["guard-k2"] != "w" {
+		violation(t, "after modifying the map returned by %s.Tags(), a second Tags() call returned %v (Tags() must return an independent copy)", name, tg2)
+	} else if _, ok := tg2["guard-added"]; ok {
+		violation(t, "a key added to the map returned by %s.Tags() appeared in the snapshot's tags (Tags() must return an independent copy)", name)
+	}
+}
+
+func TestR8(t *testing.T) {
+	what := "setting up"
+	defer guardRecover(t, &what)
+	e := newEnv(t)
+	a, b := e.mod(1), e.mod(1)
+	e.write(a, 0, pattern(2000, 5))
+	e.write(b, 30000, pattern(2000, 6))
+	memA, memB := memBytes(a), memBytes(b)
+	c := snapshot.NewCoordinator()
+	what = "calling CaptureSnapshot(a, b)"
+	full, err := c.CaptureSnapshot(a, b)
+	if err != nil || full == nil {
+		violation(t, "CaptureSnapshot(a, b) returned %s", errStr(err))
+		return
+	}
+	// Module memory changes after capture must not leak into the snapshot.
+	e.write(a, 0, []byte{0x11, 0x22, 0x33})
+	e.write(b, 30000, []byte{0x44})
+	memA2, memB2 := memBytes(a), memBytes(b)
+	what = "calling Data() after writing to module memory"
+	if diff := dataDiff(full.Data(), [][]byte{memA, memB}); diff != "" {
+		violation(t, "writing to module memory after CaptureSnapshot changed the snapshot's Data(): %s", diff)
+	}
+	what = "calling CaptureIncremental(full, a, b)"
+	inc, err := c.CaptureIncremental(full, a, b)
+	if err != nil || inc == nil {
+		violation(t, "CaptureIncremental(full, a, b) returned %s", errStr(err))
+		return
+	}
+	what = "calling Data() on the baseline after CaptureIncremental"
+	if diff := dataDiff(full.Data(), [][]byte{memA, memB}); diff != "" {
+		violation(t, "CaptureIncremental(full, ...) changed the baseline's Data(): %s", diff)
+	}
+	e.write(a, 100, []byte{0x99})
+	what = "calling Data() on an incremental after writing to module memory"
+	if diff := dataDiff(inc.Data(), [][]byte{memA2, memB2}); diff != "" {
+		violation(t, "writing to module memory after CaptureIncremental changed the incremental's Data(): %s", diff)
+	}
+	checkImmutable(t, "fullSnapshot", full, [][]byte{memA, memB}, &what)
+	checkImmutable(t, "incrementalSnapshot", inc, [][]byte{memA2, memB2}, &what)
+	what = "calling Data() on the incremental after mutating the baseline's Data() copy"
+	if diff := dataDiff(inc.Data(), [][]byte{memA2, memB2}); diff != "" {
+		violation(t, "incremental Data() changed after mutating copies returned by Data(): %s", diff)
+	}
+}

@@ -1,0 +1,106 @@
+package handlers_test
+
+import (
+	"bytes"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"path/filepath"
+	"regexp"
+	"testing"
+
+	"github.com/gin-gonic/gin"
+	"github.com/getarcaneapp/arcane/backend/internal/database"
+	"github.com/getarcaneapp/arcane/backend/internal/huma/handlers"
+	"github.com/getarcaneapp/arcane/backend/internal/models"
+	"github.com/getarcaneapp/arcane/backend/internal/services"
+	glsqlite "github.com/glebarez/sqlite"
+	"gorm.io/gorm"
+)
+
+type gresp struct {
+	code int
+	raw  string
+	m    map[string]any
+}
+
+func ghRouter(t *testing.T) *gin.Engine {
+	t.Helper()
+	gin.SetMode(gin.TestMode)
+	db, err := gorm.Open(glsqlite.Open("file:"+filepath.Join(t.TempDir(), "h.db")), &gorm.Config{})
+	if err != nil {
+		t.Fatalf("PROBE_ERROR open db: %v", err)
+	}
+	if err := db.AutoMigrate(&models.EnvironmentBaseline{}, &models.DriftRecord{}, &models.ComplianceSnapshot{}, &models.SettingVariable{}); err != nil {
+		t.Fatalf("VIOLATION: AutoMigrate of the new models failed: %v", err)
+	}
+	svc := services.NewDriftDetectionService(&database.DB{DB: db}, nil, nil, nil, nil, nil)
+	h := handlers.NewComplianceHandler(svc)
+	r := gin.New()
+	h.RegisterRoutes(r.Group("/api"))
+	return r
+}
+
+func gcall(r *gin.Engine, method, path, body string, hdr map[string]string) gresp {
+	var rd *bytes.Reader
+	if body != "" {
+		rd = bytes.NewReader([]byte(body))
+	} else {
+		rd = bytes.NewReader(nil)
+	}
+	req := httptest.NewRequest(method, path, rd)
+	if body != "" {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	for k, v := range hdr {
+		req.Header.Set(k, v)
+	}
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, req)
+	out := gresp{code: w.Code, raw: w.Body.String()}
+	_ = json.Unmarshal(w.Body.Bytes(), &out.m)
+	return out
+}
+
+func (g gresp) short() string {
+	s := g.raw
+	if len(s) > 160 {
+		s = s[:160] + "..."
+	}
+	return s
+}
+
+func gdata(g gresp) map[string]any {
+	d, _ := g.m["data"].(map[string]any)
+	return d
+}
+
+func glist(g gresp) []any {
+	d, _ := g.m["data"].([]any)
+	return d
+}
+
+var gcamel = regexp.MustCompile(`^[a-z][A-Za-z0-9]*$`)
+
+// badKeys returns JSON keys (recursively, excluding user-supplied map keys under skip) that are not lowerCamelCase.
+func gbadKeys(v any, skip map[string]bool) []string {
+	var bad []string
+	switch x := v.(type) {
+	case map[string]any:
+		for k, vv := range x {
+			if !gcamel.MatchString(k) {
+				bad = append(bad, k)
+			}
+			if !skip[k] {
+				bad = append(bad, gbadKeys(vv, skip)...)
+			}
+		}
+	case []any:
+		for _, e := range x {
+			bad = append(bad, gbadKeys(e, skip)...)
+		}
+	}
+	return bad
+}
+
+var _ = http.StatusOK

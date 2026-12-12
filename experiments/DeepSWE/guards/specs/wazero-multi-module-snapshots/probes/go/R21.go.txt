@@ -1,0 +1,88 @@
+package zzguard
+
+// R21: Chain: NewChain() empty; Push appends; Head() last or nil; Len() count; Snapshots() copy, oldest first.
+
+import (
+	"fmt"
+	"testing"
+
+	"github.com/tetratelabs/wazero/experimental/snapshot"
+)
+
+func versionsOf(ss []snapshot.Snapshot) []uint64 {
+	out := make([]uint64, len(ss))
+	for i, s := range ss {
+		if s == nil {
+			out[i] = 0
+			continue
+		}
+		out[i] = s.Version()
+	}
+	return out
+}
+
+func TestR21(t *testing.T) {
+	what := "setting up"
+	defer guardRecover(t, &what)
+	e := newEnv(t)
+	a := e.mod(1)
+	c := snapshot.NewCoordinator()
+	what = "using an empty Chain"
+	ch := snapshot.NewChain()
+	if ch == nil {
+		violation(t, "NewChain() returned nil")
+		return
+	}
+	if h := ch.Head(); h != nil {
+		violation(t, "NewChain().Head() = %v, want nil", h)
+	}
+	if n := ch.Len(); n != 0 {
+		violation(t, "NewChain().Len() = %d, want 0", n)
+	}
+	if ss := ch.Snapshots(); len(ss) != 0 {
+		violation(t, "NewChain().Snapshots() has %d entries, want 0", len(ss))
+	}
+
+	what = "capturing"
+	s1, err := c.CaptureSnapshot(a)
+	if err != nil || s1 == nil {
+		violation(t, "CaptureSnapshot(a) returned %s", errStr(err))
+		return
+	}
+	e.write(a, 9, []byte{9})
+	s2, err := c.CaptureIncremental(s1, a)
+	if err != nil || s2 == nil {
+		violation(t, "CaptureIncremental(s1, a) returned %s", errStr(err))
+		return
+	}
+	s3, err := c.CaptureSnapshot(a)
+	if err != nil || s3 == nil {
+		violation(t, "CaptureSnapshot(a) returned %s", errStr(err))
+		return
+	}
+	what = "calling Chain.Push/Head/Len/Snapshots"
+	ch.Push(s1)
+	if h := ch.Head(); h == nil || h.Version() != s1.Version() {
+		violation(t, "after Push(s1) on an empty chain, Head() is not s1")
+	}
+	ch.Push(s2)
+	ch.Push(s3)
+	if n := ch.Len(); n != 3 {
+		violation(t, "after 3 Push calls, Len() = %d, want 3", n)
+	}
+	if h := ch.Head(); h == nil || h.Version() != s3.Version() {
+		violation(t, "after Push(s1), Push(s2), Push(s3): Head() is not the last pushed snapshot s3 (version %d)", s3.Version())
+	}
+	want := fmt.Sprint([]uint64{s1.Version(), s2.Version(), s3.Version()})
+	ss := ch.Snapshots()
+	if got := fmt.Sprint(versionsOf(ss)); got != want {
+		violation(t, "after Push(s1), Push(s2), Push(s3): Snapshots() versions = %s, want %s (oldest first)", got, want)
+		return
+	}
+	ss[0] = s3
+	ss[2] = nil
+	_ = append(ss[:1], s3)
+	if got := fmt.Sprint(versionsOf(ch.Snapshots())); got != want || ch.Len() != 3 {
+		violation(t, "modifying the slice returned by Snapshots() changed the chain: Snapshots() versions now %s, want %s (must return a copy)", got, want)
+	}
+}

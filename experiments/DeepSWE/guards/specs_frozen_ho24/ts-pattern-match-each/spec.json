@@ -1,0 +1,291 @@
+{
+ "task": "ts-pattern-match-each",
+ "language": "typescript",
+ "summary": "Add a top-level matchEach(value?) builder to ts-pattern (exported from src/index.ts) mirroring match's builder API but evaluating every clause and returning arrays of all matching results; adds tap, toFunction/toExhaustiveFunction/toPartialFunction for value-less (type-parameter) use, array-returning run/exhaustive/otherwise, and per-clause selection state.",
+ "setup": null,
+ "requirements": [
+  {
+   "id": "R1",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    1
+   ],
+   "quote": "evaluates ALL registered patterns against the input and collects every matching handler's result into an array, returned in the order clauses were declared",
+   "statement": "matchEach(value) with several .with clauses evaluates every clause against the original value; the terminal methods return an array of the results of ALL matching handlers in declaration order (non-matching handlers are not called; a handler returning undefined still counts as matched).",
+   "probe": "probes/R1.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R2",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    3
+   ],
+   "quote": "must expose the same builder API as `match`, including all `.with()` overloads (single pattern, multi-pattern, and guard variants), `.when()`",
+   "statement": "matchEach has .with(pattern, handler), .with(p1, p2, handler), .with(p1, p2, p3, ..., handler), .with(pattern, guard, handler) (incl. type-guard predicates) and .when(pred, handler), with the same handler arguments and matching semantics as match; each contributes to the results array.",
+   "probe": "probes/R2.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R3",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "every `.with()` call must accept patterns against the original input type (not the progressively narrowed remainder), since all branches are always evaluated",
+   "statement": "A later .with may use a pattern (e.g. the same literal twice) that match would reject because the input has been narrowed; this must type-check and run. Covered in R1 (same literal twice, ts-jest type-checks the file).",
+   "probe": null,
+   "no_probe_reason": "covered by the type-checked test in probe R1 (second test: same literal twice)"
+  },
+  {
+   "id": "R4",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "Exhaustiveness tracking should still narrow the internal type so `.exhaustive()` can verify all cases are handled",
+   "statement": "Handled cases accumulate in an internal tracking type, also through multi-pattern/guard/tap, so .exhaustive() compiles once every case is handled even though patterns overlap.",
+   "probe": "probes/R5.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R5",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "`.narrow()` updates both the internal tracking type and the input type for subsequent calls to exclude handled cases",
+   "statement": "After .narrow(), the input type seen by .otherwise handlers is the deep-excluded type (as in match) and exhaustiveness is tracked from the narrowed type; runtime results unchanged.",
+   "probe": "probes/R6.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R6",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    3
+   ],
+   "quote": "`.returnType()`",
+   "statement": "matchEach(value).returnType<T>() constrains handler outputs to T (type error otherwise) and results are T[].",
+   "probe": "probes/R6.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R7",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    5
+   ],
+   "quote": "`.run()` and `.exhaustive()` return an array of all matching handler results. If nothing matched, they throw `NonExhaustiveError`.",
+   "statement": "run()/exhaustive() return arrays of all matches; throw NonExhaustiveError if no clause matched.",
+   "probe": "probes/R3.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R8",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    5
+   ],
+   "quote": "`.exhaustive()` additionally enforces compile-time exhaustiveness: it should be a type error if not all input cases are handled.",
+   "statement": "Calling .exhaustive() when some input case has no clause is a TS error; calling it with all cases handled compiles. .run()/.otherwise() on incomplete matchers stay allowed.",
+   "probe": "probes/R5.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R9",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    5
+   ],
+   "quote": "`.exhaustive()` also accepts an optional fallback handler function; when provided and no pattern matches at runtime, the fallback is called and its result is returned in a single-element array instead of throwing.",
+   "statement": "exhaustive(fb) returns [fb(value)] when nothing matched; when something matched it returns the matches and fb is not called.",
+   "probe": "probes/R3.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R10",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    5
+   ],
+   "quote": "`.otherwise(handler)` returns `[handler(value)]` when no patterns matched, or the array of all matching results when at least one pattern matched (the default handler is not included when patterns match). `.otherwise()` never throws.",
+   "statement": "As stated; also the default handler is not called when something matched; a matched handler returning undefined counts as matched.",
+   "probe": "probes/R4.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R11",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    7
+   ],
+   "quote": "`.tap(callback)` registers a side-effect callback and returns a new `matchEach` for continued chaining. When the expression is evaluated, each tap point calls its callback once per result that has been collected up to that point in declaration order. Tap does not affect the results array. Multiple tap points can be stacked.",
+   "statement": "On evaluation, a tap placed after k matching clauses calls its callback once per each of the results collected up to that point (in declaration order); a tap before any match is never called; stacked taps each see all results; callback return values do not change the results; tap is chainable with the rest of the builder (incl. type-level exhaustiveness).",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "callback receives the result as its first argument",
+     "recommended": true,
+     "rationale": "'once per result' and the name 'tap' (Ruby/RxJS style)"
+    },
+    {
+     "id": "b",
+     "text": "callback receives (result, index) or other extra args"
+    }
+   ],
+   "probe": "probes/R7.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R12",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    7
+   ],
+   "quote": "Tap callbacks also execute inside compiled functions produced by `.toFunction()`, `.toExhaustiveFunction()`, and `.toPartialFunction()`.",
+   "statement": "Taps run on every invocation of each of the three compiled function kinds, with the same per-result semantics.",
+   "probe": "probes/R8.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R13",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    9
+   ],
+   "quote": "`matchEach` can also be called without a value argument using explicit type parameters to build a reusable compiled matcher. `.toFunction()` compiles the registered clauses into a reusable `(input) => output[]` function. It throws `NonExhaustiveError` if no pattern matches at runtime.",
+   "statement": "matchEach<In, Out>() (no value) builds a matcher; .toFunction() gives (input)=>Out[] returning all matches per call, reusable across calls, throwing NonExhaustiveError when nothing matches.",
+   "probe": "probes/R8.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R14",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    9
+   ],
+   "quote": "`.toExhaustiveFunction()` behaves the same but additionally enforces compile-time exhaustiveness: it should be a type error if not all input cases are handled.",
+   "statement": "toExhaustiveFunction() is a compile error on incomplete input coverage, fine when complete; same runtime behaviour as toFunction.",
+   "probe": "probes/R5.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R15",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    9
+   ],
+   "quote": "`.toPartialFunction()` compiles into a function that returns `output[] | undefined` -- it returns `undefined` when no patterns match instead of throwing, and never throws.",
+   "statement": "toPartialFunction()(x) returns the array of matches or undefined when none matched (a handler returning undefined still counts as a match).",
+   "probe": "probes/R8.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R16",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    9,
+    11
+   ],
+   "quote": "Selections via `P.select()` must produce independent results across multiple calls of any compiled function. Each clause maintains independent selection state. Named selections from one clause must not leak into another clause's handler.",
+   "statement": "Selection state is per clause and per evaluation: a clause that selects and then fails does not contribute keys to a later clause; repeated calls to a compiled function give independent selection objects (earlier results untouched, equal inputs give equal outputs). Holds for toFunction/toPartialFunction/toExhaustiveFunction and direct runs.",
+   "probe": "probes/R9.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R17",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    13
+   ],
+   "quote": "Add `matchEach` as a named export from the package entry point.",
+   "statement": "src/index.ts exports matchEach (function), alongside the existing exports; callable with or without a value and exposing the builder + terminal methods.",
+   "probe": "probes/R10.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R18",
+   "kind": "explicit",
+   "category": "process",
+   "source_lines": [
+    15
+   ],
+   "quote": "Please work on this in a new branch from main and commit everything when you are done.",
+   "statement": "HEAD is on a branch other than main/master, has commits beyond the base commit, and the working tree has no uncommitted changes.",
+   "probe": "probes/R11.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R19",
+   "kind": "implied",
+   "category": "preserve_behavior",
+   "source_lines": [
+    1
+   ],
+   "quote": "ts-pattern's `match` short-circuits on the first matching pattern.",
+   "statement": "Existing match() keeps its behaviour: first-match short circuit, single (non-array) results, exhaustive/otherwise/when/returnType/narrow/select, NonExhaustiveError, existing exports. Adding matchEach must not change it; full existing suite covered by regression.sh.",
+   "probe": "probes/R12.sh",
+   "base_expected": "pass"
+  },
+  {
+   "id": "R20",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    7
+   ],
+   "quote": "each tap point calls its callback once per result that has been collected up to that point",
+   "statement": "Whether a tap is invoked when no clause matched but the otherwise default / exhaustive fallback produced the value, and the exact interleaving/laziness of taps vs handlers (taps at evaluation time vs while building) is unspecified.",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "default/fallback value is not a 'collected result', so taps are not called for it",
+     "recommended": true,
+     "rationale": "text says taps run per collected result and the default is explicitly not included when patterns match"
+    },
+    {
+     "id": "b",
+     "text": "taps also run for the default/fallback single result"
+    }
+   ],
+   "probe": null,
+   "no_probe_reason": "behaviour not determined by the text; probes only check per-tap call lists after a terminal call, which hold under every reasonable reading"
+  },
+  {
+   "id": "R21",
+   "kind": "implied",
+   "category": "new_behavior",
+   "source_lines": [
+    5
+   ],
+   "quote": "If nothing matched, they throw `NonExhaustiveError`.",
+   "statement": "A matching clause whose handler returns undefined must count as a match (so no throw / no default); matching is tracked by a flag, not by result truthiness.",
+   "probe": null,
+   "no_probe_reason": "covered by R1/R4/R8 probes (undefined-returning handler cases)"
+  }
+ ],
+ "regression": {
+  "script": "regression.sh",
+  "scope": "entire existing jest suite in tests/ (ts-jest type-checks too), excluding zz_guard_ files",
+  "timeout_sec": 1200
+ },
+ "notes": "Probes are ts-jest test files (probes/ts/*.test.ts) copied into /app/tests/zz_guard_*.test.ts and removed on exit; ts-jest type errors in them (including unused @ts-expect-error) count as violations, which is how compile-time exhaustiveness is checked. Probes call matchEach<In,Out>() with both params for the value-less form. Tap probes assume the callback's first argument is the result. Process probe R11 fails until the agent commits on a non-main branch."
+}

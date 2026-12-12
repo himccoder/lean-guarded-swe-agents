@@ -1,0 +1,78 @@
+package zzguard
+
+// R19: Summarize(snap): TotalModules, TotalBytes (reconstructed), ModifiedBytes (0 for full, changed-byte count
+// for an incremental vs its full baseline), Version == snap.Version().
+
+import (
+	"testing"
+
+	"github.com/tetratelabs/wazero/experimental/snapshot"
+)
+
+func TestR19(t *testing.T) {
+	what := "setting up"
+	defer guardRecover(t, &what)
+	e := newEnv(t)
+	a, b := e.mod(1), e.mod(2)
+	e.write(a, 0, pattern(3000, 51))
+	c := snapshot.NewCoordinator()
+	what = "calling CaptureSnapshot(a, b)"
+	full, err := c.CaptureSnapshot(a, b)
+	if err != nil || full == nil {
+		violation(t, "CaptureSnapshot(a, b) returned %s", errStr(err))
+		return
+	}
+	what = "calling Summarize(full)"
+	sm := snapshot.Summarize(full)
+	var tm int = sm.TotalModules
+	var tb, mb, ver uint64 = sm.TotalBytes, sm.ModifiedBytes, sm.Version
+	if tm != 2 || tb != 3*65536 || mb != 0 || ver != full.Version() {
+		violation(t, "Summarize(full snapshot of a[1 page], b[2 pages]) = {TotalModules:%d TotalBytes:%d ModifiedBytes:%d Version:%d}, want {2 196608 0 %d}", tm, tb, mb, ver, full.Version())
+	}
+
+	// 5 distinct bytes changed (3 in a, 2 in b), each to a different value.
+	for _, off := range []uint32{1, 2, 65535} {
+		e.write(a, off, []byte{memBytes(a)[off] ^ 0x33})
+	}
+	e.write(b, 0, []byte{0x01})
+	e.write(b, 131071, []byte{0x02})
+	what = "calling CaptureIncremental(full, a, b)"
+	inc, err := c.CaptureIncremental(full, a, b)
+	if err != nil || inc == nil {
+		violation(t, "CaptureIncremental(full, a, b) returned %s", errStr(err))
+		return
+	}
+	what = "calling Summarize(incremental)"
+	si := snapshot.Summarize(inc)
+	if si.TotalModules != 2 || si.TotalBytes != 3*65536 || si.ModifiedBytes != 5 || si.Version != inc.Version() {
+		violation(t, "Summarize(incremental with 5 bytes changed since its full baseline) = {TotalModules:%d TotalBytes:%d ModifiedBytes:%d Version:%d}, want {2 196608 5 %d}", si.TotalModules, si.TotalBytes, si.ModifiedBytes, si.Version, inc.Version())
+	}
+
+	what = "calling CaptureIncremental(full2, a, b) with no changes"
+	full2, err := c.CaptureSnapshot(a, b)
+	if err != nil || full2 == nil {
+		violation(t, "CaptureSnapshot(a, b) returned %s", errStr(err))
+		return
+	}
+	inc0, err := c.CaptureIncremental(full2, a, b)
+	if err != nil || inc0 == nil {
+		violation(t, "CaptureIncremental(full2, a, b) with unchanged memory returned %s", errStr(err))
+		return
+	}
+	what = "calling Summarize(incremental without changes)"
+	s0 := snapshot.Summarize(inc0)
+	if s0.ModifiedBytes != 0 || s0.TotalModules != 2 || s0.TotalBytes != 3*65536 || s0.Version != inc0.Version() {
+		violation(t, "Summarize(incremental with no bytes changed) = {TotalModules:%d TotalBytes:%d ModifiedBytes:%d Version:%d}, want {2 196608 0 %d}", s0.TotalModules, s0.TotalBytes, s0.ModifiedBytes, s0.Version, inc0.Version())
+	}
+
+	what = "calling Summarize(single-module full snapshot)"
+	one, err := c.CaptureSnapshot(b)
+	if err != nil || one == nil {
+		violation(t, "CaptureSnapshot(b) returned %s", errStr(err))
+		return
+	}
+	s1 := snapshot.Summarize(one)
+	if s1.TotalModules != 1 || s1.TotalBytes != 131072 || s1.ModifiedBytes != 0 || s1.Version != one.Version() {
+		violation(t, "Summarize(full snapshot of b[2 pages]) = {TotalModules:%d TotalBytes:%d ModifiedBytes:%d Version:%d}, want {1 131072 0 %d}", s1.TotalModules, s1.TotalBytes, s1.ModifiedBytes, s1.Version, one.Version())
+	}
+}

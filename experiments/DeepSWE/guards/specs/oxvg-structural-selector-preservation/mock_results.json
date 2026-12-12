@@ -1,0 +1,16 @@
+{
+ "apply_rc": "0",
+ "verdicts": {
+  "R0": "HOLDS",
+  "R1a": "HOLDS",
+  "R1b": "HOLDS",
+  "R1c": "HOLDS",
+  "R2": "HOLDS",
+  "R3": "HOLDS",
+  "R4": "HOLDS",
+  "R5": "HOLDS"
+ },
+ "regression_checked": true,
+ "undeclared_lost": [],
+ "pass": true
+}

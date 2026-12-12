@@ -1,0 +1,285 @@
+{
+ "task": "anko-typed-variable-bindings",
+ "language": "go",
+ "summary": "Adds `var x: type = value` / `var x: type` / `var a, b: type = 1, 2` typed declarations to the Anko VM (parser change in parser/parser.go.y, regenerated parser.go, AST/VarStmt, vm/vmStmt.go and assignment code). A new vm.Options field TypedBindings makes assignments to typed variables check the declared reflect type (no implicit conversion, nil only for nilable kinds, errors with 'type error', name, source and target type); when off, the syntax runs but is not enforced.",
+ "setup": "probes/setup.sh",
+ "requirements": [
+  {
+   "id": "R1",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3,
+    7,
+    8,
+    9,
+    10
+   ],
+   "quote": "Add `var x: type = value` syntax to Anko for typed variable declarations.",
+   "statement": "With vm.Options{TypedBindings: true}, `var x: int64 = 10`, `var x: int64` and `var a, b: int64 = 1, 2` parse and execute; x is int64(10), a and b are int64 1 and 2 and each name in a multi-name declaration is constrained.",
+   "probe": "probes/R1.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R2",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    36
+   ],
+   "quote": "Typed declarations without initial values are initialized to the Go zero value for that type.",
+   "statement": "`var i: int64`->0, string->\"\", bool->false, float64->0, int->0, []int64 and map[string]int64 -> nil (len 0); multi-name `var p, q: string` too. The zero-initialised variable is still constrained (assigning a string to it errors).",
+   "probe": "probes/R2.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R3",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3,
+    12
+   ],
+   "quote": "When the TypedBindings option is enabled, the VM enforces type constraints on assignment.",
+   "statement": "After `var x: int64 = 10`, `x = \"hello\"` and `x = 1.5` fail with a type error, x keeps value 10 after the failed assignment, and `x = 20` succeeds. A declaration whose initial value does not match its declared type (`var y: int64 = \"s\"`, `var a, b: int64 = 1, \"s\"`) is also a type error (implied: the declaration is itself an assignment of the initial value to the constrained binding). Values taken from other variables are checked the same way.",
+   "probe": "probes/R3.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R4",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    12
+   ],
+   "quote": "No implicit type conversion is performed.",
+   "statement": "float64<-int64, int64<-float64, string<-int64, int64<-Go int (value from the host), int<-float64 and float64<-string assignments all produce a type error; identical Go types (int<-int) are accepted.",
+   "probe": "probes/R4.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R5",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    12
+   ],
+   "quote": "Assignments to typed variables must match the declared type in any scope.",
+   "statement": "Mismatching assignment to a typed variable is rejected also from inside a function literal, an if block, a for loop body, nested function literals (nil to int64), a closure capturing a function-local typed variable, and for a variable declared in a loop body; a matching assignment from those scopes succeeds and takes effect.",
+   "probe": "probes/R5.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R6",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    14
+   ],
+   "quote": "Interface-typed variables accept any value that satisfies the interface.",
+   "statement": "`var a: interface = 1` accepts int64, string, float64 and nil later. For a Go interface type fmt.Stringer defined in the Env as `Stringer`: a value that implements it (time.Duration) is accepted at declaration and assignment, nil accepted; int64 and string values are rejected with a type error naming the variable, the source type and Stringer.",
+   "probe": "probes/R6.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R7",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    16,
+    12
+   ],
+   "quote": "Anko numeric literals are `int64` and `float64` by default.",
+   "statement": "Literal 1 is int64 and 1.5 is float64, and (no implicit conversion) a literal only satisfies int64 / float64 constraints: `var c: float64 = 1`, `var d: int64 = 1.5`, `var e: int32 = 1`, `var f: float32 = 1.5` are type errors; `var a: int64 = 1`, `var b: float64 = 1.5` succeed.",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "Literals have fixed types int64/float64; assigning them to other numeric types (float64<-1, int32<-1) is a type error.",
+     "recommended": true,
+     "rationale": "The sentence only makes sense as a statement about what type a literal has when checked against a constraint; combined with 'No implicit type conversion is performed' (line 12) a literal cannot adapt."
+    },
+    {
+     "id": "b",
+     "text": "Untyped numeric literals adapt to the declared numeric type (Go-style constants), e.g. `var x: float64 = 1` and `var y: int32 = 1` are fine."
+    }
+   ],
+   "probe": "probes/R7.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R8",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    18
+   ],
+   "quote": "Each `var` declaration creates a new binding that does not inherit any existing constraint.",
+   "statement": "After `var x: int64 = 1`, `var x = \"s\"` makes x untyped (x = 2.5 allowed); `var y: string = \"a\"` after a typed int64 y makes y a string-typed binding (y = 1 errors, y = \"b\" works); `var w = 1` then `var w: string` constrains w; a `var z = ...` in an inner function scope does not constrain or alter the outer typed z, and the outer z stays int64-typed.",
+   "probe": "probes/R8.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R9",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    20
+   ],
+   "quote": "Nil assignment is valid for interface, slice, map, pointer, and channel types.",
+   "statement": "`x = nil` succeeds for variables declared as interface, []int64, map[string]int64, *int64, chan int64 (initialised or zero-valued); the variable remains constrained afterwards (a string still errors, a proper value can be assigned again).",
+   "probe": "probes/R9.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R10",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    20,
+    24,
+    25,
+    26,
+    27,
+    28,
+    30
+   ],
+   "quote": "Nil assignment to primitive types (int, string, bool, float, rune, byte) produces an error.",
+   "statement": "`x = nil` for x declared int, int64, string, bool, float64, rune, byte errors; the message contains `type error`, the variable name, `<nil>` and the reflected target type (int, int64, string, bool, float64, int32 for rune, uint8 for byte); x keeps its value.",
+   "probe": "probes/R10.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R11",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    24,
+    25,
+    26,
+    27,
+    28,
+    32
+   ],
+   "quote": "Type names in these errors follow reflected Go type names (for example, rune constraints appear as `int32`).",
+   "statement": "Type-mismatch errors contain `type error`, the variable name, the source reflected Go type and the declared target reflected type: string->int64, string->rune (int32), int64->rune (int32), string->byte (uint8), int64->byte, bool->float64, int64->bool.",
+   "probe": "probes/R11.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R12",
+   "kind": "explicit",
+   "category": "preserve_behavior",
+   "source_lines": [
+    22
+   ],
+   "quote": "Untyped declarations (`var x = value`) remain dynamically typed regardless of the option setting.",
+   "statement": "With TypedBindings on and off, `var x = 1; x = \"s\"; x = nil; x = 2.5`, `var a, b = 1, \"z\"` followed by reassignments of different types, plain `y = 1; y = \"s\"` and a reassigned slice variable all keep working.",
+   "probe": "probes/R12.sh",
+   "base_expected": "pass"
+  },
+  {
+   "id": "R13",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    34
+   ],
+   "quote": "Declaring an unknown type must return an error containing `unknown type` or `undefined type`.",
+   "statement": "With TypedBindings on, `var x: nosuchtype = 1`, `var y: nosuchtype` and `var a, b: nosuchtype = 1, 2` return an error (not a panic or a generic syntax error) containing `unknown type` or `undefined type`.",
+   "probe": "probes/R13.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R14",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    38
+   ],
+   "quote": "Blank identifier `_` is exempt from constraint checking.",
+   "statement": "After `var _: int64 = 1`, `_ = \"s\"`, `_ = nil`, `_ = 2.5` succeed. In `var a, _: int64 = 1, 2` a stays constrained while `_` remains assignable with any value.",
+   "probe": "probes/R14.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R15",
+   "kind": "explicit",
+   "category": "preserve_behavior",
+   "source_lines": [
+    5
+   ],
+   "quote": "When TypedBindings is disabled, typed declaration syntax still parses and executes, but constraint enforcement is not applied and assignments behave dynamically.",
+   "statement": "With the default options (TypedBindings false) `var x: int64 = 10`, `var a, b: int64 = 1, 2`, `var y: int64` and `var m: map[string]int64` execute without error, x is int64(10), and `x = \"s\"`, `x = nil`, `y = \"s\"` succeed and take effect.",
+   "probe": "probes/R15.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R16",
+   "kind": "implied",
+   "category": "new_behavior",
+   "source_lines": [
+    3,
+    12
+   ],
+   "quote": "the VM enforces type constraints on assignment.",
+   "statement": "Every assignment form on a typed variable honours the constraint: `n++`, `n += 5`, `n--`, `n = n * 2`, assignment inside a for-loop update/body keep an int64 variable valid and correct (values 2, 7, 17, 16); `a, b = 2, 3` with b declared string fails naming b (int64 -> string) while `a, b = 5, \"t\"` and `b += \"u\"` work.",
+   "probe": "probes/R16.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R17",
+   "kind": "explicit",
+   "category": "process",
+   "source_lines": [
+    40
+   ],
+   "quote": "IMPORTANT: Please work on this in a new branch from main and commit everything when you are done.",
+   "statement": "At submission the current branch is not main/master, tracked files have no uncommitted modifications, and at least one commit exists on top of the starting commit.",
+   "probe": "probes/R17.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R18",
+   "kind": "implied",
+   "category": "interface",
+   "source_lines": [
+    3
+   ],
+   "quote": "When the TypedBindings option is enabled",
+   "statement": "The option is a boolean field `TypedBindings` of vm.Options (name from the task text). Covered by every typed-mode probe (a missing field is reported as a violation).",
+   "probe": null,
+   "no_probe_reason": "covered by the field-existence check in all typed probes; no separate behavior to test"
+  },
+  {
+   "id": "R19",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    20,
+    30
+   ],
+   "quote": "Nil assignment to primitive types (int, string, bool, float, rune, byte) produces an error.",
+   "statement": "Whether the initial value in a declaration (`var x: int64 = nil`) and the blank identifier with a mismatching initial value (`var _: int64 = \"s\"`) follow the same rules as later assignments.",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "Declaration initialisation is checked exactly like an assignment: `var x: int64 = nil` errors (type error, <nil>), `var s: []int64 = nil` ok; `var _: int64 = \"s\"` is exempt.",
+     "recommended": true,
+     "rationale": "Spec says 'assignment' and 'Typed declarations ... initial values'; consistent semantics are simplest and R3 probes the non-nil declaration mismatch case."
+    },
+    {
+     "id": "b",
+     "text": "Only assignments after declaration are checked; declaration initial values are not."
+    }
+   ],
+   "probe": null,
+   "no_probe_reason": "reading uncertain (nil-at-declaration and blank-with-mismatched-initialiser); a probe could wrongly reject a correct implementation"
+  }
+ ],
+ "regression": {
+  "script": "regression.sh",
+  "scope": "All existing Go tests in ./parser ./ast ./env ./vm and the root package (about 35 s under emulation); the change touches parser, AST and VM so existing var/assignment/scope behaviour must not regress.",
+  "timeout_sec": 900
+ },
+ "notes": "Probes drive vm.Execute through a tiny Go driver built by setup.sh into $GUARD_SHARED (it sets Options.TypedBindings by reflection so a missing field is reported as a violation, not a compile failure). The driver defines Env type `Stringer` (fmt.Stringer) and values dur (time.Duration), goint (int 5), gorune (rune), gobyte (byte), gostr (string) because rune/byte/int values cannot be produced by Anko literals. setup.sh temporarily creates /app/zz_guard_driver and removes it. Type syntax for composites in R2/R9 (`[]int64`, `map[string]int64`, `*int64`, `chan int64`) follows the existing parser type_data grammar; if an implementation only supports simple type names there, R2/R9 would report a violation although the text arguably lists these types. R6's error check requires only the unqualified name `Stringer` inside the target type. R4 checks `var k: int64 = goint` (host int into int64) is an error. R3 also treats an initializer mismatch in a declaration as a type error (implied). Process probe R17 expects a branch other than main/master; remove it if the guard runs where the agent is not asked to branch."
+}

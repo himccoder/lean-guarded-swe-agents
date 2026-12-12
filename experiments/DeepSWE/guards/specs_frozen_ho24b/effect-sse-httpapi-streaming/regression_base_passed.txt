@@ -1,0 +1,127 @@
+packages/platform-node/test/HttpApi.test.ts::HttpApi .handle can return HttpServerResponse
+packages/platform-node/test/HttpApi.test.ts::HttpApi .handleRaw can manually process body
+packages/platform-node/test/HttpApi.test.ts::HttpApi OpenAPI spec
+packages/platform-node/test/HttpApi.test.ts::HttpApi client withResponse
+packages/platform-node/test/HttpApi.test.ts::HttpApi custom client context
+packages/platform-node/test/HttpApi.test.ts::HttpApi error from plain text
+packages/platform-node/test/HttpApi.test.ts::HttpApi errors HttpApiDecodeError
+packages/platform-node/test/HttpApi.test.ts::HttpApi errors class level annotations
+packages/platform-node/test/HttpApi.test.ts::HttpApi errors default to 500 status code
+packages/platform-node/test/HttpApi.test.ts::HttpApi errors empty errors decode
+packages/platform-node/test/HttpApi.test.ts::HttpApi errors empty errors have no body
+packages/platform-node/test/HttpApi.test.ts::HttpApi handler level context
+packages/platform-node/test/HttpApi.test.ts::HttpApi headers is decoded / encoded
+packages/platform-node/test/HttpApi.test.ts::HttpApi multiple payload types
+packages/platform-node/test/HttpApi.test.ts::HttpApi payload is decoded / encoded
+packages/platform-node/test/HttpApi.test.ts::HttpApi payload multipart
+packages/platform-node/test/HttpApi.test.ts::HttpApi payload multipart stream
+packages/platform-node/test/HttpApi.test.ts::HttpApi security apiKey header security
+packages/platform-node/test/HttpApi.test.ts::HttpApi security apiKey query security
+packages/platform-node/test/HttpApi.test.ts::HttpApi security security middleware sets current user
+packages/platform-node/test/HttpClient.test.ts::NodeHttpClient - node:http interrupt
+packages/platform-node/test/HttpClient.test.ts::NodeHttpClient - undici interrupt
+packages/platform-node/test/HttpServer.test.ts::HttpServer HttpLayerRouter prefixed
+packages/platform-node/test/HttpServer.test.ts::HttpServer HttpServerRequest.toWeb converts POST request with body
+packages/platform-node/test/HttpServer.test.ts::HttpServer HttpServerRespondable error/RouteNotFound
+packages/platform-node/test/HttpServer.test.ts::HttpServer HttpServerRespondable error/schema
+packages/platform-node/test/HttpServer.test.ts::HttpServer HttpServerRespondable respondable schema
+packages/platform-node/test/HttpServer.test.ts::HttpServer bad middleware responds with 500
+packages/platform-node/test/HttpServer.test.ts::HttpServer causeResponse uses client abort when present
+packages/platform-node/test/HttpServer.test.ts::HttpServer client abort
+packages/platform-node/test/HttpServer.test.ts::HttpServer concat
+packages/platform-node/test/HttpServer.test.ts::HttpServer concatAll
+packages/platform-node/test/HttpServer.test.ts::HttpServer file
+packages/platform-node/test/HttpServer.test.ts::HttpServer fileWeb
+packages/platform-node/test/HttpServer.test.ts::HttpServer formData
+packages/platform-node/test/HttpServer.test.ts::HttpServer formData withMaxFieldSize
+packages/platform-node/test/HttpServer.test.ts::HttpServer formData withMaxFileSize
+packages/platform-node/test/HttpServer.test.ts::HttpServer html
+packages/platform-node/test/HttpServer.test.ts::HttpServer mount
+packages/platform-node/test/HttpServer.test.ts::HttpServer mountApp
+packages/platform-node/test/HttpServer.test.ts::HttpServer mountApp/includePrefix
+packages/platform-node/test/HttpServer.test.ts::HttpServer multiplex
+packages/platform-node/test/HttpServer.test.ts::HttpServer schema
+packages/platform-node/test/HttpServer.test.ts::HttpServer schema HttpLayerRouter
+packages/platform-node/test/HttpServer.test.ts::HttpServer schemaBodyForm
+packages/platform-node/test/HttpServer.test.ts::HttpServer schemaBodyFormJson
+packages/platform-node/test/HttpServer.test.ts::HttpServer schemaBodyFormJson file
+packages/platform-node/test/HttpServer.test.ts::HttpServer schemaBodyFormJson url encoded
+packages/platform-node/test/HttpServer.test.ts::HttpServer schemaBodyUrlParams
+packages/platform-node/test/HttpServer.test.ts::HttpServer schemaBodyUrlParams error
+packages/platform-node/test/HttpServer.test.ts::HttpServer setCookie
+packages/platform-node/test/HttpServer.test.ts::HttpServer setRouterConfig
+packages/platform-node/test/HttpServer.test.ts::HttpServer tracing
+packages/platform-node/test/HttpServer.test.ts::HttpServer uninterruptible routes
+packages/platform/test/HttpApiBuilder.test.ts::HttpApiBuilder normalizeUrlParams Index Signatures Array(String)
+packages/platform/test/HttpApiBuilder.test.ts::HttpApiBuilder normalizeUrlParams Index Signatures Array(String) + minItems
+packages/platform/test/HttpApiBuilder.test.ts::HttpApiBuilder normalizeUrlParams Index Signatures ArrayEnsure
+packages/platform/test/HttpApiBuilder.test.ts::HttpApiBuilder normalizeUrlParams Index Signatures Enums
+packages/platform/test/HttpApiBuilder.test.ts::HttpApiBuilder normalizeUrlParams Index Signatures NonEmptyArray(String)
+packages/platform/test/HttpApiBuilder.test.ts::HttpApiBuilder normalizeUrlParams Index Signatures NonEmptyArrayEnsure
+packages/platform/test/HttpApiBuilder.test.ts::HttpApiBuilder normalizeUrlParams Index Signatures String
+packages/platform/test/HttpApiBuilder.test.ts::HttpApiBuilder normalizeUrlParams Index Signatures TemplateLiteral
+packages/platform/test/HttpApiBuilder.test.ts::HttpApiBuilder normalizeUrlParams Index Signatures Tuple
+packages/platform/test/HttpApiBuilder.test.ts::HttpApiBuilder normalizeUrlParams Index Signatures Union Literal + Tuple
+packages/platform/test/HttpApiBuilder.test.ts::HttpApiBuilder normalizeUrlParams Index Signatures Union String + Tuple
+packages/platform/test/HttpApiBuilder.test.ts::HttpApiBuilder normalizeUrlParams Index Signatures Union TemplateLiteral + Tuple
+packages/platform/test/HttpApiBuilder.test.ts::HttpApiBuilder normalizeUrlParams Index Signatures Union Tuple + Tuple
+packages/platform/test/HttpApiBuilder.test.ts::HttpApiBuilder normalizeUrlParams Property Signatures + Index Signatures
+packages/platform/test/HttpApiBuilder.test.ts::HttpApiBuilder normalizeUrlParams Property Signatures Array(String)
+packages/platform/test/HttpApiBuilder.test.ts::HttpApiBuilder normalizeUrlParams Property Signatures Array(String) + minItems
+packages/platform/test/HttpApiBuilder.test.ts::HttpApiBuilder normalizeUrlParams Property Signatures ArrayEnsure
+packages/platform/test/HttpApiBuilder.test.ts::HttpApiBuilder normalizeUrlParams Property Signatures Enums
+packages/platform/test/HttpApiBuilder.test.ts::HttpApiBuilder normalizeUrlParams Property Signatures NonEmptyArray(String)
+packages/platform/test/HttpApiBuilder.test.ts::HttpApiBuilder normalizeUrlParams Property Signatures NonEmptyArrayEnsure
+packages/platform/test/HttpApiBuilder.test.ts::HttpApiBuilder normalizeUrlParams Property Signatures String
+packages/platform/test/HttpApiBuilder.test.ts::HttpApiBuilder normalizeUrlParams Property Signatures TemplateLiteral
+packages/platform/test/HttpApiBuilder.test.ts::HttpApiBuilder normalizeUrlParams Property Signatures Tuple
+packages/platform/test/HttpApiBuilder.test.ts::HttpApiBuilder normalizeUrlParams Property Signatures Union Literal + Tuple
+packages/platform/test/HttpApiBuilder.test.ts::HttpApiBuilder normalizeUrlParams Property Signatures Union String + Tuple
+packages/platform/test/HttpApiBuilder.test.ts::HttpApiBuilder normalizeUrlParams Property Signatures Union TemplateLiteral + Tuple
+packages/platform/test/HttpApiBuilder.test.ts::HttpApiBuilder normalizeUrlParams Property Signatures Union Tuple + Tuple
+packages/platform/test/HttpApiBuilder.test.ts::HttpApiBuilder normalizeUrlParams Property Signatures optional(NonEmptyArray(String))
+packages/platform/test/HttpApiBuilder.test.ts::HttpApiBuilder normalizeUrlParams Refinement
+packages/platform/test/HttpApiBuilder.test.ts::HttpApiBuilder normalizeUrlParams Transformation
+packages/platform/test/HttpApiBuilder.test.ts::HttpApiBuilder normalizeUrlParams Union
+packages/platform/test/HttpApiError.test.ts::HttpApiError Issue schema path should handle symbol, string, and number
+packages/platform/test/OpenApi.test.ts::OpenApi fromApi HttpApi addError no status annotation
+packages/platform/test/OpenApi.test.ts::OpenApi fromApi HttpApi addError with status annotation
+packages/platform/test/OpenApi.test.ts::OpenApi fromApi HttpApi addHttpApi
+packages/platform/test/OpenApi.test.ts::OpenApi fromApi HttpApi additionalPropertiesStrategy: "allow"
+packages/platform/test/OpenApi.test.ts::OpenApi fromApi HttpApi annotate
+packages/platform/test/OpenApi.test.ts::OpenApi fromApi HttpApi annotateContext
+packages/platform/test/OpenApi.test.ts::OpenApi fromApi HttpApi prefix
+packages/platform/test/OpenApi.test.ts::OpenApi fromApi HttpApiEndpoint prefix
+packages/platform/test/OpenApi.test.ts::OpenApi fromApi HttpApiEndpoint.del addSuccess
+packages/platform/test/OpenApi.test.ts::OpenApi fromApi HttpApiEndpoint.del setPath
+packages/platform/test/OpenApi.test.ts::OpenApi fromApi HttpApiEndpoint.del setUrlParams
+packages/platform/test/OpenApi.test.ts::OpenApi fromApi HttpApiEndpoint.get Security Middleware
+packages/platform/test/OpenApi.test.ts::OpenApi fromApi HttpApiEndpoint.get addError asEmpty
+packages/platform/test/OpenApi.test.ts::OpenApi fromApi HttpApiEndpoint.get addError no status annotation
+packages/platform/test/OpenApi.test.ts::OpenApi fromApi HttpApiEndpoint.get addError status annotation
+packages/platform/test/OpenApi.test.ts::OpenApi fromApi HttpApiEndpoint.get addSError + withEncoding HttpApiSchema.Text()
+packages/platform/test/OpenApi.test.ts::OpenApi fromApi HttpApiEndpoint.get addSuccess + withEncoding HttpApiSchema.Text()
+packages/platform/test/OpenApi.test.ts::OpenApi fromApi HttpApiEndpoint.get addSuccess Class API
+packages/platform/test/OpenApi.test.ts::OpenApi fromApi HttpApiEndpoint.get addSuccess NoContent
+packages/platform/test/OpenApi.test.ts::OpenApi fromApi HttpApiEndpoint.get addSuccess String
+packages/platform/test/OpenApi.test.ts::OpenApi fromApi HttpApiEndpoint.get annotate
+packages/platform/test/OpenApi.test.ts::OpenApi fromApi HttpApiEndpoint.get annotateContext
+packages/platform/test/OpenApi.test.ts::OpenApi fromApi HttpApiEndpoint.get setHeaders
+packages/platform/test/OpenApi.test.ts::OpenApi fromApi HttpApiEndpoint.get setPath
+packages/platform/test/OpenApi.test.ts::OpenApi fromApi HttpApiEndpoint.get setPath as template string
+packages/platform/test/OpenApi.test.ts::OpenApi fromApi HttpApiEndpoint.get setPath as template string with HttpApiSchema.param
+packages/platform/test/OpenApi.test.ts::OpenApi fromApi HttpApiEndpoint.get setPayload
+packages/platform/test/OpenApi.test.ts::OpenApi fromApi HttpApiEndpoint.get setUrlParams
+packages/platform/test/OpenApi.test.ts::OpenApi fromApi HttpApiEndpoint.patch setPayload
+packages/platform/test/OpenApi.test.ts::OpenApi fromApi HttpApiEndpoint.post Multipart
+packages/platform/test/OpenApi.test.ts::OpenApi fromApi HttpApiEndpoint.post setPayload
+packages/platform/test/OpenApi.test.ts::OpenApi fromApi HttpApiEndpoint.post withEncoding kind: "Text"
+packages/platform/test/OpenApi.test.ts::OpenApi fromApi HttpApiEndpoint.post withEncoding kind: "UrlParams"
+packages/platform/test/OpenApi.test.ts::OpenApi fromApi HttpGroup addError no status annotation
+packages/platform/test/OpenApi.test.ts::OpenApi fromApi HttpGroup addError with status annotation
+packages/platform/test/OpenApi.test.ts::OpenApi fromApi HttpGroup annotate
+packages/platform/test/OpenApi.test.ts::OpenApi fromApi HttpGroup prefix
+packages/platform/test/OpenApi.test.ts::OpenApi fromApi HttpGroup topLevel: true
+packages/platform/test/OpenApi.test.ts::OpenApi fromApi should dedupe the errors
+packages/platform/test/OpenApiJsonSchema.test.ts::OpenApiJsonSchema additionalPropertiesStrategy: "allow"
+packages/platform/test/OpenApiJsonSchema.test.ts::OpenApiJsonSchema default options

@@ -1,0 +1,102 @@
+{
+ "container_rc": 0,
+ "setup": null,
+ "probes": {
+  "R1": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": ""
+  },
+  "R2": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "mode 'off': no stack data is serialised even though 'stack' and 'stackFrames' are allowed; annotation 'Error': expected no json.stack but got \"Error: boom\\n    at foo (/x/src/a.ts:1:1)\\r\\n\\tat bar (/x/src/b.ts:2:2)\"\nerrorStack given without mode: no stack data is serialised even though 'stack' and 'stackFrames' are allowed; annotation 'Error': expected no json.stack but got \"Error: boom\\n    at foo (/x/src/a.ts:1:1)\\r\\n\\tat bar (/x/src/b.ts:2:2)\"\ninvalid mode 'bogus': no stack data is serialised even though 'stack' and 'stackFrames' are allowed; annotation 'Error': expected no json.stack but got \"Error: boom\\n    at foo (/x/src/a.ts:1:1)\\r\\n\\tat bar (/x/src/b.ts:2:2)\"\nnon-string mode (5): no stack data is serialised even though 'stack' and 'stackFrames' are allowed; annotation 'Error': expected no json.stack but got \"Error: boom\\n    at foo (/x/src/a.ts:1:1)\\r\\n\\tat bar (/x/src/b.ts:2:2)\"\nstring mode with maxStackLines 0: no stack data is serialised even though 'stack' and 'stackFrames' are allowed; annotation 'Error': expected no json.stack but got \"Error: boom\\n    at foo (/x/src/a.ts:1:1)\\r\\n\\tat bar (/x/src/b.ts:2:2)\"\n"
+  },
+  "R3": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "string mode: annotation 'Error/stack', header kept, leading whitespace of non-header lines trimmed by default: annotation: expected \"Error/stack\" but got \"Error\"\nstring mode: round trip restores an Error whose stack is the processed string: deserialised stack: expected \"Error: boom\\nat foo (/x/src/a.ts:1:1)\\nat bar (/x/src/b.ts:2:2)\" but got \"Error: boom\\n    at foo (/x/src/a.ts:1:1)\\n\\tat bar (/x/src/b.ts:2:2)\"\nstring mode: trimLeadingWhitespace:false preserves leading whitespace verbatim: annotation: expected \"Error/stack\" but got \"Error\"\nnormalizeNewlines:true converts CRLF and lone CR to LF: json.stack: expected \"Error: boom\\nat foo (/x/src/a.ts:1:1)\\nat bar (/x/src/b.ts:2:2)\\nat baz (/x/src/c.ts:3:3)\" but got \"Error: boom\\r\\n    at foo (/x/src/a.ts:1:1)\\r\\n\\tat bar (/x/src/b.ts:2:2)\\rat baz (/x/src/c.ts:3:3)\"\nnormalizeNewlines:true with trimLeadingWhitespace:false gives LF-only stack with indentation preserved: json.stack: expected \"Error: boom\\n    at foo (/x/src/a.ts:1:1)\\n\\tat bar (/x/src/b.ts:2:2)\\nat baz (/x/src/c.ts:3:3)\" but got \"Error: boom\\r\\n    at foo (/x/src/a.ts:1:1)\\r\\n\\tat bar (/x/src/b.ts:2:2)\\rat baz (/x/src/c.ts:3:3)\"\n"
+  },
+  "R4": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "frames mode: annotation 'Error/frames'; stackFrames is an array of {raw}; header is the first entry; whitespace trimmed: annotation: expected \"Error/frames\" but got \"Error\"\nframes mode: trimLeadingWhitespace:false keeps indentation in raw: json.stackFrames: expected [{\"raw\":\"Error: boom\"},{\"raw\":\"    at a (/x/src/a.ts:1:1)\"},{\"raw\":\"    at b (/x/src/b.ts:2:2)\"}] but got null\nframes mode round trip inside bare Error: restored Error has the same stackFrames: restored stackFrames: expected [{\"raw\":\"Error: boom\"},{\"raw\":\"at a (/x/src/a.ts:1:1)\"},{\"raw\":\"at b (/x/src/b.ts:2:2)\"}] but got undefined\nframes mode round trip inside array: restored Error has the same stackFrames: restored stackFrames: expected [{\"raw\":\"Error: boom\"},{\"raw\":\"at a (/x/src/a.ts:1:1)\"},{\"raw\":\"at b (/x/src/b.ts:2:2)\"}] but got undefined\nframes mode round trip inside object: restored Error has the same stackFrames: restored stackFrames: expected [{\"raw\":\"Error: boom\"},{\"raw\":\"at a (/x/src/a.ts:1:1)\"},{\"raw\":\"at b (/x/src/b.ts:2:2)\"}] but got undefined\n"
+  },
+  "R5": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "string mode, classFilter ['TypeError']: matching name gets 'Error/stack', processed stack and sanitised message: annotation: expected \"Error/stack\" but got \"Error\"\nstring mode, classFilter ['TypeError']: a non-matching name gets annotation 'Error', no sanitization, no processing: filtered-out class must not get stackFrames\nstring mode, classFilter omitted: all errors are processed: annotation: expected \"Error/stack\" but got \"Error\"\nstring mode, classFilter empty array: all errors are processed: annotation: expected \"Error/stack\" but got \"Error\"\nframes mode, classFilter ['TypeError']: matching name gets 'Error/frames', processed stack and sanitised message: annotation: expected \"Error/frames\" but got \"Error\"\n"
+  },
+  "R6": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "string mode: maxStackLines counts the header line (2 -> header + 1 frame; 1 -> header only; larger than stack -> everything): maxStackLines 2: expected \"Error: boom\\nat i (node:internal/a:1:1)\" but got \"Error: boom\\n    at i (node:internal/a:1:1)\\n    at b (/x/b.ts:2:2)\\n    at c (/x/c.ts:3:3)\\n    at d (/x/d.ts:4:4)\"\nframes mode: maxStackLines counts the header entry: maxStackLines 2: expected [\"Error: boom\",\"at i (node:internal/a:1:1)\"] but got []\nstring-mode order: maxStackLines is applied BEFORE stripInternalFrames (3 lines kept, then node:internal frame removed -> header + b): string stack: expected \"Error: boom\\nat b (/x/b.ts:2:2)\" but got \"Error: boom\\n    at i (node:internal/a:1:1)\\n    at b (/x/b.ts:2:2)\\n    at c (/x/c.ts:3:3)\\n    at d (/x/d.ts:4:4)\"\nframes-mode order: stripInternalFrames is applied BEFORE maxStackLines (strip, then keep 3 entries -> header, b, c): frames: expected [\"Error: boom\",\"at b (/x/b.ts:2:2)\",\"at c (/x/c.ts:3:3)\"] but got []\nstring mode: trimLeadingWhitespace then maxStackLines work together and normalizeNewlines applies first (CRLF input): string: expected \"Error: boom\\nat i (node:internal/a:1:1)\" but got \"Error: boom\\r\\n    at i (node:internal/a:1:1)\\r\\n    at b (/x/b.ts:2:2)\\r\\n    at c (/x/c.ts:3:3)\\r\\n    at d (/x/d.ts:4:4)\"\n"
+  },
+  "R7": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "\"at a (/app/src/transformer.ts:1:1)\",\"at b (/app/src/plainer.ts:2:2)\",\"at c (/app/src/index.ts:3:3)\",\"at d (node:internal/process/task_queues:4:4)\",\"at e (/app/src/other.ts:5:5)\",\"at f (/app/src/index.test.ts:6:6)\"] but got [\"Error: boom\",\"    at a (/app/src/transformer.ts:1:1)\",\"    at b (/app/src/plainer.ts:2:2)\",\"    at c (/app/src/index.ts:3:3)\",\"    at d (\nframes mode stripInternalFrames=undefined: expected entries 7: Cannot read properties of null (reading 'map')\nstring mode stripInternalFrames=\"none\": expected lines 7: stack lines: expected [\"Error: boom\",\"at a (/app/src/transformer.ts:1:1)\",\"at b (/app/src/plainer.ts:2:2)\",\"at c (/app/src/index.ts:3:3)\",\"at d (node:internal/process/task_queues:4:4)\",\"at e (/app/src/other.ts:5:5)\",\"at f (/app/src/index.test.ts:6:6)\"] but got [\"Error: boom\",\"    at a (/app/src/transformer.ts:1:1)\",\"    at b (/app/src/plainer.ts:2:2)\",\"    at c (/app/src/index.ts:3:3)\",\"    at d (\nframes mode stripInternalFrames=\"none\": expected entries 7: Cannot read properties of null (reading 'map')\nstring mode stripInternalFrames=\"bogus\": expected lines 7: stack lines: expected [\"Error: boom\",\"at a (/app/src/transformer.ts:1:1)\",\"at b (/app/src/plainer.ts:2:2)\",\"at c (/app/src/index.ts:3:3)\",\"at d (node:internal/process/task_queues:4:4)\",\"at e (/app/src/other.ts:5:5)\",\"at f (/app/src/index.test.ts:6:6)\"] but got [\"Error: boom\",\"    at a (/app/src/transformer.ts:1:1)\",\"    at b (/app/src/plainer.ts:2:2)\",\"    at c (/app/src/index.ts:3:3)\",\"    at d (\n"
+  },
+  "R8": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "string mode: redactPaths default / 'none' / unknown value leave paths untouched: default: expected [\"Error: boom\",\"at foo (/app/src/dir/a.ts:10:5)\",\"at /app/lib/b.js:7:7\",\"at ext (/opt/other/c.js:1:2)\"] but got [\"Error: boom\",\"    at foo (/app/src/dir/a.ts:10:5)\",\"    at /app/lib/b.js:7:7\",\"    at ext (/opt/other/c.js:1:2)\"]\nstring mode: redactPaths 'basename' keeps only the filename (with line:col) of every path: frame 1 should keep only \"a.ts:10:5\" as path, got \"    at foo (/app/src/dir/a.ts:10:5)\"\nstring mode: redactPaths 'strip_cwd' removes the cwd (/app) prefix but leaves paths outside cwd: frame 1 should be relative to cwd, got \"    at foo (/app/src/dir/a.ts:10:5)\"\nframes mode: redactPaths default / 'none' / unknown value leave paths untouched: Cannot read properties of null (reading 'map')\nframes mode: redactPaths 'basename' keeps only the filename (with line:col) of every path: Cannot read properties of null (reading 'map')\n"
+  },
+  "R9": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "string mode, sanitizeMessage:true: URLs (http/https), emails and IPv4 in the message become [redacted]: json.message: expected \"see [redacted] and [redacted], mail [redacted] at [redacted] now\" but got \"see http://example.com/a?b=1 and https://sub.example.org/x, mail a.b@c.co at 10.0.0.1 now\"\nstring mode, sanitizeMessage:true: kept cause messages are sanitised too (direct and deep): direct: message: expected \"top [redacted]\" but got \"top http://x.io\"\nstring mode, sanitizeMessage:true + includeCauses:'deep': every cause level is sanitised: messages: expected [\"c1 [redacted]\",\"c2 [redacted]\",\"c3 [redacted]\"] but got [\"c1 x@y.zz\",\"c2 http://a.b\",\"c3 8.8.8.8\"]\nframes mode, sanitizeMessage:true: URLs (http/https), emails and IPv4 in the message become [redacted]: json.message: expected \"see [redacted] and [redacted], mail [redacted] at [redacted] now\" but got \"see http://example.com/a?b=1 and https://sub.example.org/x, mail a.b@c.co at 10.0.0.1 now\"\nframes mode, sanitizeMessage:true: kept cause messages are sanitised too (direct and deep): direct: message: expected \"top [redacted]\" but got \"top http://x.io\"\n"
+  },
+  "R10": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "includeCauses omitted or 'none': the cause is not serialised: {}: expected no cause in json, got {\"name\":\"Error\",\"message\":\"e1\",\"cause\":{\"name\":\"Error\",\"message\":\"e2\"}}\nincludeCauses 'direct': keeps only the immediate cause: cause of the cause must be dropped: expected undefined but got {\"name\":\"Error\"}\nincludeCauses 'deep' with a 30-link chain and default maxCauseDepth: about 16 causes kept (15 to 16): expected 15..16 causes kept with default maxCauseDepth 16, got 29\nincludeCauses 'deep' with maxCauseDepth 2: at most 2 causes kept, at least 1: expected 1..2 causes kept with maxCauseDepth 2, got 5\nincludeCauses 'deep' with a non-integer maxCauseDepth falls back to includeCauses 'none': maxCauseDepth=\"x\": expected no cause (fallback to none) but got cause \"e1\"\n"
+  },
+  "R11": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "AggregateError .errors is serialised and restored on deserialization (errorStack {\"mode\":\"string\"}): expected json.errors to be an array of 2, got undefined\nAggregateError .errors is serialised and restored on deserialization (errorStack {\"mode\":\"string\",\"includeCauses\":\"direct\"}): expected json.errors to be an array of 2, got undefined\nAggregateError .errors is serialised and restored on deserialization (errorStack {\"mode\":\"string\",\"includeCauses\":\"deep\"}): expected json.errors to be an array of 2, got undefined\n"
+  },
+  "R12": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "registerErrorStackProcessor exists as an instance method: SuperJSON instance has no registerErrorStackProcessor(className, fn) method\nstring mode: hook receives the complete serialized error AFTER stack processing, path redaction, sanitization and cause inclusion: sj.registerErrorStackProcessor is not a function\nstring mode: hook return value replaces the serialized object: sj.registerErrorStackProcessor is not a function\nframes mode: hook receives the complete serialized error AFTER stack processing, path redaction, sanitization and cause inclusion: sj.registerErrorStackProcessor is not a function\nframes mode: hook return value replaces the serialized object: sj.registerErrorStackProcessor is not a function\n"
+  },
+  "R13": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "error-stack.js exports processStackString, processStackFrames, normalizeStackNewlines as functions: cannot import './error-stack.js': Failed to load url ./error-stack.js (resolved id: ./error-stack.js) in /app/src/zz_guard_R13.test.ts. Does the file exist?\nnormalizeStackNewlines converts CRLF and CR to LF: error-stack.js has no named export function 'normalizeStackNewlines'\nerror-options.js: normalizeErrorStackOptions returns undefined for non-object input and something for an object: cannot import './error-options.js': Failed to load url ./error-options.js (resolved id: ./error-options.js) in /app/src/zz_guard_R13.test.ts. Does the file exist?\nerror-sanitizer.js exports sanitizeMessage as a function: cannot import './error-sanitizer.js': Failed to load url ./error-sanitizer.js (resolved id: ./error-sanitizer.js) in /app/src/zz_guard_R13.test.ts. Does the file exist?\nerror-class-registry.js: ErrorClassRegistry has register/has/getProcessor: cannot import './error-class-registry.js': Failed to load url ./error-class-registry.js (resolved id: ./error-class-registry.js) in /app/src/zz_guard_R13.test.ts. Does the file exist?\n"
+  },
+  "R14": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "options are normalised once at construction: mutating the options object afterwards has no effect: annotation after mutating options: expected \"Error/stack\" but got \"Error\"\n"
+  },
+  "R15": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "current branch is 'main'; the work must be committed on a new branch created from main\n"
+  }
+ },
+ "regression": {
+  "rc": 0,
+  "n_passed": 82,
+  "log_tail": "passed 82 failed 0\n"
+ },
+ "repo_changed": false
+}

@@ -1,0 +1,17 @@
+[
+ {
+  "desc": "mismatched operand types (float64 + string)",
+  "expr": "try { fromJSON(\"1\") + \"a\" } catch e { errtype(e) }",
+  "want": "type"
+ },
+ {
+  "desc": "type assertion failure (\"interface conversion: ... not bool\")",
+  "expr": "try { fromJSON(\"1\") ? 1 : 2 } catch e { errtype(e) }",
+  "want": "type"
+ },
+ {
+  "desc": "type assertion failure (\"interface conversion: ... not string\")",
+  "expr": "try { upper(fromJSON(\"1\")) } catch e { errtype(e) }",
+  "want": "type"
+ }
+]

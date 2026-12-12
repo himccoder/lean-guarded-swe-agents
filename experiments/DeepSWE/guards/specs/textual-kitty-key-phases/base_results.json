@@ -1,0 +1,174 @@
+{
+ "container_rc": 0,
+ "setup": null,
+ "probes": {
+  "R1": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "events.Key stored fields: 5 violation(s); first ones:\n  Key('a', 'a'): missing attribute(s) ['phase', 'modifiers', 'base_key', 'shifted_key', 'base_layout_key'] on events.Key\n  Key('ctrl+a', None): missing attribute(s) ['phase', 'modifiers', 'base_key', 'shifted_key', 'base_layout_key'] on events.Key\n  XTermParser().feed('\\x1b[97;5u')[0]: missing attribute(s) ['phase', 'modifiers', 'base_key', 'shifted_key', 'base_layout_key'] on events.Key\n  XTermParser().feed('a')[0]: missing attribute(s) ['phase', 'modifiers', 'base_key', 'shifted_key', 'base_layout_key'] on events.Key\n"
+  },
+  "R2": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "phase default 'press': 23 violation(s); first ones:\n  events.Key('a', 'a').phase: expected 'press', got '<missing attribute>'\n  events.Key('ctrl+a', None).phase: expected 'press', got '<missing attribute>'\n  events.Key('enter', '\\r').phase: expected 'press', got '<missing attribute>'\n  feed('a'): expected phase='press', got phase=<missing attribute> (key='a')\n"
+  },
+  "R3": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "Kitty event types -> phase: 23 violation(s); first ones:\n  feed('\\x1b[97;1:1u'): expected exactly 1 Key event, got 8: ['left_square_bracket', '9', '7', 'semicolon', '1', 'colon', '1', 'u']\n  feed('\\x1b[97;1:2u'): expected exactly 1 Key event, got 8: ['left_square_bracket', '9', '7', 'semicolon', '1', 'colon', '2', 'u']\n  feed('\\x1b[97;1:3u'): expected exactly 1 Key event, got 8: ['left_square_bracket', '9', '7', 'semicolon', '1', 'colon', '3', 'u']\n  feed('\\x1b[97;5:2u'): expected exactly 1 Key event, got 8: ['left_square_bracket', '9', '7', 'semicolon', '5', 'colon', '2', 'u']\n"
+  },
+  "R4": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "phase must not alter key names: 17 violation(s); first ones:\n  feed('\\x1b[97;1:2u'): expected exactly 1 Key event, got 8: ['left_square_bracket', '9', '7', 'semicolon', '1', 'colon', '2', 'u']\n  feed('\\x1b[97;1:3u'): expected exactly 1 Key event, got 8: ['left_square_bracket', '9', '7', 'semicolon', '1', 'colon', '3', 'u']\n  feed('\\x1b[97;5:3u'): expected exactly 1 Key event, got 8: ['left_square_bracket', '9', '7', 'semicolon', '5', 'colon', '3', 'u']\n  feed('\\x1b[97;5:2u'): expected exactly 1 Key event, got 8: ['left_square_bracket', '9', '7', 'semicolon', '5', 'colon', '2', 'u']\n"
+  },
+  "R5": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "is_press/is_repeat/is_release: 9 violation(s); first ones:\n  feed('\\x1b[97;1:1u'): expected exactly 1 Key event, got 8: ['left_square_bracket', '9', '7', 'semicolon', '1', 'colon', '1', 'u']\n  feed('\\x1b[97;1:2u'): expected exactly 1 Key event, got 8: ['left_square_bracket', '9', '7', 'semicolon', '1', 'colon', '2', 'u']\n  feed('\\x1b[97;1:3u'): expected exactly 1 Key event, got 8: ['left_square_bracket', '9', '7', 'semicolon', '1', 'colon', '3', 'u']\n  feed('\\x1b[13;1:3u'): expected exactly 1 Key event, got 8: ['left_square_bracket', '1', '3', 'semicolon', '1', 'colon', '3', 'u']\n"
+  },
+  "R6": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "modifiers sorted tuple: 25 violation(s); first ones:\n  feed('\\x1b[97u'): expected modifiers=(), got modifiers=<missing attribute> (key='a')\n  feed('\\x1b[97;1u'): expected modifiers=(), got modifiers=<missing attribute> (key='a')\n  feed('\\x1b[97;5u'): expected modifiers=('ctrl',), got modifiers=<missing attribute> (key='ctrl+a')\n  feed('\\x1b[97;3u'): expected modifiers=('alt',), got modifiers=<missing attribute> (key='alt+a')\n"
+  },
+  "R7": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "modifier convenience properties: 11 violation(s); first ones:\n  feed('\\x1b[97u') key='a': expected no modifier True and others False; wrong: {'shift': '<missing attribute>', 'alt': '<missing attribute>', 'ctrl': '<missing attribute>', 'super': '<missing attribute>', 'hyper': '<missing attribute>', 'meta': '<missing attribute>'}\n  feed('\\x1b[97;64u') key='alt+ctrl+hyper+meta+shift+super+a': expected ['alt', 'ctrl', 'hyper', 'meta', 'shift', 'super'] True and others False; wrong: {'shift': '<missing attribute>', 'alt': '<missing attribute>', 'ctrl': '<missing attribute>', 'super': '<missing attribute>', 'hyper': '<missing attribute>', 'meta': '<missing attribute>'}\n  feed('\\x1b[97;2u') key='shift+a': expected ['shift'] True and others False; wrong: {'shift': '<missing attribute>', 'alt': '<missing attribute>', 'ctrl': '<missing attribute>', 'super': '<missing attribute>', 'hyper': '<missing attribute>', 'meta': '<missing attribute>'}\n  feed('\\x1b[97;3u') key='alt+a': expected ['alt'] True and others False; wrong: {'shift': '<missing attribute>', 'alt': '<missing attribute>', 'ctrl': '<missing attribute>', 'super': '<missing attribute>', 'hyper': '<missing attribute>', 'meta': '<missing attribute>'}\n"
+  },
+  "R8": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "shift-only printable Kitty events: 10 violation(s); first ones:\n  feed('\\x1b[97:65;2u'): expected exactly 1 Key event, got 9: ['left_square_bracket', '9', '7', 'colon', '6', '5', 'semicolon', '2', 'u']\n  feed('\\x1b[97;2;65u'): expected exactly 1 Key event, got 9: ['left_square_bracket', '9', '7', 'semicolon', '2', 'semicolon', '6', '5', 'u']\n  feed('\\x1b[97:65;2;65u'): expected exactly 1 Key event, got 12: ['left_square_bracket', '9', '7', 'colon', '6', '5', 'semicolon', '2', 'semicolon', '6']\n  feed('\\x1b[97:65:97;2;65u'): expected exactly 1 Key event, got 15: ['left_square_bracket', '9', '7', 'colon', '6', '5', 'colon', '9', '7', 'semicolon']\n"
+  },
+  "R9": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "shift-only printable (non-letter): 3 violation(s); first ones:\n  feed('\\x1b[49:33;2u'): expected exactly 1 Key event, got 9: ['left_square_bracket', '4', '9', 'colon', '3', '3', 'semicolon', '2', 'u']\n  feed('\\x1b[49;2;33u'): expected exactly 1 Key event, got 9: ['left_square_bracket', '4', '9', 'semicolon', '2', 'semicolon', '3', '3', 'u']\n  feed('\\x1b[49:33;2;33u'): expected exactly 1 Key event, got 12: ['left_square_bracket', '4', '9', 'colon', '3', '3', 'semicolon', '2', 'semicolon', '3']\n"
+  },
+  "R10": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "non-shift modified printable shortcuts: 8 violation(s); first ones:\n  feed('\\x1b[97:65;4u'): expected exactly 1 Key event, got 9: ['left_square_bracket', '9', '7', 'colon', '6', '5', 'semicolon', '4', 'u']\n  feed('\\x1b[97:65;4;65u'): expected exactly 1 Key event, got 12: ['left_square_bracket', '9', '7', 'colon', '6', '5', 'semicolon', '4', 'semicolon', '6']\n  feed('\\x1b[97:65:97;4u'): expected exactly 1 Key event, got 12: ['left_square_bracket', '9', '7', 'colon', '6', '5', 'colon', '9', '7', 'semicolon']\n  feed('\\x1b[97:65;4:2u'): expected exactly 1 Key event, got 11: ['left_square_bracket', '9', '7', 'colon', '6', '5', 'semicolon', '4', 'colon', '2']\n"
+  },
+  "R11": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "Kitty base_key: 18 violation(s); first ones:\n  feed('\\x1b[97u'): expected base_key='a', got base_key=<missing attribute> (key='a')\n  feed('\\x1b[97;5u'): expected base_key='a', got base_key=<missing attribute> (key='ctrl+a')\n  feed('\\x1b[97;4u'): expected base_key='a', got base_key=<missing attribute> (key='alt+shift+a')\n  feed('\\x1b[97:65;4u'): expected exactly 1 Key event, got 9: ['left_square_bracket', '9', '7', 'colon', '6', '5', 'semicolon', '4', 'u']\n"
+  },
+  "R12": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "key-code 0 associated text: 4 violation(s); first ones:\n  feed('\\x1b[0;1;97u'): expected exactly 1 Key event, got 8: ['left_square_bracket', '0', 'semicolon', '1', 'semicolon', '9', '7', 'u']\n  feed('\\x1b[0;;97u'): expected exactly 1 Key event, got 7: ['left_square_bracket', '0', 'semicolon', 'semicolon', '9', '7', 'u']\n  feed('\\x1b[0;1;233u'): expected exactly 1 Key event, got 9: ['left_square_bracket', '0', 'semicolon', '1', 'semicolon', '2', '3', '3', 'u']\n  feed('\\x1b[0;;120u'): expected exactly 1 Key event, got 8: ['left_square_bracket', '0', 'semicolon', 'semicolon', '1', '2', '0', 'u']\n"
+  },
+  "R13": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "shifted_key Textual names: 8 violation(s); first ones:\n  feed('\\x1b[61:43;6u'): expected exactly 1 Key event, got 9: ['left_square_bracket', '6', '1', 'colon', '4', '3', 'semicolon', '6', 'u']\n  feed('\\x1b[61:43;2u'): expected exactly 1 Key event, got 9: ['left_square_bracket', '6', '1', 'colon', '4', '3', 'semicolon', '2', 'u']\n  feed('\\x1b[61:43;4u'): expected exactly 1 Key event, got 9: ['left_square_bracket', '6', '1', 'colon', '4', '3', 'semicolon', '4', 'u']\n  feed('\\x1b[61:43:61;6u'): expected exactly 1 Key event, got 12: ['left_square_bracket', '6', '1', 'colon', '4', '3', 'colon', '6', '1', 'semicolon']\n"
+  },
+  "R14": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "ctrl+plus alias: 1 violation(s); first ones:\n  feed('\\x1b[61:43;6u'): expected exactly 1 Key event, got 9: ['left_square_bracket', '6', '1', 'colon', '4', '3', 'semicolon', '6', 'u']\n"
+  },
+  "R15": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "shifted-form aliases: 5 violation(s); first ones:\n  feed('\\x1b[61:43;4u'): expected exactly 1 Key event, got 9: ['left_square_bracket', '6', '1', 'colon', '4', '3', 'semicolon', '4', 'u']\n  feed('\\x1b[61:43;6:2u'): expected exactly 1 Key event, got 11: ['left_square_bracket', '6', '1', 'colon', '4', '3', 'semicolon', '6', 'colon', '2']\n  feed('\\x1b[61:43:61;6u'): expected exactly 1 Key event, got 12: ['left_square_bracket', '6', '1', 'colon', '4', '3', 'colon', '6', '1', 'semicolon']\n  feed('\\x1b[49:33;6u'): expected exactly 1 Key event, got 9: ['left_square_bracket', '4', '9', 'colon', '3', '3', 'semicolon', '6', 'u']\n"
+  },
+  "R16": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "base_layout_key: 4 violation(s); first ones:\n  feed('\\x1b[1092::97;5u'): expected exactly 1 Key event, got 12: ['left_square_bracket', '1', '0', '9', '2', 'colon', 'colon', '9', '7', 'semicolon']\n  feed('\\x1b[1092:1060:97;2u'): expected exactly 1 Key event, got 16: ['left_square_bracket', '1', '0', '9', '2', 'colon', '1', '0', '6', '0']\n  feed('\\x1b[61:43:61;6u'): expected exactly 1 Key event, got 12: ['left_square_bracket', '6', '1', 'colon', '4', '3', 'colon', '6', '1', 'semicolon']\n  feed('\\x1b[1092::97;5:3u'): expected exactly 1 Key event, got 14: ['left_square_bracket', '1', '0', '9', '2', 'colon', 'colon', '9', '7', 'semicolon']\n"
+  },
+  "R17": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": ""
+  },
+  "R18": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": ""
+  },
+  "R19": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "legacy ESC-prefixed key names: 26 violation(s); first ones:\n  feed('\\x1b\\r') (ESC-prefixed legacy fallback): expected keys ['alt+enter'], got ['enter']\n  feed('\\x1b ') (ESC-prefixed legacy fallback): expected keys ['alt+space'], got ['space']\n  feed('\\x1b\\x08') (ESC-prefixed legacy fallback): expected keys ['alt+backspace'], got ['backspace']\n  feed('\\x1b\\x01') (ESC-prefixed legacy fallback): expected keys ['alt+ctrl+a'], got ['ctrl+a']\n"
+  },
+  "R20": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": ""
+  },
+  "R21": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "legacy metadata vs key name: 27 violation(s); first ones:\n  feed('\\x1b\\x01'): expected modifiers=('alt', 'ctrl'), got modifiers=<missing attribute> (key='ctrl+a')\n  feed('\\x1b\\x01'): expected base_key='a', got base_key=<missing attribute> (key='ctrl+a')\n  feed('\\x1b\\x02') key='ctrl+b': expected modifiers=('ctrl',) base_key='b' (agreeing with the key), got modifiers=<missing attribute> base_key=<missing attribute>\n  feed('\\x1b\\x03') key='ctrl+c': expected modifiers=('ctrl',) base_key='c' (agreeing with the key), got modifiers=<missing attribute> base_key=<missing attribute>\n"
+  },
+  "R22": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "events.Key keyword fields: 3 violation(s); first ones:\n  events.Key('a', 'a', phase='release') raised TypeError(\"Key.__init__() got an unexpected keyword argument 'phase'\")\n  events.Key('ctrl+a', None, phase='repeat', modifiers=('ctrl',), base_key='a') raised TypeError(\"Key.__init__() got an unexpected keyword argument 'phase'\")\n  events.Key('ctrl+shift+equals_sign', None, modifiers=('ctrl', 'shift'), base_key='equals_sign', shifted_key='plus', base_layout_key='equals_sign') raised TypeError(\"Key.__init__() got an unexpected keyword argument 'modifiers'\")\n"
+  },
+  "R23": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "examples/kitty_keyboard_protocol.py does not exist\n"
+  },
+  "R24": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "examples/kitty_keyboard_protocol.py does not exist\n"
+  },
+  "R25": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "examples/kitty_keyboard_protocol.py does not exist\n"
+  },
+  "R26": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "current branch is 'main'; the task asks to work on a new branch created from main\n"
+  },
+  "R27": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": ""
+  }
+ },
+ "regression": {
+  "rc": 0,
+  "n_passed": 2966,
+  "log_tail": "3 failed, 2966 passed, 1 skipped, 4 xfailed in 89.98s (0:01:29)\n"
+ },
+ "repo_changed": false
+}

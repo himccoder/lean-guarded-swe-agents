@@ -1,0 +1,88 @@
+//go:build analyze
+
+package participle_test
+
+import (
+	"fmt"
+	"strings"
+	"testing"
+
+	"github.com/alecthomas/participle/v2"
+)
+
+type ZgZGIDDup struct {
+	A string `@Ident | @Ident`
+}
+type ZgZGIDLit struct {
+	A string `@"if" | @"while"`
+}
+type ZgZGIDKwId struct {
+	A string `@"keyword" | @Ident`
+}
+type ZgZGIDTypes struct {
+	A string `@Ident | @String`
+}
+type ZgZGIDSeq struct {
+	A string `@Ident "=" @Int | @Ident "(" @Int`
+}
+type ZgZGIDGrp struct {
+	A string `(@Ident "a") | (@Ident "b")`
+}
+type ZgZGIDSub struct {
+	X string `@Ident`
+}
+type ZgZGIDVia struct {
+	A *ZgZGIDSub `@@`
+	B string     `| @Ident`
+}
+type ZgZGIDInner struct {
+	V string `@Ident | @Ident`
+}
+type ZgZGIDOuter struct {
+	In *ZgZGIDInner `@@`
+}
+
+func TestZGZGID_R3(t *testing.T) {
+	type row struct {
+		desc string
+		rep  *participle.AnalysisReport
+		want bool
+	}
+	var rows []row
+	add := func(desc string, want bool, r *participle.AnalysisReport) { rows = append(rows, row{desc, r, want}) }
+	zgZGID_try("build", func() {
+		add("`@Ident | @Ident`", true, zgZGID_run[ZgZGIDDup]("dup"))
+		add("`@\"if\" | @\"while\"`", false, zgZGID_run[ZgZGIDLit]("lit"))
+		add("`@\"keyword\" | @Ident`", false, zgZGID_run[ZgZGIDKwId]("kwid"))
+		add("`@Ident | @String`", false, zgZGID_run[ZgZGIDTypes]("types"))
+		add("`@Ident \"=\" @Int | @Ident \"(\" @Int`", true, zgZGID_run[ZgZGIDSeq]("seq"))
+		add("`(@Ident \"a\") | (@Ident \"b\")`", true, zgZGID_run[ZgZGIDGrp]("grp"))
+		add("`@@ | @Ident` where the @@ struct starts with Ident", true, zgZGID_run[ZgZGIDVia]("via"))
+		add("nested type whose field is `@Ident | @Ident`", true, zgZGID_run[ZgZGIDOuter]("outer"))
+	})
+	for _, r := range rows {
+		if r.rep == nil {
+			continue
+		}
+		n := zgZGID_cnt(r.rep, participle.ConflictFirstFirst)
+		if r.want && n == 0 {
+			zgZGID_v("grammar %s: expected a first/first conflict, Analyze() reported: %s", r.desc, zgZGID_dump(r.rep))
+		}
+		if !r.want && n > 0 {
+			zgZGID_v("grammar %s: expected no first/first conflict, Analyze() reported: %s", r.desc, zgZGID_dump(r.rep))
+		}
+		for _, c := range r.rep.Conflicts {
+			if c.Type == participle.ConflictFirstFirst && c.Severity != participle.SeverityWarning {
+				zgZGID_v("grammar %s: a first/first conflict must have severity warning, got %s", r.desc, c.Severity)
+			}
+		}
+	}
+	// the innermost struct is the location of a conflict in a nested type
+	if outer := rows[len(rows)-1].rep; outer != nil {
+		for _, c := range outer.Conflicts {
+			if c.Type == participle.ConflictFirstFirst && c.Location.TypeName != "ZgZGIDInner" {
+				zgZGID_v("conflict in nested type ZgZGIDInner (reached via ZgZGIDOuter): expected Location.TypeName \"ZgZGIDInner\", got %q", c.Location.TypeName)
+			}
+		}
+	}
+}

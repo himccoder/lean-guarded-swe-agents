@@ -1,0 +1,38 @@
+test/cli-test.test.ts::array options
+test/cli-test.test.ts::bench only options
+test/cli-test.test.ts::browser as explicit boolean
+test/cli-test.test.ts::browser as explicit boolean with space
+test/cli-test.test.ts::browser as implicit boolean
+test/cli-test.test.ts::browser by name
+test/cli-test.test.ts::browser.detailsPanelPosition is parsed correctly
+test/cli-test.test.ts::cache is parsed correctly
+test/cli-test.test.ts::clearScreen
+test/cli-test.test.ts::configure expect
+test/cli-test.test.ts::correctly normalizes methods to be an array
+test/cli-test.test.ts::coverage autoUpdate accepts boolean values from CLI
+test/cli-test.test.ts::even if coverage is boolean, don't fail
+test/cli-test.test.ts::execArgv can be passed
+test/cli-test.test.ts::fails when an array is passed down for a single value
+test/cli-test.test.ts::hookTimeout is parsed correctly
+test/cli-test.test.ts::maxConcurrency is parsed correctly
+test/cli-test.test.ts::merge-reports
+test/cli-test.test.ts::negated top level nested options return boolean
+test/cli-test.test.ts::nested coverage options have correct types
+test/cli-test.test.ts::public parseCLI works correctly
+test/cli-test.test.ts::should include builtin reporters list
+test/cli-test.test.ts::shuffle is parsed correctly
+test/cli-test.test.ts::silent
+test/cli-test.test.ts::slowTestThreshold is parsed correctly
+test/cli-test.test.ts::teardownTimeout is parsed correctly
+test/cli-test.test.ts::top level nested options return boolean
+test/cli-test.test.ts::typecheck correctly passes down arguments
+test/sequencers.test.ts::base sequencer prioritize unknown files
+test/sequencers.test.ts::base sequencer shard x/3 distributes 4 files as [ 2, 1, 1 ]
+test/sequencers.test.ts::base sequencer shard x/4 distributes 5 files as [ 2, 1, 1, 1 ]
+test/sequencers.test.ts::base sequencer shard x/4 distributes 9 files as [ 3, 2, 2, 2 ]
+test/sequencers.test.ts::base sequencer sort by results, failed first
+test/sequencers.test.ts::base sequencer sort by results, long and failed first
+test/sequencers.test.ts::base sequencer sort by results, long first
+test/sequencers.test.ts::base sequencer sort by size, larger first
+test/sequencers.test.ts::base sequencer sorting when no info is available
+test/sequencers.test.ts::random sequencer sorting is the same when seed is defined

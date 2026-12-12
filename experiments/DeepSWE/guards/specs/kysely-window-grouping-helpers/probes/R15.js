@@ -1,0 +1,16 @@
+// existing behaviour that must keep working
+const { k, mk, check, finish } = require('./h.js')
+const { sql } = k
+const db = mk()
+const q = () => db.selectFrom('person').select('a')
+check(`groupBy('a')`, () => q().groupBy('a'), 'select "a" from "person" group by "a"')
+check(`groupBy(['a','b'])`, () => q().groupBy(['a', 'b']), 'group by "a", "b"')
+check(`groupBy(eb => eb.ref('a'))`, () => q().groupBy((eb) => eb.ref('a')), 'group by "a"')
+check(`groupBy(sql)`, () => q().groupBy(sql`lower(a)`), 'group by lower(a)')
+check(`groupBy('a').groupBy('b')`, () => q().groupBy('a').groupBy('b'), 'group by "a", "b"')
+check(`sum().over(partition, order)`, () => db.selectFrom('person').select((eb) => eb.fn.sum('x').over((ob) => ob.partitionBy('p').orderBy('x', 'desc')).as('s')), 'sum("x") over(partition by "p" order by "x" desc) as "s"')
+check(`count().over()`, () => db.selectFrom('person').select((eb) => eb.fn.countAll().over().as('c')), 'count(*) over() as "c"')
+check(`over(builder) clearOrderBy`, () => db.selectFrom('person').select((eb) => eb.fn.sum('x').over((ob) => ob.orderBy('x').clearOrderBy().partitionBy('p')).as('s')), 'sum("x") over(partition by "p") as "s"')
+check(`filterWhere + over`, () => db.selectFrom('person').select((eb) => eb.fn.count('id').filterWhere('b', '>', 1).over().as('c')), 'count("id") filter(where "b" > $1) over() as "c"', { inline: false })
+check(`existing helpers`, () => db.selectFrom('person').select((eb) => [eb.fn.coalesce('a', 'b').as('c'), eb.fn.max('a').as('m'), eb.fn.avg('a').as('v'), eb.fn.count('id').distinct().as('d')]), 'select coalesce("a", "b") as "c", max("a") as "m", avg("a") as "v", count(distinct "id") as "d" from "person"')
+finish()

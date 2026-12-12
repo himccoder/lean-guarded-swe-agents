@@ -1,0 +1,37 @@
+[
+ {
+  "desc": "finally error overrides a successful result",
+  "expr": "try { 1 } catch { 2 } finally { throw(\"fi\" + \"n\") }",
+  "want_runtime_error": true,
+  "error_contains": "fin"
+ },
+ {
+  "desc": "finally error overrides a caught result",
+  "expr": "try { throw(\"x\") } catch { 2 } finally { throw(\"fi\" + \"n\") }",
+  "want_runtime_error": true,
+  "error_contains": "fin"
+ },
+ {
+  "desc": "finally error overrides an uncaught error",
+  "expr": "try { throw(\"or\" + \"ig\") } catch e is \"zzz\" { 2 } finally { throw(\"fi\" + \"n\") }",
+  "want_runtime_error": true,
+  "error_contains": "fin"
+ },
+ {
+  "desc": "finally error overrides a handler error",
+  "expr": "try { throw(\"x\") } catch { throw(\"hand\" + \"ler\") } finally { throw(\"fi\" + \"n\") }",
+  "want_runtime_error": true,
+  "error_contains": "fin"
+ },
+ {
+  "desc": "finally error reaches an enclosing catch",
+  "expr": "try { try { 1 } catch { 2 } finally { throw(\"fin\") } } catch e is \"fin\" { \"F\" }",
+  "want": "F"
+ },
+ {
+  "desc": "a built-in runtime error in finally also propagates",
+  "expr": "try { 1 } catch { 2 } finally { [1][5] }",
+  "want_runtime_error": true,
+  "error_contains": "out of range"
+ }
+]

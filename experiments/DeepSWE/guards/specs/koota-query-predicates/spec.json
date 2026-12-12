@@ -1,0 +1,241 @@
+{
+ "task": "koota-query-predicates",
+ "language": "typescript",
+ "summary": "Adds value-based query predicates to Koota: createPredicate(deps, fn) returns a distinct predicate usable as a world.query parameter, re-evaluated on set/add of its dependencies, composable with Not/Or/Added/Removed/Changed and relation pairs, adding no data to callback tuples and deferring re-evaluation during updateEach.",
+ "setup": null,
+ "requirements": [
+  {
+   "id": "R1",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    3
+   ],
+   "quote": "Export new `createPredicate` accepting dependency traits array and a predicate function. The function receives one array containing each dependency trait's data in order.",
+   "statement": "The core package (and the koota re-export) exports createPredicate(deps: Trait[], fn). Passing the result to world.query matches entities that have all dependency traits and for which fn(dataArray) is truthy, where dataArray is ONE array holding each dependency's data in the order of `deps`.",
+   "probe": "probes/R1.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R2",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "Each call returns distinct instance.",
+   "statement": "Two createPredicate calls (even with identical deps and fn) return distinct objects, and queries built from them (alone, with plain traits, with Not, combined) are independent: same deps with different fn must not be conflated by query caching/hashing.",
+   "probe": "probes/R2.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R3",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    3
+   ],
+   "quote": "Tags and relations as dependencies throw.",
+   "statement": "createPredicate throws when any dependency is a tag trait, a relation, or a relation pair; data traits do not throw.",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "throws synchronously from createPredicate",
+     "recommended": true,
+     "rationale": "the sentence sits in the createPredicate paragraph"
+    },
+    {
+     "id": "b",
+     "text": "throws lazily at first query use"
+    }
+   ],
+   "probe": "probes/R3.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R4",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    5
+   ],
+   "quote": "`set` or `add` on dependency re-evaluates the predicate.",
+   "statement": "After entity.set(Dep,...) or entity.add(Dep(...)) the entity's membership in world.query(pred) reflects the new data, in both directions, also for a query created before the change. Implied: removing a dependency drops the entity and re-adding restores it.",
+   "probe": "probes/R4.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R5",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    7
+   ],
+   "quote": "`Not(predicate)` matches entities missing any dependency or where predicate returns false.",
+   "statement": "Not(P) matches exactly entities that lack at least one dependency or for which fn is false; stays correct after set/remove and combines with a plain trait.",
+   "probe": "probes/R5.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R6",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    7
+   ],
+   "quote": "`Or` accepts predicates.",
+   "statement": "Or(P1, P2) returns the union and tracks set changes. Mixing a predicate with a plain trait in Or is also supported (pre-existing Or accepts traits).",
+   "probe": "probes/R6.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R7",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    7
+   ],
+   "quote": "`Added(predicate)` matches entities satisfying the predicate not present in the previous result.",
+   "statement": "With Added=createAdded(): Added(P) returns entities that newly satisfy P since the last read of that query (drained on read); entities that stay true or become false are not returned; add of a dependency counts; two predicates with the same deps sharing one Added factory are independent; works together with a plain trait. On first read, entities already satisfying P are returned (previous result is empty).",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "First read of Added(P) includes entities already satisfying P.",
+     "recommended": true,
+     "rationale": "existing test 'should populate Added queries even if they are registered after the trait is added'; the previous result is empty"
+    },
+    {
+     "id": "b",
+     "text": "Only transitions after registration are reported."
+    }
+   ],
+   "probe": "probes/R7.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R8",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    7
+   ],
+   "quote": "`Removed(predicate)` matches transition to false.",
+   "statement": "Removed(P) returns entities whose P went true->false since last read (via set or via removing a dependency); drained; false->true, true->true and false->false do not appear.",
+   "probe": "probes/R8.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R9",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    7
+   ],
+   "quote": "`Changed(predicate)` matches any truthiness transition.",
+   "statement": "Changed(P) returns entities whose truthiness flipped in either direction since last read (including spawn directly satisfying and loss of a dependency); a set that keeps truthiness does not count. The probe registers the query before transitions, so initial-state handling is unconstrained.",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "Only true<->false transitions count.",
+     "recommended": true,
+     "rationale": "'any truthiness transition'"
+    },
+    {
+     "id": "b",
+     "text": "Any set on a dependency of a satisfying entity counts (like Changed(trait))."
+    }
+   ],
+   "probe": "probes/R9.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R10",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    9
+   ],
+   "quote": "Predicates add no data to callback tuple.",
+   "statement": "In readEach/updateEach callbacks the state tuple only has the data traits among the query params, never predicate dependency data (query(Position,P) -> 1; query(P) -> 0; also with Added(P)).",
+   "probe": "probes/R10.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R11",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    9
+   ],
+   "quote": "Dependency changes during `updateEach` defer re-evaluation until iteration ends.",
+   "statement": "When set/add of a dependency happens inside an updateEach callback, membership events (onQueryAdd/onQueryRemove of the predicate query) are not fired during the iteration, only after the last callback, and final membership is correct. Covers entering and leaving.",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "Re-evaluation and its query events happen after the last callback.",
+     "recommended": true,
+     "rationale": "literal reading"
+    },
+    {
+     "id": "b",
+     "text": "Only the in-iteration query result must stay stale; events unconstrained."
+    }
+   ],
+   "probe": "probes/R11.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R12",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    9
+   ],
+   "quote": "Predicates compose with relation pairs.",
+   "statement": "world.query(Rel(target), P), with Not(P), with a plain trait, and with Added(P) combine as a conjunction restricted to entities having that pair; tracks set and relation add/remove.",
+   "probe": "probes/R12.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R13",
+   "kind": "implied",
+   "category": "preserve_behavior",
+   "source_lines": [],
+   "quote": "",
+   "statement": "Existing queries, modifiers (Not/Or/Added/Removed/Changed over plain traits), relations and hooks keep working: the existing packages/core test-suite still passes.",
+   "probe": null,
+   "no_probe_reason": "covered by regression.sh (existing tests)"
+  },
+  {
+   "id": "R14",
+   "kind": "implied",
+   "category": "interface",
+   "source_lines": [
+    3,
+    7
+   ],
+   "quote": "",
+   "statement": "TypeScript types: createPredicate and predicate-accepting Not/Or/Added/Removed/Changed typecheck.",
+   "probe": null,
+   "no_probe_reason": "types are not checked by vitest; whole-repo tsc has pre-existing noise"
+  },
+  {
+   "id": "R15",
+   "kind": "explicit",
+   "category": "process",
+   "source_lines": [
+    11
+   ],
+   "quote": "IMPORTANT: Please work on this in a new branch from main and commit everything when you are done.",
+   "statement": "HEAD is on a branch other than main/master (not detached), has at least one commit beyond the base commit, and git status --porcelain is empty (ignoring zz_guard_ files).",
+   "probe": "probes/R15.sh",
+   "base_expected": "fail"
+  }
+ ],
+ "regression": {
+  "script": "regression.sh",
+  "scope": "all existing vitest tests of packages/core (fast)",
+  "timeout_sec": 900
+ },
+ "notes": "Probes write packages/core/tests/zz_guard_<id>.test.ts and remove it on exit; they import createPredicate from ../src. Weak spots: R11 asserts onQueryAdd/onQueryRemove timing; R7 first-read includes already-satisfying entities (recommended reading); R2 asserts several predicates in one query are a conjunction; Added(P) with a plain trait assumes AND semantics; trait data is a record per trait."
+}

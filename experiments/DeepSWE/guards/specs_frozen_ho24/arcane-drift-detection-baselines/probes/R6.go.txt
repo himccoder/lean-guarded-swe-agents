@@ -1,0 +1,67 @@
+package services_test
+
+import (
+	"testing"
+
+	"github.com/getarcaneapp/arcane/backend/internal/models"
+)
+
+func TestGuardR6(t *testing.T) {
+	ctx := gctx()
+	svc, _ := gnewSvc(t)
+	if _, err := svc.CaptureBaselineFromConfigs(ctx, "env", "b", "", "u", map[string]models.ContainerConfig{"web": gfull(), "api": gfull()}); err != nil {
+		t.Fatalf("VIOLATION: capture failed: %v", err)
+	}
+	// identical -> no drift, score 100
+	snap, err := svc.DetectDriftFromConfigs(ctx, "env", map[string]models.ContainerConfig{"web": gfull(), "api": gfull()})
+	if err != nil || snap == nil {
+		t.Fatalf("VIOLATION: DetectDriftFromConfigs failed: %v", err)
+	}
+	if recs, _ := svc.GetActiveDrifts(ctx, "env"); len(recs) != 0 || snap.ComplianceScore != 100 || snap.CompliantContainers != 2 || snap.TotalContainers != 2 || snap.DriftedContainers != 0 || snap.MissingContainers != 0 || snap.AddedContainers != 0 {
+		t.Errorf("VIOLATION: identical live config must produce no drift and score 100; got %d records, total=%d compliant=%d drifted=%d score=%v", len(recs), snap.TotalContainers, snap.CompliantContainers, snap.DriftedContainers, snap.ComplianceScore)
+	}
+	// same elements, different order in Env/Ports/Volumes -> no drift
+	re := gfull()
+	re.Env = []string{"B=2", "A=1"}
+	re.Ports = []string{"443:443", "80:80"}
+	re.Volumes = []string{"/e:/e", "/d:/d"}
+	snap, err = svc.DetectDriftFromConfigs(ctx, "env", map[string]models.ContainerConfig{"web": re, "api": gfull()})
+	if err != nil || snap == nil {
+		t.Fatalf("VIOLATION: DetectDriftFromConfigs failed: %v", err)
+	}
+	if recs, _ := svc.GetActiveDrifts(ctx, "env"); len(recs) != 0 || snap.ComplianceScore != 100 {
+		t.Errorf("VIOLATION: env/ports/volumes listed in a different order must not be drift (compared order-independently); got %d records: %s score=%v", len(recs), gtypes(recs), snap.ComplianceScore)
+	}
+	// reordered slices together with a real change in another field: only that change is reported
+	re2 := re
+	re2.Image = "nginx:9"
+	snap, err = svc.DetectDriftFromConfigs(ctx, "env", map[string]models.ContainerConfig{"web": re2, "api": gfull()})
+	if err != nil || snap == nil {
+		t.Fatalf("VIOLATION: DetectDriftFromConfigs failed: %v", err)
+	}
+	recs, _ := svc.GetActiveDrifts(ctx, "env")
+	if len(recs) != 1 || recs[0].DriftType != "image_changed" {
+		t.Errorf("VIOLATION: reordered env/ports/volumes plus an image change should yield exactly one image_changed record; got %d: %s", len(recs), gtypes(recs))
+	}
+	// the caller's input slices must not be reordered as a side effect
+	in := gfull()
+	in.Env = []string{"Z=1", "A=1"}
+	_, _ = svc.DetectDriftFromConfigs(ctx, "env", map[string]models.ContainerConfig{"web": in, "api": gfull()})
+	if in.Env[0] != "Z=1" {
+		t.Errorf("VIOLATION: DetectDriftFromConfigs sorted the caller's Env slice in place (got %v); sort a copy", in.Env)
+	}
+	// a real difference in slice contents is still drift even if lengths match
+	d := gfull()
+	d.Ports = []string{"80:80", "443:444"}
+	_, _ = svc.DetectDriftFromConfigs(ctx, "env", map[string]models.ContainerConfig{"web": d, "api": gfull()})
+	recs, _ = svc.GetActiveDrifts(ctx, "env")
+	found := false
+	for _, r := range recs {
+		if r.DriftType == "config_changed" && r.Field == "ports" {
+			found = true
+		}
+	}
+	if !found {
+		t.Errorf("VIOLATION: ports [80:80 443:443] vs [80:80 443:444] must be reported as config_changed/ports; records: %s", gtypes(recs))
+	}
+}

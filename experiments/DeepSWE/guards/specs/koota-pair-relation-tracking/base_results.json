@@ -1,0 +1,102 @@
+{
+ "container_rc": 0,
+ "setup": null,
+ "probes": {
+  "R1": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "Added(pair): threw traitCtx.createStore is not a function\nRemoved(pair): threw traitCtx.createStore is not a function\nChanged(pair): threw traitCtx.createStore is not a function\n"
+  },
+  "R2": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "Added(R(\"*\")): threw traitCtx.createStore is not a function\nRemoved(R(\"*\")): threw traitCtx.createStore is not a function\nChanged(R(\"*\")): threw traitCtx.createStore is not a function\nwildcard and specific coexist: threw traitCtx.createStore is not a function\n"
+  },
+  "R3": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "non-first addition: threw traitCtx.createStore is not a function\nnon-last removal: threw traitCtx.createStore is not a function\nremove(R(\"*\")) removes every pair: threw traitCtx.createStore is not a function\n"
+  },
+  "R4": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "exclusive replace: threw traitCtx.createStore is not a function\nexclusive first assignment has no removal: threw traitCtx.createStore is not a function\n"
+  },
+  "R5": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "after world.reset(): threw traitCtx.createStore is not a function\nsecond world created later: threw traitCtx.createStore is not a function\n"
+  },
+  "R6": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "add then remove same target: threw traitCtx.createStore is not a function\nadd then remove same target (entity keeps another pair): threw traitCtx.createStore is not a function\nremove then add same target: threw traitCtx.createStore is not a function\ndifferent targets do not cancel: threw traitCtx.createStore is not a function\n"
+  },
+  "R7": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "add then remove: Removed does not fire: threw traitCtx.createStore is not a function\nremove then add: Added does not fire: threw traitCtx.createStore is not a function\n"
+  },
+  "R8": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "destroying the source entity: threw traitCtx.createStore is not a function\ndestroying an entity with a single pair and other traits: threw traitCtx.createStore is not a function\ndestroying the target entity: threw traitCtx.createStore is not a function\n"
+  },
+  "R9": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "Or(Added(pair), Added(pair)): threw traitCtx.createStore is not a function\nOr(Added(pair), Removed(pair)): threw traitCtx.createStore is not a function\nOr(Changed(pair), Changed(pair)) and wildcard: threw traitCtx.createStore is not a function\n"
+  },
+  "R10": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "createQuery identity: createQuery(Added(R(t1))) and createQuery(Added(R(t2))) must be distinct cached queries (hash NaN vs NaN)\nnon-Or queries with different targets give different results: threw traitCtx.createStore is not a function\n"
+  },
+  "R11": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "Added(pair) + required trait: threw traitCtx.createStore is not a function\nAdded(pair) + Not(trait): threw traitCtx.createStore is not a function\nRemoved(pair) + required trait: threw traitCtx.createStore is not a function\ntwo pair modifiers in one query (all must hold): threw traitCtx.createStore is not a function\nAdded(pair) + plain relation pair filter: threw traitCtx.createStore is not a function\n"
+  },
+  "R12": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "changed(pair) is pair-level: threw traitCtx.createStore is not a function\nchanged(pair) on an entity without that pair signals nothing: threw traitCtx.createStore is not a function\nset(pair, value) marks that pair changed: threw traitCtx.createStore is not a function\n"
+  },
+  "R13": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "readEach on Added(R(t2)): threw traitCtx.createStore is not a function\nreadEach on Changed(R(t1)): threw traitCtx.createStore is not a function\nupdateEach writes only the tracked target: threw traitCtx.createStore is not a function\nexclusive relation: threw traitCtx.createStore is not a function\n"
+  },
+  "R14": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": ""
+  },
+  "R15": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "current branch is 'main'; the task asks for a new branch from main\nHEAD is still the starting commit; nothing was committed\n"
+  }
+ },
+ "regression": {
+  "rc": 0,
+  "n_passed": 137,
+  "log_tail": "137 passing\n"
+ },
+ "repo_changed": false
+}

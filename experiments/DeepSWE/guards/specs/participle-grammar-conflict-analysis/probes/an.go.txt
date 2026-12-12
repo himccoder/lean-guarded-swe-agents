@@ -1,0 +1,40 @@
+
+// Build G and analyze it (analyze-tagged API). Returns nil (after printing a NOINFO / VIOLATION line) on failure.
+func zgZGID_run[G any](name string, opts ...participle.Option) *participle.AnalysisReport {
+	p, err := participle.Build[G](opts...)
+	if err != nil {
+		zgZGID_n("%s: participle.Build failed: %v", name, err)
+		return nil
+	}
+	r, err := p.Analyze()
+	if err != nil {
+		zgZGID_n("%s: Analyze() returned error: %v", name, err)
+		return nil
+	}
+	if r == nil {
+		zgZGID_v("%s: Analyze() returned a nil report with a nil error", name)
+		return nil
+	}
+	return r
+}
+
+func zgZGID_cnt(r *participle.AnalysisReport, t participle.ConflictType) int {
+	n := 0
+	for _, c := range r.Conflicts {
+		if c.Type == t {
+			n++
+		}
+	}
+	return n
+}
+
+func zgZGID_dump(r *participle.AnalysisReport) string {
+	if len(r.Conflicts) == 0 {
+		return "no conflicts"
+	}
+	var parts []string
+	for _, c := range r.Conflicts {
+		parts = append(parts, c.Type.String()+" at "+c.Location.String())
+	}
+	return strings.Join(parts, "; ")
+}

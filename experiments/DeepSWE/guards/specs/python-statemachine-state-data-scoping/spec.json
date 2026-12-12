@@ -1,0 +1,408 @@
+{
+ "task": "python-statemachine-state-data-scoping",
+ "language": "python",
+ "summary": "Adds per-state scoped data to python-statemachine: State(data={...}) and a data= class keyword for compound/parallel states, DataVar (default/factory/type), lifecycle (init on entry, removed on exit, reset on re-entry, per instance), hierarchical merge into a `state_data` callback parameter, parallel isolation, history snapshots, machine members get_state_data / state_data_values / set_state_data / get_data_changes, InvalidDefinition validation, pickling, SCXML <datamodel> in states and diagram annotation.",
+ "requirements": [
+  {
+   "id": "R1",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "State accepts a data keyword mapping string keys to default values. On entry, data initializes as a fresh copy of the defaults.",
+   "statement": "State(data={...}) is accepted. When the state is entered (including the initial state at machine start), get_state_data(state) equals the defaults. The copy is independent of the declared defaults: in-place mutation of a nested value (e.g. a list) is not visible on the next entry.",
+   "probe": "probes/R_lifecycle.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R2",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "On exit, data is removed.",
+   "statement": "After the state is exited, get_state_data(state) is None and the state is absent from state_data_values.",
+   "probe": "probes/R_lifecycle.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R3",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "Re-entering a state resets data to the original defaults.",
+   "statement": "After modifying data, leaving the state and re-entering (via another state, or via an external self-transition) yields the original defaults.",
+   "probe": "probes/R_lifecycle.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R4",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "Data is stored per instance, not on the shared State class.",
+   "statement": "Two machine instances of one class hold independent data dicts; mutating one does not affect the other, nor machines created later.",
+   "probe": "probes/R_lifecycle.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R5",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    5
+   ],
+   "quote": "DataVar can replace plain defaults in the data dict, supporting optional type enforcement and factory callables.",
+   "statement": "DataVar(default=...) and DataVar(factory=...) can be used as values in data; the factory is called on each entry giving fresh values; DataVar(type=..., factory=...) is accepted.",
+   "probe": "probes/R_datavar.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R6",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    5
+   ],
+   "quote": "Plain callables in data are also treated as factories producing fresh values per entry.",
+   "statement": "data={'items': list, 'k': lambda: {...}}: on entry the value is the callable's result, a fresh object each entry and per instance.",
+   "probe": "probes/R_datavar.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R7",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    5
+   ],
+   "quote": "DataVar and DataChangeInfo are importable from the statemachine package.",
+   "statement": "`from statemachine import DataVar, DataChangeInfo` works.",
+   "probe": "probes/R_datavar.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R8",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    5,
+    11
+   ],
+   "quote": "supporting optional type enforcement",
+   "statement": "A DataVar with a type rejects set_state_data of a value of another type with InvalidDefinition, and leaves the value unchanged; a value of the right type is accepted.",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "The type constraint is enforced by set_state_data (the only mutation API the text says validates DataVar types).",
+     "recommended": true,
+     "rationale": "Line 11 names set_state_data as validating DataVar type constraints."
+    },
+    {
+     "id": "b",
+     "text": "The type constraint is also enforced on in-place edits of the dict returned by get_state_data (not probed: cannot be intercepted in general)."
+    }
+   ],
+   "probe": "probes/R_setdata.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R9",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    7
+   ],
+   "quote": "Hierarchical scoping merges ancestor data into child callbacks, child shadowing parent on collision.",
+   "statement": "The state_data given to a callback of state S is the merge of the data of S's ancestors and S itself; on a key collision the nearer (child) value wins. Probed with on_enter_<state> and on_exit_<state> callbacks.",
+   "probe": "probes/R_inject.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R10",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    7
+   ],
+   "quote": "Parallel regions isolate scopes.",
+   "statement": "In a parallel state, a callback of a state in one region sees its own ancestors' data (including the parallel state's own data) but none of the data of the sibling region's states or region.",
+   "probe": "probes/R_parallel.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R11",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    7
+   ],
+   "quote": "state_data is injected into callbacks alongside existing parameters like source, target, and event_data.",
+   "statement": "A callback may declare a parameter named state_data and receives the dict; callbacks that also declare source, target, event_data keep receiving them.",
+   "probe": "probes/R_inject.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R12",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    9
+   ],
+   "quote": "Data persists through on_enter and on_exit callbacks.",
+   "statement": "During on_enter_<s> the data is already initialized; during on_exit_<s> the data is still present with the values it had while active; it is gone only after exit.",
+   "probe": "probes/R_persist.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R13",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    9
+   ],
+   "quote": "History recall restores saved data snapshots -- deep for full descendants,",
+   "statement": "With a deep history state, recalling it re-enters the remembered leaf and the data of the leaf and of its ancestors below the history owner has the values saved at exit, not the defaults.",
+   "probe": "probes/R_history.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R14",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    9
+   ],
+   "quote": "shallow for direct children.",
+   "statement": "With a shallow history state, direct children of the compound come back with their saved data; deeper descendants, re-entered from their initial states per existing shallow-history semantics, get default data. Plain re-entry (no history) resets all data.",
+   "probe": "probes/R_history.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R15",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    11
+   ],
+   "quote": "get_state_data(state) returns active data dict or None.",
+   "statement": "Method on the machine; active state with declared data -> its own data dict; inactive state -> None.",
+   "probe": "probes/R_lifecycle.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R16",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    11
+   ],
+   "quote": "state_data_values property snapshots all active data by state identifier.",
+   "statement": "Property returning a dict {state.id: data dict} for active states with data, no entries for inactive states; it is a snapshot (clearing the returned dict does not change later results).",
+   "probe": "probes/R_values.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R17",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    11
+   ],
+   "quote": "set_state_data(state, key, value) validates active state, declared key, and DataVar type constraints, raising InvalidDefinition on violation.",
+   "statement": "set_state_data stores value for an active state's declared key; raises InvalidDefinition for an inactive state, an undeclared key, or a type-violating value of a typed DataVar.",
+   "probe": "probes/R_setdata.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R18",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    11
+   ],
+   "quote": "get_data_changes() returns DataChangeInfo records accumulated during the current macrostep, cleared at each macrostep boundary, with state_id, key, old_value, new_value attributes.",
+   "statement": "Inside a macrostep, after set_state_data(s,k,v) in a callback, get_data_changes() contains a record with state_id=s.id, key=k, old_value=old, new_value=v. Records of an earlier macrostep are not reported in a later macrostep.",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "Probe checks only what every reading agrees on: the record is visible in its own macrostep and absent from the next macrostep.",
+     "recommended": true,
+     "rationale": "The text fixes only that they are cleared at boundaries."
+    },
+    {
+     "id": "b",
+     "text": "Records stay readable after the macrostep until the next one starts (compatible with the recommended reading)."
+    }
+   ],
+   "probe": "probes/R_changes.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R19",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    13
+   ],
+   "quote": "Invalid declarations raise InvalidDefinition -- data requires dict with string keys, DataVar rejects simultaneous default and factory.",
+   "statement": "State(data=<non-dict>), data with a non-string key (also as compound class keyword) and DataVar(default=..., factory=...) raise InvalidDefinition (at DataVar/State construction or at class creation).",
+   "probe": "probes/R_invalid.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R20",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    15
+   ],
+   "quote": "Data survives pickle.",
+   "statement": "pickle round trip of a machine keeps the active states' data values (also hierarchical), inactive states None, and later transitions still reset data to defaults.",
+   "probe": "probes/R_pickle.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R21",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    15
+   ],
+   "quote": "Compound and parallel states accept data as metaclass keyword.",
+   "statement": "class p(State.Compound, data={...}) and class q(State.Parallel, data={...}) set the state's data.",
+   "probe": "probes/R_inject.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R22",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    15
+   ],
+   "quote": "SCXML datamodel and data elements with id and expr attributes are parsed as Python literals.",
+   "statement": "A <datamodel> with <data id=.. expr=..> nested in a <state> becomes that state's data, with expr evaluated as a Python literal (int, str, list, dict, None, bool).",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "A datamodel nested in a <state> element becomes the data of that state (per-state lifecycle), exposed via get_state_data.",
+     "recommended": true,
+     "rationale": "The feature is state-scoped data; there is no other natural place for SCXML data."
+    },
+    {
+     "id": "b",
+     "text": "Only parsing changes (expr parsed as a literal into the existing machine-wide datamodel); no per-state attachment."
+    }
+   ],
+   "probe": "probes/R_scxml.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R23",
+   "kind": "ambiguous",
+   "category": "output_format",
+   "source_lines": [
+    15
+   ],
+   "quote": "Diagrams annotate state data variables.",
+   "statement": "Diagram output (DOT or Mermaid) for a machine whose states declare data mentions the data variable names.",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "The variable names appear in the diagram (DOT and/or Mermaid); probe needs them in at least one format and, in any format showing some, all three.",
+     "recommended": true,
+     "rationale": "Text says only 'annotate'; format unspecified."
+    },
+    {
+     "id": "b",
+     "text": "Only the DOT renderer is annotated."
+    }
+   ],
+   "probe": "probes/R_diagram.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R24",
+   "kind": "implied",
+   "category": "preserve_behavior",
+   "source_lines": [],
+   "quote": "",
+   "statement": "Existing public behavior is unchanged: State's positional parameter order (name, value, initial, final), callbacks with the existing params and user kwargs, and StateChart/StateMachine operation on machines declaring no data.",
+   "probe": "probes/R_preserve.sh",
+   "base_expected": "pass"
+  },
+  {
+   "id": "R25",
+   "kind": "explicit",
+   "category": "process",
+   "source_lines": [
+    17
+   ],
+   "quote": "IMPORTANT: Please work on this in a new branch from main and commit everything when you are done.",
+   "statement": "Work is on a new branch (not develop/main/master; the repo's only branch is develop), the working tree is clean, and the branch has commits beyond the base commit.",
+   "probe": "probes/R_process.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R26",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    7
+   ],
+   "quote": "state_data is injected into callbacks alongside existing parameters like source, target, and event_data.",
+   "statement": "For callbacks that are not on_enter/on_exit of a state (transition actions, conditions), what state_data holds is unspecified.",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "state_data is the merged data of the callback's state context (state for enter/exit; source state for transition callbacks).",
+     "recommended": true,
+     "rationale": "Mirrors the `state` / `source` parameters."
+    },
+    {
+     "id": "b",
+     "text": "Merged data of all active states."
+    }
+   ],
+   "probe": null,
+   "no_probe_reason": "Unspecified which state's data transition callbacks receive; any probe would over-constrain."
+  },
+  {
+   "id": "R27",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    11
+   ],
+   "quote": "get_state_data(state) returns active data dict or None.",
+   "statement": "For an active state that declared no data: None or {}; and whether state_data_values lists such states.",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "Active state without declared data: None or an empty dict both accepted; state_data_values need not list it.",
+     "recommended": true,
+     "rationale": "Loosest reading."
+    },
+    {
+     "id": "b",
+     "text": "Returns {} and is listed with {}."
+    }
+   ],
+   "probe": null,
+   "no_probe_reason": "Text does not say what states with no declared data return; a probe would be stricter than the text."
+  }
+ ],
+ "regression": {
+  "script": "regression.sh",
+  "scope": "tests/test_*.py (unit tests, excluding the W3C SCXML suite and examples) plus the statemachine package doctests",
+  "timeout_sec": 1200
+ },
+ "notes": "Probes could not be validated against a correct implementation (none available to the writer); they follow the text only, and machine definitions were checked to build on the base repo (GUARD_SHIM_DROP_DATA in probes/h.py is a debugging aid). Guesses: DataVar keywords default= and factory= (named in the text) and type= (probes try type, type_, typ and exit 2 if none works); machine API takes State objects (sm.a). R_history assumes shallow history restores only direct children's data. R_changes assumes set_state_data records a change. R_diagram is loose about format. Base branch is 'develop' (no 'main' exists)."
+}

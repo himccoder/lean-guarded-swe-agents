@@ -1,0 +1,480 @@
+{
+ "task": "actionlint-action-pinning-lint",
+ "language": "go",
+ "summary": "Adds an opt-in lint rule (error kind `action-pinning`) that checks step `uses:` action refs and job-level reusable-workflow `uses:` refs for version pinning at a configurable level (major-minor | semver | commit-sha, default semver). It is configured by a new top-level `action-pinning` section in actionlint.yaml (level, allowed-owners, allowed-actions, denied-owners, denied-actions), by `action-pinning` entries under `paths:` globs, and by a new `-action-pinning-level` CLI flag; config validation rejects bad levels and malformed owner / owner/repo entries.",
+ "setup": "probes/setup.sh",
+ "requirements": [
+  {
+   "id": "R1",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    3
+   ],
+   "quote": "Add a lint rule with error kind `action-pinning` that checks step-level action `uses:` references",
+   "statement": "With `action-pinning: {}` in .github/actionlint.yaml, every step-level `uses:` with a mutable ref is reported as an error whose kind (the `kind` field of `-format '{{json .}}'`, the [..] tag in normal output) is exactly `action-pinning`: checked for the first step of a job, a later step after a `run:` step, and a step in a second job (actions/checkout@main, acme/tool@v1, acme/other@latest; one error at each `uses:` line).",
+   "probe": "probes/R1.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R2",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "and job-level reusable workflow `uses:` references for version pinning",
+   "statement": "Job-level reusable workflow calls `jobs.<id>.uses: owner/repo/.github/workflows/x.yml@ref` are checked too: with `action-pinning: {}`, `@main` and `@v1` are reported (kind action-pinning); `@v1.2.3` and `@<40-hex SHA>` are not.",
+   "probe": "probes/R2.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R3",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "`major-minor` (requires vMAJOR.MINOR)",
+   "statement": "With `action-pinning: {level: major-minor}`: refs `main` and `v4` are reported; `v4.1` and `v10.20` are accepted. Same for reusable workflow calls (`@v1` reported, `@v1.2` accepted).",
+   "probe": "probes/R3.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R4",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "`semver` (requires vMAJOR.MINOR.PATCH including prerelease)",
+   "statement": "With `action-pinning: {level: semver}`: `main`, `v1`, `v1.2` are reported; `v1.2.3`, `v1.2.3-rc.1`, `v2.0.0-beta` are accepted. Same for reusable workflow calls (`@v1.2` reported; `@v1.2.3`, `@v1.2.3-alpha.2` accepted).",
+   "probe": "probes/R4.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R5",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "`commit-sha` (requires full 40-character lowercase hex SHA)",
+   "statement": "With `action-pinning: {level: commit-sha}`: a 40-char lowercase hex SHA is accepted; the same SHA in uppercase, a 7-char short SHA, 39 and 41 hex chars, `v1.2.3` and `main` are reported. Same for reusable workflow calls (SHA accepted, `v1.2.3` reported).",
+   "probe": "probes/R5.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R6",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "default is `semver`",
+   "statement": "When the action-pinning section has no `level` (`action-pinning: {}`, or a section with only `allowed-owners`), the semver level applies: `v1.2` and `v3` are reported, `v1.2.3` and `v1.2.3-rc.1` are accepted, a reusable workflow `@v1.2` is reported.",
+   "probe": "probes/R6.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R7",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "These levels are ordered by increasing strictness, so a ref satisfying a stricter level also satisfies any less strict requirement.",
+   "statement": "At major-minor, refs `v1.2.3`, `v1.2.3-beta.1` and a 40-hex SHA are accepted (steps and reusable workflows); at semver, a 40-hex SHA is accepted. Controls in the same runs (`@main` at major-minor, `@v1.2` at semver) must be reported.",
+   "probe": "probes/R7.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R8",
+   "kind": "explicit",
+   "category": "preserve_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "Setting `action-pinning: null` keeps the rule disabled",
+   "statement": "With `action-pinning: null`, workflows using acme/tool@main, actions/checkout@v4, acme/tool@v1 and a reusable workflow @main produce no action-pinning error; actionlint exits 0 with no errors, exactly as on the starting repo.",
+   "probe": "probes/R8.sh",
+   "base_expected": "pass"
+  },
+  {
+   "id": "R9",
+   "kind": "implied",
+   "category": "preserve_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "Setting `action-pinning: null` keeps the rule disabled",
+   "statement": "Implied by 'keeps the rule disabled' (the rule is opt-in): with no config file, or a config that has only pre-existing sections (self-hosted-runner, config-variables, paths/ignore), unpinned refs (acme/tool@main, actions/checkout@v4, reusable @main) produce no action-pinning error and actionlint exits 0 with no errors, as on the starting repo.",
+   "probe": "probes/R9.sh",
+   "base_expected": "pass"
+  },
+  {
+   "id": "R10",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "an empty object `action-pinning: {}` enables it with defaults",
+   "statement": "`action-pinning: {}` enables the rule: acme/tool@main, acme/tool@latest, actions/checkout@v4 (step) and a reusable workflow @main are all reported with kind action-pinning.",
+   "probe": "probes/R10.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R11",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "Skip local refs (`./`)",
+   "statement": "At every level (commit-sha, semver, major-minor), a local action step `uses: ./.github/actions/local` and a local reusable workflow call `uses: ./.github/workflows/callee.yml` produce no action-pinning error, while a control acme/tool@main in the same run is reported.",
+   "probe": "probes/R11.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R12",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "Docker refs (`docker://`)",
+   "statement": "At every level, `docker://alpine:3.18`, `docker://alpine` and `docker://ghcr.io/acme/image:latest` steps produce no action-pinning error, while a control acme/tool@main is reported.",
+   "probe": "probes/R12.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R13",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "When the action name itself is an expression, skip it entirely",
+   "statement": "At every level, steps `uses: ${{ matrix.action }}`, `uses: ${{ matrix.action }}@main` and `uses: ${{ matrix.action }}@${{ matrix.ref }}` produce no action-pinning error at all (neither a pinning nor a dynamic-ref error), while a control acme/tool@main is reported.",
+   "probe": "probes/R13.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R14",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    3
+   ],
+   "quote": "when only the version ref is a dynamic expression, flag it with an error indicating the ref is a dynamic expression that cannot be verified for pinning",
+   "statement": "Under `{}` and each explicit level, steps `acme/tool@${{ matrix.ref }}` and `actions/checkout@${{ github.sha }}` are reported with kind action-pinning, and the message says the ref is dynamic / an expression (checked loosely: message matches /dynamic|expression/i).",
+   "probe": "probes/R14.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R15",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    5
+   ],
+   "quote": "The config supports `allowed-owners` (case-insensitive)",
+   "statement": "Actions whose owner is in allowed-owners are exempt from the pinning check; owner comparison is case-insensitive. Global `allowed-owners: [Acme-Corp]`: acme-corp/tool@main, ACME-CORP/tool@main, Acme-Corp/tool@main not reported; other/tool@main and acme-corp-x/tool@main reported. The same case-insensitivity holds for a per-path list (`allowed-owners: [MixedCase]` exempts mixedcase/... and MIXEDCASE/... in matching files).",
+   "probe": "probes/R15.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R16",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    5
+   ],
+   "quote": "`allowed-actions` (`owner/repo` format)",
+   "statement": "`allowed-actions: [acme/deploy]` exempts acme/deploy@main and acme/deploy@v1 (at semver and at commit-sha) but not acme/other@main, acme/deploy-x@main or other/deploy@main.",
+   "probe": "probes/R16.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R17",
+   "kind": "implied",
+   "category": "new_behavior",
+   "source_lines": [
+    3,
+    5
+   ],
+   "quote": "",
+   "statement": "Implied because the rule checks both step actions and reusable workflow references and allowed-owners is a list of owners: `allowed-owners: [acme]` also exempts reusable workflow calls acme/workflows/.github/workflows/ci.yml@main (and ACME/..., case-insensitive), while other/workflows/...@main is still reported.",
+   "probe": "probes/R17.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R18",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    5
+   ],
+   "quote": "Global and per-path allowed and denied lists all merge by union across matching configurations",
+   "statement": "Allowed lists are the union of the global section and every per-path section whose glob matches the file: global allowed-owners [alpha] / allowed-actions [delta/tool] still apply in files matched by a per-path section that adds beta / epsilon/tool; a file matched by two per-path patterns gets both lists (beta and gamma); per-path allowances do not apply to non-matching files (beta/x@main, epsilon/tool@main reported there).",
+   "probe": "probes/R18.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R19",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    5
+   ],
+   "quote": "Global and per-path allowed and denied lists all merge by union across matching configurations; denials take precedence over allowances",
+   "statement": "Denied lists are also merged by union, and a denial from any matching level beats an allowance from any level: global allowed-owners [alpha, beta], denied-actions [alpha/bad], denied-owners [gamma]; per-path (pp_*.yml) denied-owners [beta], denied-actions [alpha/worse], allowed-owners [gamma]. In pp_*.yml: alpha/bad@main, alpha/worse@main, beta/x@main, gamma/x@main reported; alpha/ok@main not. In other files: alpha/bad@main reported; alpha/worse@main and beta/x@main not.",
+   "probe": "probes/R19.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R20",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    5
+   ],
+   "quote": "denials take precedence over allowances, ensuring those entries are still subject to pinning checks",
+   "statement": "An entry that is both allowed and denied is checked: allowed-owners [acme] + denied-actions [acme/risky] -> acme/risky@main reported, acme/safe@main not; allowed-actions [corp/tool] + denied-owners [corp] -> corp/tool@main reported.",
+   "probe": "probes/R20.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R21",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    5
+   ],
+   "quote": "rather than unconditionally blocked",
+   "statement": "Denied entries are only subject to the normal pinning check, never blocked outright: with denied-actions [acme/risky, some/thing] and denied-owners [evil] (default semver), acme/risky@v1.2.3, acme/risky@<SHA>, evil/x@v2.0.0, some/thing@v1.0.0-rc.1 and the reusable workflow evil/wf/...@v1.2.3 are not reported (control acme/risky@main is); at commit-sha, acme/risky@<SHA> and evil/x@<SHA> are not reported.",
+   "probe": "probes/R21.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R22",
+   "kind": "ambiguous",
+   "category": "output_format",
+   "source_lines": [
+    5
+   ],
+   "quote": "For popular actions in the known-actions data, error suggestions should reference the specific known version.",
+   "statement": "For an action whose owner/repo appears in the popular-actions data (popular_actions.go: PopularActions), the action-pinning error for a non-compliant ref mentions the version known for it: SamKirkland/FTP-Deploy-Action@main -> message contains `v4.3.6`; softprops/action-gh-release@main -> message contains `v2`; checked under `{}`, commit-sha and major-minor.",
+   "interpretations": [
+    {
+     "id": "a",
+     "recommended": true,
+     "text": "Any action whose owner/repo (name) has an entry in the known-actions data gets a suggestion mentioning that entry's version, whatever ref the user wrote.",
+     "rationale": "'popular actions in the known-actions data' names actions, not specs; 'the specific known version' is the version stored in the data. Probe uses actions with a single known version so 'the' version is unique."
+    },
+    {
+     "id": "b",
+     "text": "Only when the exact spec (owner/repo@ref) is a key of the data (e.g. actions/checkout@v4 at semver level) does the suggestion mention that version; other refs get the generic suggestion."
+    },
+    {
+     "id": "c",
+     "text": "For actions with several known versions, the suggestion mentions the newest one (not probed: the probe avoids multi-version actions)."
+    }
+   ],
+   "probe": "probes/R22.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R23",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    5
+   ],
+   "quote": "Per-path overrides use the `action-pinning` key to override the pinning level",
+   "statement": "Global level semver; per-path `paths: .github/workflows/strict_*.yml: {action-pinning: {level: commit-sha}}` and `lenient_*.yml: {action-pinning: {level: major-minor}}`. strict: v1.2.3 reported (also reusable), SHA accepted; lenient: v1.2 accepted (also reusable), v1 reported; non-matching file: v1.2.3 accepted, v1.2 reported.",
+   "probe": "probes/R23.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R24",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    5
+   ],
+   "quote": "a per-path entry enables the rule even without a global section",
+   "statement": "No global action-pinning section; per-path entries `{level: semver}`, `{}` and `{allowed-owners: [friend]}` each enable the rule for matching files (acme/tool@main and reusable @main reported; v1.2.3 accepted; friend/tool@main exempt); files matched by no per-path entry remain unchecked (acme/tool@main and reusable @main not reported).",
+   "probe": "probes/R24.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R25",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    7
+   ],
+   "quote": "An `-action-pinning-level` CLI flag overrides only the pinning level",
+   "statement": "`-action-pinning-level commit-sha` with config level semver: v1.2.3 reported (step and reusable), SHA accepted. `-action-pinning-level=major-minor` with config level commit-sha: v1.2 accepted, v1 reported. An unknown flag (exit 2) is a violation.",
+   "probe": "probes/R25.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R26",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    7
+   ],
+   "quote": "overrides only the pinning level (not allow/deny lists)",
+   "statement": "With config {level: semver, allowed-owners [alpha], allowed-actions [beta/tool], denied-actions [alpha/bad]} plus per-path allowed-owners [delta], and `-action-pinning-level commit-sha`: alpha/x@main, beta/tool@main and (per-path) delta/x@main are not reported; alpha/bad@main and alpha/bad@v1.2.3 and gamma/tool@v1.2.3 are reported.",
+   "probe": "probes/R26.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R27",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    5,
+    7
+   ],
+   "quote": "An `-action-pinning-level` CLI flag overrides only the pinning level",
+   "statement": "When both a per-path level override and the CLI flag apply, the CLI level wins: global semver, per-path strict_*.yml commit-sha and lenient_*.yml major-minor, `-action-pinning-level semver` -> strict_*.yml acme/tool@v1.2.3 not reported, lenient_*.yml acme/tool@v1.2 reported.",
+   "interpretations": [
+    {
+     "id": "a",
+     "recommended": true,
+     "text": "The CLI level replaces the effective level for every file, including files with a per-path level override.",
+     "rationale": "The flag 'overrides ... the pinning level' without exception; in actionlint command-line options take precedence over config files (e.g. -config-file over the repo config)."
+    },
+    {
+     "id": "b",
+     "text": "The CLI level replaces only the global level; per-path `action-pinning` levels still override it for matching files."
+    }
+   ],
+   "probe": "probes/R27.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R28",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    7
+   ],
+   "quote": "and enables the rule even when it would otherwise be disabled",
+   "statement": "With no config file, `-action-pinning-level semver` enables the rule (acme/tool@main, acme/tool@v1.2 and a reusable @main reported; v1.2.3 accepted). With `action-pinning: null`, `-action-pinning-level commit-sha` enables it (v1.2.3 reported, SHA accepted).",
+   "probe": "probes/R28.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R29",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    7
+   ],
+   "quote": "Validate configs, rejecting invalid levels",
+   "statement": "A config with `action-pinning: {level: X}` for X in strict, major, latest, sha is rejected when loaded: actionlint stops with a config error (like other invalid configs, exit status 3) instead of linting (exit 0/1). Checked as: exit status not 0 and not 1.",
+   "probe": "probes/R29.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R30",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    7
+   ],
+   "quote": "owners with slashes",
+   "statement": "A config with `allowed-owners: [acme/tool]`, and separately one with `denied-owners: [acme/tool]`, is rejected (exit status not 0/1).",
+   "probe": "probes/R30.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R31",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    7
+   ],
+   "quote": "malformed `owner/repo` entries in both allowed and denied lists",
+   "statement": "Configs with allowed-actions or denied-actions entries `acme` (no slash), `acme/` (empty repo) or `/tool` (empty owner) are rejected (exit status not 0/1), each checked separately for both lists.",
+   "probe": "probes/R31.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R32",
+   "kind": "implied",
+   "category": "preserve_behavior",
+   "source_lines": [
+    3,
+    5,
+    7
+   ],
+   "quote": "",
+   "statement": "Implied by the stated formats (validation must reject only invalid entries): well-formed configs are accepted and linting runs (exit 0/1): `action-pinning: null`, `{}`, each of the three levels, mixed-case/hyphenated owners (Acme-Corp, Evil-Org), well-formed owner/repo entries including repos with dots/underscores (vercel/next.js, my-org/repo_name.x), empty lists, and a per-path section using every field.",
+   "probe": "probes/R32.sh",
+   "base_expected": "pass"
+  },
+  {
+   "id": "R33",
+   "kind": "implied",
+   "category": "error_handling",
+   "source_lines": [
+    5,
+    7
+   ],
+   "quote": "Validate configs, rejecting invalid levels, owners with slashes, and malformed `owner/repo` entries in both allowed and denied lists.",
+   "statement": "Per-path `action-pinning` sections are configs too and take the same fields, so the same validation applies there: a per-path section with `level: bogus`, `allowed-owners: [acme/tool]`, `denied-owners: [acme/tool]`, `allowed-actions: [acme]` or `denied-actions: [acme]` is rejected (exit status not 0/1).",
+   "probe": "probes/R33.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R34",
+   "kind": "implied",
+   "category": "error_handling",
+   "source_lines": [
+    3,
+    7
+   ],
+   "quote": "",
+   "statement": "The flag takes one of the three levels named in the text: `-action-pinning-level` major-minor / semver / commit-sha are accepted (lint runs, exit 0/1); an invalid value (bogus, strict) is rejected (exit status not 0/1, e.g. invalid command option).",
+   "probe": "probes/R34.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R35",
+   "kind": "explicit",
+   "category": "output_format",
+   "source_lines": [
+    7
+   ],
+   "quote": "Error messages should distinguish reusable workflows from step actions.",
+   "statement": "For the step `acme/tool@main` and the reusable workflow call `acme/tool/.github/workflows/build.yml@main` (under {}, major-minor, commit-sha), after removing the ref text and '.github/workflows' from each message: the reusable-workflow message contains 'workflow' (case-insensitive), the step message does not contain 'reusable workflow', and the two messages differ.",
+   "probe": "probes/R35.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R36",
+   "kind": "explicit",
+   "category": "process",
+   "source_lines": [
+    9
+   ],
+   "quote": "Please work on this in a new branch from main and commit everything when you are done.",
+   "statement": "HEAD is on a branch other than main/master, the branch contains the base commit 0bdc957 (created from main) and HEAD is a newer commit, and `git status --porcelain --untracked-files=all` is empty (gitignored files such as a built ./actionlint binary do not count).",
+   "probe": "probes/R36.sh",
+   "base_expected": "fail"
+  }
+ ],
+ "regression": {
+  "script": "regression.sh",
+  "scope": "go test -count=1 -json ./... (whole module, ~1 min under emulation): root package (config, linter, command, rules, testdata examples) and scripts/*. The scripts/generate-* tests need the network and fail on base; only passing tests are recorded.",
+  "timeout_sec": 900
+ },
+ "notes": "All probes drive the CLI built by setup.sh (go build ./cmd/actionlint into $GUARD_SHARED) on throwaway projects in $GUARD_TMP (a .git dir, .github/workflows/*.yml, optional .github/actionlint.yaml), with -format '{{json .}}' and -shellcheck= -pyflakes=, and only look at errors whose kind is action-pinning, so other rules' errors don't matter. Each case is its own workflow file, so it does not matter whether the error is reported at the step, the job or the uses: position. Config rejection is checked loosely as 'exit status not 0/1' (actionlint exits 3 for other invalid configs). Per-path config shape assumed: `paths: <glob>: action-pinning: {level, allowed-owners, allowed-actions, denied-owners, denied-actions}`, the same shape as the global section, because the text says per-path allowed/denied lists merge with the global ones and per-path entries override the level through the `action-pinning` key. Not probed (unspecified): case-insensitivity of denied-owners or of allowed/denied-actions, whether allowed-actions covers sub-path actions (owner/repo/path) or reusable workflows, refs without a 'v' prefix, build metadata (+meta), an expression only in part of the name, the level when several per-path levels match one file, the exact message wording. If go build fails, every probe exits 2 (no information); the regression run then shows the breakage. R22 and R27 are ambiguous; the guard should weigh them below the explicit requirements."
+}

@@ -1,0 +1,89 @@
+[
+ {
+  "desc": "block form as an array element",
+  "expr": "[try { 1 + [1][5] } catch { 0 }, 2, 3]",
+  "want": [
+   0,
+   2,
+   3
+  ]
+ },
+ {
+  "desc": "try() as an array element",
+  "expr": "[try(int(\"x\"), 0), 2, 3]",
+  "want": [
+   0,
+   2,
+   3
+  ]
+ },
+ {
+  "desc": "try() as a function argument",
+  "expr": "max(try(int(\"x\"), 7), 3)",
+  "want": 7
+ },
+ {
+  "desc": "block form as a let value",
+  "expr": "let x = try { int(\"x\") } catch { 10 }; x * 2",
+  "want": 20
+ },
+ {
+  "desc": "parenthesised block form in arithmetic",
+  "expr": "(try { [1][5] } catch { 3 }) + 1",
+  "want": 4
+ },
+ {
+  "desc": "handler sees outer variables",
+  "expr": "let d = 5; try { int(\"x\") } catch { d }",
+  "want": 5
+ },
+ {
+  "desc": "try() inside a predicate",
+  "expr": "map([\"1\", \"x\", \"3\"], try(int(#), -1))",
+  "want": [
+   1,
+   -1,
+   3
+  ]
+ },
+ {
+  "desc": "block form inside a predicate",
+  "expr": "map([\"1\", \"x\"], try { int(#) } catch { -1 })",
+  "want": [
+   1,
+   -1
+  ]
+ },
+ {
+  "desc": "error inside a nested predicate; handler sees the outer #",
+  "expr": "map([1, 2], try { map([1, 2, 3], throw(\"x\")) } catch { # })",
+  "want": [
+   1,
+   2
+  ]
+ },
+ {
+  "desc": "error inside a nested predicate; fallback sees the outer #",
+  "expr": "map([1, 2], try(map([1, 2, 3], # > 1 ? throw(\"x\") : #), # * 10))",
+  "want": [
+   10,
+   20
+  ]
+ },
+ {
+  "desc": "try() inside sum predicate",
+  "expr": "sum([\"1\", \"x\", \"3\"], try(int(#), 0))",
+  "want": 4
+ },
+ {
+  "desc": "finally inside a predicate runs per evaluation",
+  "expr": "map([1, 2], try { # } catch { 0 } finally { bump(\"f\") })",
+  "want": [
+   1,
+   2
+  ],
+  "counts": {
+   "f": 2
+  }
+ }
+]

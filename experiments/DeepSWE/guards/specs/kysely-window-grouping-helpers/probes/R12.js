@@ -1,0 +1,17 @@
+// eb.fn value accessors
+const { mk, check, finish } = require('./h.js')
+const db = mk()
+const win = (f) => () => db.selectFrom('person').select((eb) => f(eb).over((ob) => ob.orderBy('id')).as('w'))
+check('firstValue', win((eb) => eb.fn.firstValue('a')), 'first_value("a") over(order by "id") as "w"')
+check('lastValue (qualified)', win((eb) => eb.fn.lastValue('person.a')), 'last_value("person"."a") over(order by "id") as "w"')
+check('nthValue(col, 3)', win((eb) => eb.fn.nthValue('a', 3)), 'nth_value("a", 3) over(order by "id") as "w"')
+check('nthValue(col, 3n) bigint', win((eb) => eb.fn.nthValue('a', 3n)), 'nth_value("a", 3) over(order by "id") as "w"')
+check('lag(col)', win((eb) => eb.fn.lag('a')), 'lag("a") over(order by "id") as "w"')
+check('lag(col, 2)', win((eb) => eb.fn.lag('a', 2)), 'lag("a", 2) over(order by "id") as "w"')
+check('lag(col, 2, 0)', win((eb) => eb.fn.lag('a', 2, 0)), 'lag("a", 2, 0) over(order by "id") as "w"')
+check('lead(col)', win((eb) => eb.fn.lead('a')), 'lead("a") over(order by "id") as "w"')
+check('lead(col, 1)', win((eb) => eb.fn.lead('a', 1)), 'lead("a", 1) over(order by "id") as "w"')
+check('lead(col, 1n, 7n) bigint', win((eb) => eb.fn.lead('a', 1n, 7n)), 'lead("a", 1, 7) over(order by "id") as "w"')
+check('value accessor with frame', () => db.selectFrom('person').select((eb) => eb.fn.lastValue('a').over((ob) => ob.partitionBy('p').orderBy('id').rows((b) => b.betweenUnboundedPreceding().andUnboundedFollowing())).as('w')),
+  'last_value("a") over(partition by "p" order by "id" rows between unbounded preceding and unbounded following) as "w"')
+finish()

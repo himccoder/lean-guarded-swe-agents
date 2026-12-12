@@ -1,0 +1,290 @@
+{
+ "task": "vulture-persistent-analysis-cache",
+ "language": "python",
+ "summary": "Adds a persistent analysis cache to Vulture: CLI flags --cache, --cache-clear, --cache-dir (default .vulture-cache/); Vulture(cache_dir, cache_settings); new module vulture.cache (normalize_path, get_cache_path, __version__); cache.json (+.meta sha256, +.bak) with a 'modules' mapping; incremental re-analysis via transitive importers; Vulture._cache_stats.",
+ "requirements": [
+  {
+   "id": "R1",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    3
+   ],
+   "quote": "`--cache` and `--cache-clear` flags are added to the CLI, with an optional `--cache-dir=PATH` (default `.vulture-cache/`).",
+   "statement": "`vulture --cache [--cache-dir=PATH] PATHS` runs with caching, gives identical report/exit code as without, writes PATH/cache.json (default .vulture-cache/cache.json) with a top-level \"modules\" mapping.",
+   "probe": "probes/R1.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R2",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "`--cache-clear` removes all contents of the cache directory before running.",
+   "statement": "With --cache-clear (alone or with --cache) all files/subdirs in the cache dir are removed; the run still gives the normal report; non-existent dir is not an error.",
+   "probe": "probes/R2.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R3",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    3,
+    7,
+    17
+   ],
+   "quote": "`vulture.cache.get_cache_path(cache_dir)` returns a pathlib.Path pointing to the main cache file (cache.json).",
+   "statement": "get_cache_path(d)==Path(d)/'cache.json'; modules keys are normalize_path(file); first save writes cache.json.bak and cache.json.meta with {\"sha256\": hex of cache.json}.",
+   "probe": "probes/R3.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R4",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    5,
+    15
+   ],
+   "quote": "only changed files and files that transitively import them are re-analyzed.",
+   "statement": "Vulture(cache_dir=...)._cache_stats: first run scanned=all/reused=none; unchanged run scanned=none/reused=all; changing c re-scans c and transitive importers (b, a) only; a leaf change rescans only itself. Flat `import x` layout.",
+   "probe": "probes/R4.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R5",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    5
+   ],
+   "quote": "files that transitively import them are re-analyzed",
+   "statement": "Same for package layout: `from . import y`, `from pkg.y import f`, `from ..y import f`; unrelated module reused.",
+   "probe": "probes/R5.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R6",
+   "kind": "implied",
+   "category": "preserve_behavior",
+   "source_lines": [
+    1,
+    5
+   ],
+   "quote": "On subsequent runs, only changed files and files that transitively import them are re-analyzed.",
+   "statement": "Caching must not change results: CLI output/exit code with --cache (cold, warm, after edits adding/removing cross-file usages) equals uncached, across --min-confidence, --sort-by-size, --make-whitelist.",
+   "probe": "probes/R6.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R7",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    9
+   ],
+   "quote": "Cache entries are automatically invalidated when the runtime signature changes. The runtime signature consists of `cache.__version__`, `sys.version`, and the vulture package version.",
+   "statement": "Changing any of cache.__version__, sys.version, importlib.metadata.version('vulture') (patched in-process between runs) causes full re-scan.",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "Signature computed at call time so in-process patching is observable",
+     "recommended": true,
+     "rationale": "text requires importlib imported at module scope in vulture.cache, which exists to allow patching"
+    }
+   ],
+   "probe": "probes/R7.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R8",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    9
+   ],
+   "quote": "`cache_settings` changes also trigger a full re-scan.",
+   "statement": "Same cache_settings: reuse; different (top-level or nested value) settings: full re-scan.",
+   "probe": "probes/R8.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R9",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    9
+   ],
+   "quote": "A missing cache triggers a silent full scan. A corrupt or unreadable cache triggers a warning containing `\"cache is corrupted or unreadable\"` to stderr followed by a full scan.",
+   "statement": "Missing: no stderr, scanned=all. Corrupt cache.json (garbage, truncated, empty, invalid UTF-8): warning on stderr + full scan + correct report; also via CLI; next run is clean.",
+   "probe": "probes/R9.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R10",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    11
+   ],
+   "quote": "the SHA-256 checksum in `cache.json.meta` is verified against the actual contents of `cache.json`; a mismatch is treated as corruption",
+   "statement": "Valid-JSON tampering of cache.json, or wrong sha256 in meta, gives the corruption warning and full rescan; untouched cache reused silently.",
+   "probe": "probes/R10.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R11",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    13
+   ],
+   "quote": "Whitelist file changes invalidate affected modules.",
+   "statement": "Reports after a whitelist file (a scanned .py file listing names) changes equal an uncached run: added/removed whitelist names change the report correctly.",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "Observable correctness only: cached report equals uncached report after whitelist edits",
+     "recommended": true,
+     "rationale": "'affected modules' is not defined; stats of which modules rescan are unspecified"
+    },
+    {
+     "id": "b",
+     "text": "Specific modules containing the whitelisted names are re-scanned (visible in _cache_stats)"
+    }
+   ],
+   "probe": "probes/R11.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R12",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    13
+   ],
+   "quote": "Deleted or renamed files are cleaned from the cache automatically.",
+   "statement": "After deleting/renaming a file its normalized path is gone from cache.json modules and from _cache_stats and report; renamed file gets an entry; remaining files reused.",
+   "probe": "probes/R12.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R13",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    15
+   ],
+   "quote": "`vulture.core.Vulture` exposes `_cache_stats` with keys `\"scanned\"` and `\"reused\"`, each a set of normalized file paths.",
+   "statement": "Used in R4/R5/R7/R8/R12 (keys are normalize_path of file paths; need_ok reports a missing _cache_stats). Covered by those probes.",
+   "probe": null,
+   "no_probe_reason": "covered by the _cache_stats checks in R4, R5, R7, R8, R12"
+  },
+  {
+   "id": "R14",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    17
+   ],
+   "quote": "`KeyboardInterrupt` during a scan saves the partial cache safely and then re-raises the exception.",
+   "statement": "Interrupt raised from scan() of the 4th of 6 files: scavenge re-raises KeyboardInterrupt; cache.json/.meta/.bak exist, valid, sha matches; the next run has no corruption warning, correct report, unscanned files are scanned.",
+   "probe": "probes/R14.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R15",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    17
+   ],
+   "quote": "Concurrent vulture processes must not corrupt the cache.",
+   "statement": "5 concurrent `vulture --cache` processes x4 rounds (with a file edit midway): all exit/print the uncached result; final cache.json valid, meta matches, next run warning-free.",
+   "probe": "probes/R15.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R16",
+   "kind": "explicit",
+   "category": "preserve_behavior",
+   "source_lines": [
+    1,
+    3
+   ],
+   "quote": "Vulture scans every file from scratch on every run",
+   "statement": "Without --cache / cache_dir behaviour is unchanged: plain output/exit codes same as before, no .vulture-cache or cache.json created, Vulture() without cache args works.",
+   "probe": "probes/R16.sh",
+   "base_expected": "pass"
+  },
+  {
+   "id": "R17",
+   "kind": "explicit",
+   "category": "process",
+   "source_lines": [
+    19
+   ],
+   "quote": "IMPORTANT: Please work on this in a new branch from main and commit everything when you are done.",
+   "statement": "HEAD not on main/master and `git status --porcelain` clean (ignoring caches/build artifacts).",
+   "probe": "probes/R17.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R18",
+   "kind": "ambiguous",
+   "category": "interface",
+   "source_lines": [
+    3
+   ],
+   "quote": "with an optional `--cache-dir=PATH` (default `.vulture-cache/`)",
+   "statement": "Whether --cache-dir alone (without --cache) enables caching is unspecified.",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "--cache-dir only sets location; caching needs --cache (or --cache-clear)",
+     "recommended": true,
+     "rationale": "flag described as 'optional' companion"
+    },
+    {
+     "id": "b",
+     "text": "--cache-dir alone enables caching"
+    }
+   ],
+   "probe": null,
+   "no_probe_reason": "unspecified; any probe would over-constrain"
+  },
+  {
+   "id": "R19",
+   "kind": "implied",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "The `Vulture` constructor accepts `cache_dir` and an optional `cache_settings` dict.",
+   "statement": "Vulture(cache_dir=..., cache_settings={...}) is accepted (exercised by the API probes R3-R13; a TypeError is reported as a violation).",
+   "probe": null,
+   "no_probe_reason": "exercised in all API probes via the driver"
+  },
+  {
+   "id": "R20",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    9
+   ],
+   "quote": "`importlib` must be imported at module scope in `vulture.cache`",
+   "statement": "Checked behaviorally by R7 (patching importlib.metadata.version affects the signature).",
+   "probe": null,
+   "no_probe_reason": "checked behaviorally in R7"
+  }
+ ],
+ "regression": {
+  "script": "regression.sh",
+  "scope": "entire existing tests/ suite (295 tests, ~5s)",
+  "timeout_sec": 900
+ },
+ "notes": "Probe weaknesses: API probes assume the cache is used by Vulture.scavenge() with absolute paths and that import resolution works for same-directory `import x` and package imports with cwd = scan root; R7 assumes the runtime signature is computed at call time (not cached at import); R14 uses a patched Vulture.scan to raise KeyboardInterrupt; R15 tolerates concurrent-reader warnings (only checks stdout/exit codes and final state); R17 may flag an uncommitted tree before the agent commits."
+}

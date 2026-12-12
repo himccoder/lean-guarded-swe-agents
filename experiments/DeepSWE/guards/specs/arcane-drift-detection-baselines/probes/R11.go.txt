@@ -1,0 +1,69 @@
+package scheduler_test
+
+import (
+	"context"
+	"path/filepath"
+	"testing"
+
+	"github.com/getarcaneapp/arcane/backend/internal/database"
+	"github.com/getarcaneapp/arcane/backend/internal/models"
+	"github.com/getarcaneapp/arcane/backend/internal/services"
+	"github.com/getarcaneapp/arcane/backend/pkg/scheduler"
+	glsqlite "github.com/glebarez/sqlite"
+	"gorm.io/gorm"
+)
+
+func TestGuardR11(t *testing.T) {
+	ctx := context.Background()
+	gdbc, err := gorm.Open(glsqlite.Open("file:"+filepath.Join(t.TempDir(), "j.db")), &gorm.Config{})
+	if err != nil {
+		t.Fatalf("PROBE_ERROR %v", err)
+	}
+	if err := gdbc.AutoMigrate(&models.EnvironmentBaseline{}, &models.DriftRecord{}, &models.ComplianceSnapshot{}, &models.SettingVariable{}); err != nil {
+		t.Fatalf("VIOLATION: AutoMigrate of the new models failed: %v", err)
+	}
+	db := &database.DB{DB: gdbc}
+	st, err := services.NewSettingsService(ctx, db)
+	if err != nil {
+		t.Fatalf("PROBE_ERROR NewSettingsService: %v", err)
+	}
+	if err := st.EnsureDefaultSettings(ctx); err != nil {
+		t.Fatalf("PROBE_ERROR %v", err)
+	}
+	_ = st.LoadDatabaseSettings(ctx)
+	svc := services.NewDriftDetectionService(db, nil, nil, nil, st, nil)
+
+	job := scheduler.NewDriftDetectionJob(svc, st)
+	if job == nil {
+		t.Fatalf("VIOLATION: NewDriftDetectionJob returned nil")
+	}
+	if job.Name() != "drift-detection" {
+		t.Errorf("VIOLATION: job Name() = %q, want \"drift-detection\"", job.Name())
+	}
+	if s := job.Schedule(ctx); s != "0 0 * * * *" {
+		t.Errorf("VIOLATION: job Schedule() default = %q, want \"0 0 * * * *\" (setting driftDetectionInterval)", s)
+	}
+	if err := st.UpdateSetting(ctx, "driftDetectionInterval", "0 */5 * * * *"); err != nil {
+		t.Fatalf("VIOLATION: updating setting driftDetectionInterval failed: %v", err)
+	}
+	_ = st.LoadDatabaseSettings(ctx)
+	if s := job.Schedule(ctx); s != "0 */5 * * * *" {
+		t.Errorf("VIOLATION: job Schedule() should read setting driftDetectionInterval; after setting it to \"0 */5 * * * *\" got %q", s)
+	}
+
+	// Run must not panic: nil services, enabled, disabled
+	func() {
+		defer func() {
+			if r := recover(); r != nil {
+				t.Errorf("VIOLATION: DriftDetectionJob.Run panicked with nil services: %v", r)
+			}
+		}()
+		scheduler.NewDriftDetectionJob(nil, nil).Run(ctx)
+		scheduler.NewDriftDetectionJob(svc, nil).Run(ctx)
+		scheduler.NewDriftDetectionJob(nil, st).Run(ctx)
+		job.Run(ctx)
+		_ = st.SetBoolSetting(ctx, "driftDetectionEnabled", false)
+		job.Run(ctx)
+		scheduler.NewDriftDetectionJob(nil, st).Run(ctx)
+	}()
+}

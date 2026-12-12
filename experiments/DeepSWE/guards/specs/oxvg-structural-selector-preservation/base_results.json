@@ -1,0 +1,63 @@
+{
+ "container_rc": 0,
+ "setup": {
+  "rc": 0,
+  "log_tail": ""
+ },
+ "probes": {
+  "R0": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "stylesheet `g > path{fill:red}`, `<g><path/></g>`, collapseGroups -> no <path> is a child of a <g> any more (the rule matched before). Output: <svg xmlns=\"http://www.w3.org/2000/svg\"><style> g>path{fill:red} </style><path d=\"M0 0h5v5Z\"/></svg>\n"
+  },
+  "R1a": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "collapseGroups removed a <g> that structural selectors depend on: matching of structure-dependent selectors was not preserved in 7 case(s).\n[child] stylesheet `g > path{fill:red}`, input body <g><path d=\"M0 0h5v5z\"/></g> -> no <path> is a child of a <g> any more. Output: <svg xmlns=\"http://www.w3.org/2000/svg\"><style> g>path{fill:red} </style><path d=\"M0 0h5v5Z\"/></svg>\n[child, group with two children] stylesheet `g > path{fill:red}`, input body <g><path d=\"M0 0h5v5z\"/><circle cx=\"3\" cy=\"3\" r=\"2\"/></g> -> no <path> is a child of a <g> any more. Output: <svg xmlns=\"http://www.w3.org/2000/svg\"><style> g>path{fill:red} </style><path d=\"M0 0h5v5Z\"/><circle cx=\"3\" cy=\"3\" r=\"2\"/></svg>\n[descendant] stylesheet `g path{fill:red}`, input body <g><path d=\"M0 0h5v5z\"/></g> -> no <path> is a descendant of a <g> any more. Output: <svg xmlns=\"http://www.w3.org/2000/svg\"><style> g path{fill:red} </style><path d=\"M0 0h5v5Z\"/></svg>\n"
+  },
+  "R1b": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "collapseGroups flattened a <g> that is the target of a structural selector: matching of structure-dependent selectors was not preserved in 4 case(s).\n[first-child] stylesheet `g:first-child{opacity:.5}`, input body <g><path d=\"M0 0h5v5z\"/></g><path d=\"M0 0h5v5z\"/> -> child #1 of <svg> is no longer a <g> (children now: ['path', 'path', 'style']). Output: <svg xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M0 0h5v5Z\"/><path d=\"M0 0h5v5Z\"/><style> g:first-child{opacity:.5} </style></svg>\n[nth-child(2)] stylesheet `g:nth-child(2){opacity:.5}`, input body <path d=\"M0 0h5v5z\"/><g><circle cx=\"3\" cy=\"3\" r=\"2\"/></g> -> child #2 of <svg> is no longer a <g> (children now: ['path', 'circle', 'style']). Output: <svg xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M0 0h5v5Z\"/><circle cx=\"3\" cy=\"3\" r=\"2\"/><style> g:nth-child(2){opacity:.5} </style></svg>\n[last-child] stylesheet `g:last-child{opacity:.5}`, input body <path d=\"M0 0h5v5z\"/><g><circle cx=\"3\" cy=\"3\" r=\"2\"/></g> -> child #2 of <svg> is no longer a <g> (children now: ['path', 'circle', 'style']). Output: <svg xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M0 0h5v5Z\"/><circle cx=\"3\" cy=\"3\" r=\"2\"/><style> g:last-child{opacity:.5} </style></svg>\n"
+  },
+  "R1c": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "evidence erased by an earlier flatten within the same pass: matching of structure-dependent selectors was not preserved in 3 case(s).\n[nested groups, g > g > path] stylesheet `g > g > path{fill:red}`, input body <g><g><path d=\"M0 0h5v5z\"/></g></g> -> no <path> is a child of a <g> that is itself a child of a <g> any more. Output: <svg xmlns=\"http://www.w3.org/2000/svg\"><style> g>g>path{fill:red} </style><path d=\"M0 0h5v5Z\"/></svg>\n[nested groups, g > g + path] stylesheet `g > g + path{fill:red}`, input body <g><g><circle cx=\"3\" cy=\"3\" r=\"2\"/></g><path d=\"M0 0h5v5z\"/></g> -> no <g> is immediately followed by a sibling <path> any more. Output: <svg xmlns=\"http://www.w3.org/2000/svg\"><style> g>g+path{fill:red} </style><circle cx=\"3\" cy=\"3\" r=\"2\"/><path d=\"M0 0h5v5Z\"/></svg>\n[nested, group with attrs] stylesheet `g > g > path{fill:red}`, input body <g fill=\"blue\"><g stroke=\"red\"><path d=\"M0 0h5v5z\"/></g></g> -> no <path> is a child of a <g> that is itself a child of a <g> any more. Output: <svg xmlns=\"http://www.w3.org/2000/svg\"><style> g>g>path{fill:red} </style><path d=\"M0 0h5v5Z\" stroke=\"red\" fill=\"#00f\"/></svg>\n"
+  },
+  "R2": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "default optimiser pipeline (Jobs::default) broke selector matching: matching of structure-dependent selectors was not preserved in 5 case(s).\n[child] stylesheet `g > path{fill:red}`, input body <g><path d=\"M0 0h5v5z\"/></g> -> no <path> is a child of a <g> any more. Output: <svg xmlns=\"http://www.w3.org/2000/svg\"><style> g>path{fill:red} </style><path d=\"M0 0h5v5Z\"/></svg>\n[descendant] stylesheet `g path{fill:red}`, input body <g><path d=\"M0 0h5v5z\"/></g> -> no <path> is a descendant of a <g> any more. Output: <svg xmlns=\"http://www.w3.org/2000/svg\"><style> g path{fill:red} </style><path d=\"M0 0h5v5Z\"/></svg>\n[adjacent sibling] stylesheet `g + path{fill:red}`, input body <g><circle cx=\"3\" cy=\"3\" r=\"2\"/></g><path d=\"M0 0h5v5z\"/> -> no <g> is immediately followed by a sibling <path> any more. Output: <svg xmlns=\"http://www.w3.org/2000/svg\"><style> g+path{fill:red} </style><circle cx=\"3\" cy=\"3\" r=\"2\"/><path d=\"M0 0h5v5Z\"/></svg>\n"
+  },
+  "R3": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": ""
+  },
+  "R4": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "only the implicated group should be kept: matching of structure-dependent selectors was not preserved in 1 case(s).\n[mixed] stylesheet `g > circle{fill:red}`, input body <g><circle cx=\"3\" cy=\"3\" r=\"2\"/></g><g><path d=\"M0 0h5v5z\"/></g> -> the <g> holding <circle> (implicated by `g > circle`) was flattened. Output: <svg xmlns=\"http://www.w3.org/2000/svg\"><style> g>circle{fill:red} </style><circle cx=\"3\" cy=\"3\" r=\"2\"/><path d=\"M0 0h5v5Z\"/></svg>\n"
+  },
+  "R5": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "removeEmptyContainers removed an empty <g> that a sibling selector depends on: matching of structure-dependent selectors was not preserved in 1 case(s).\n[empty g before path] stylesheet `g + path{fill:red}`, input body <g/><path d=\"M0 0h5v5z\"/> -> no <g> is immediately followed by a sibling <path> any more. Output: <svg xmlns=\"http://www.w3.org/2000/svg\"><style> g+path{fill:red} </style><path d=\"M0 0h5v5Z\"/></svg>\n"
+  }
+ },
+ "regression": {
+  "rc": 0,
+  "n_passed": 58,
+  "log_tail": "passing: 58\n"
+ },
+ "repo_changed": false
+}

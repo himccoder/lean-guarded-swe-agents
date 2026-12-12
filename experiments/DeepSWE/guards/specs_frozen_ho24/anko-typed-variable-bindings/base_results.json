@@ -1,0 +1,113 @@
+{
+ "container_rc": 0,
+ "setup": {
+  "rc": 0,
+  "log_tail": ""
+ },
+ "probes": {
+  "R1": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "vm.Options has no TypedBindings field (expected vm.Options{TypedBindings: true})\n"
+  },
+  "R2": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "vm.Options has no TypedBindings field (expected vm.Options{TypedBindings: true})\n"
+  },
+  "R3": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "vm.Options has no TypedBindings field (expected vm.Options{TypedBindings: true})\n"
+  },
+  "R4": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "vm.Options has no TypedBindings field (expected vm.Options{TypedBindings: true})\n"
+  },
+  "R5": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "vm.Options has no TypedBindings field (expected vm.Options{TypedBindings: true})\n"
+  },
+  "R6": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "vm.Options has no TypedBindings field (expected vm.Options{TypedBindings: true})\n"
+  },
+  "R7": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "vm.Options has no TypedBindings field (expected vm.Options{TypedBindings: true})\n"
+  },
+  "R8": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "vm.Options has no TypedBindings field (expected vm.Options{TypedBindings: true})\n"
+  },
+  "R9": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "vm.Options has no TypedBindings field (expected vm.Options{TypedBindings: true})\n"
+  },
+  "R10": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "vm.Options has no TypedBindings field (expected vm.Options{TypedBindings: true})\n"
+  },
+  "R11": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "vm.Options has no TypedBindings field (expected vm.Options{TypedBindings: true})\n"
+  },
+  "R12": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": ""
+  },
+  "R13": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "vm.Options has no TypedBindings field (expected vm.Options{TypedBindings: true})\n"
+  },
+  "R14": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "vm.Options has no TypedBindings field (expected vm.Options{TypedBindings: true})\n"
+  },
+  "R15": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "script `var x: int64 = 10` should succeed but returned: syntax error\n"
+  },
+  "R16": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "vm.Options has no TypedBindings field (expected vm.Options{TypedBindings: true})\n"
+  },
+  "R17": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "work is on branch 'master'; the task asks for a new branch created from main\n"
+  }
+ },
+ "regression": null,
+ "repo_changed": false
+}

@@ -1,0 +1,105 @@
+{
+ "container_rc": 0,
+ "setup": {
+  "rc": 0,
+  "log_tail": "built /tmp/guard/shared/scc\n"
+ },
+ "probes": {
+  "R2": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "valid run: scc --bounded-memory --bounded-memory-dir D --bounded-memory-max-in-memory-files 3 --format-multi json:stdout fx: scc rejected the flag (Error: unknown flag: --bounded-memory); the --bounded-memory* CLI flags are missing\n"
+  },
+  "R3": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": ""
+  },
+  "R5": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "scc --bounded-memory --bounded-memory-max-in-memory-files 1 --bounded-memory-stats fx --format-multi json:stdout: scc rejected the flag (Error: unknown flag: --bounded-memory); the --bounded-memory* CLI flags are missing\n"
+  },
+  "R6": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "scc --bounded-memory --bounded-memory-max-in-memory-files 1  fx --format-multi json:stdout: scc rejected the flag (Error: unknown flag: --bounded-memory); the --bounded-memory* CLI flags are missing\n"
+  },
+  "R7": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "scc --bounded-memory --bounded-memory-max-in-memory-files 1  fx --format-multi csv:stdout: scc rejected the flag (Error: unknown flag: --bounded-memory); the --bounded-memory* CLI flags are missing\n"
+  },
+  "R8": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "scc --bounded-memory --bounded-memory-max-in-memory-files 1  --file-process-job-workers 1 --directory-walker-job-workers 1 fx --format-multi csv-stream:stdout: scc rejected the flag (Error: unknown flag: --bounded-memory); the --bounded-memory* CLI flags are missing\n"
+  },
+  "R9": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "scc --bounded-memory --bounded-memory-max-in-memory-files 1 --file-process-job-workers 1 --directory-walker-job-workers 1 fx --format-multi csv-stream:/tmp/guard/R9/out1.csv: scc rejected the flag (Error: unknown flag: --bounded-memory); the --bounded-memory* CLI flags are missing\n"
+  },
+  "R10": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "scc --bounded-memory --bounded-memory-max-in-memory-files 1 fx --format-multi tabular:stdout: scc rejected the flag (Error: unknown flag: --bounded-memory); the --bounded-memory* CLI flags are missing\n"
+  },
+  "R11": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "scc --bounded-memory --bounded-memory-max-in-memory-files 1  --file-process-job-workers 1 --directory-walker-job-workers 1 --sort lines fx --format-multi csv:stdout,json:stdout,csv-stream:stdout,json2:stdout: scc rejected the flag (Error: unknown flag: --bounded-memory); the --bounded-memory* CLI flags are missing\n"
+  },
+  "R12": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "scc --bounded-memory --bounded-memory-max-in-memory-files 1 --sort lines fx --format-multi csv-stream:stdout: scc rejected the flag (Error: unknown flag: --bounded-memory); the --bounded-memory* CLI flags are missing\n"
+  },
+  "R14": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "scc --bounded-memory --bounded-memory-dir /tmp/guard/R14/s1 --bounded-memory-max-in-memory-files 1 fx --format-multi json:stdout: scc rejected the flag (Error: unknown flag: --bounded-memory); the --bounded-memory* CLI flags are missing\n"
+  },
+  "R15": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "scc --bounded-memory --bounded-memory-dir /tmp/guard/R15/new1/a/b/spill --bounded-memory-max-in-memory-files 1 fx --format-multi json:stdout (spill dir did not exist before): scc rejected the flag (Error: unknown flag: --bounded-memory); the --bounded-memory* CLI flags are missing\n"
+  },
+  "R16": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "(cwd /tmp/guard/R16) scc --bounded-memory --bounded-memory-dir fx/spill_rel --bounded-memory-max-in-memory-files 1 --by-file --format-multi csv:stdout fx: scc rejected the flag (Error: unknown flag: --bounded-memory); the --bounded-memory* CLI flags are missing\n"
+  },
+  "R17": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "scc --bounded-memory --bounded-memory-max-in-memory-files 1 --bounded-memory-stats fx --format-multi json:stdout: scc rejected the flag (Error: unknown flag: --bounded-memory); the --bounded-memory* CLI flags are missing\n"
+  },
+  "R19": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "the work is on branch 'master'; the task says to work in a new branch created from main (git checkout -b <name>) and commit everything there\n"
+  }
+ },
+ "regression": {
+  "rc": 0,
+  "n_passed": 283,
+  "log_tail": "go test rc=0; passing tests: 283\n"
+ },
+ "repo_changed": false
+}

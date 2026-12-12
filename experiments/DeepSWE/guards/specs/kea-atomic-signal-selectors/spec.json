@@ -1,0 +1,400 @@
+{
+ "task": "kea-atomic-signal-selectors",
+ "version": 2,
+ "language": "typescript",
+ "summary": "Adds an opt-in Atomic Signal Selector Engine to Kea (resetContext({atomicSelectors:true})): selectors track the exact leaf paths (incl. Map/Set/Array forms) they read, re-evaluate only when those leaves change, propagate through chains, evaluate once per action, throw '[KEA] Circular dependency detected' at build/mount, and expose logic.selectorHealth() returning per-selector dependencies/dependents/evaluations/dirtyCause plus topologicalOrder; undefined when disabled.",
+ "requirements": [
+  {
+   "id": "R0",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    1,
+    3
+   ],
+   "quote": "Introduce the **Atomic Signal Selector Engine** to Kea to enable fine-grained reactivity.\n\nConfiguration: Enable via `resetContext({ atomicSelectors: true })`.",
+   "statement": "With resetContext({ atomicSelectors: true }), a logic with reducer `user` ({name, age}) and selector userName reading user.name has logic.selectorHealth as a function returning {selectors: {userName: {...}}, topologicalOrder: [...]}; the selector's dependencies are ['user.name'], the value is correct before and after an update; exits 1 if the feature is missing or the tree fails to run.",
+   "probe": "probes/R0.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "logic.selectorHealth is a function when atomicSelectors is true",
+     "by": "line 15"
+    },
+    {
+     "detail": "userName.dependencies equals ['user.name']",
+     "by": "line 6/32: leaf path read, relative path, e.g. user.name"
+    },
+    {
+     "detail": "result has selectors and topologicalOrder",
+     "by": "lines 17-30"
+    }
+   ]
+  },
+  {
+   "id": "R1",
+   "kind": "explicit",
+   "category": "preserve_behavior",
+   "source_lines": [
+    3,
+    15
+   ],
+   "quote": "Defaults to `false`.",
+   "statement": "With resetContext(), resetContext({}), resetContext({atomicSelectors:false}) (also after an earlier atomic context), logic.selectorHealth is undefined (on built logic and on the wrapper) and selectors still compute correctly and update.",
+   "probe": "probes/R1.sh",
+   "base_expected": "pass",
+   "pinned": [
+    {
+     "detail": "selectorHealth === undefined when disabled/default",
+     "by": "line 15: 'When disabled, `logic.selectorHealth` must be `undefined`' and line 3 default false"
+    },
+    {
+     "detail": "selector values are correct and update",
+     "by": "existing Kea behavior"
+    }
+   ]
+  },
+  {
+   "id": "R2",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    6
+   ],
+   "quote": "Track selector dependencies at the **exact leaf level** accessed (e.g., `user.name`). **Granularity is critical**: accessing `user.name` must NOT cause re-evaluation when `user.age` changes.",
+   "statement": "Selectors reading user.name; user.name+user.age; user.profile.city from the reducer value: changing user.age does not re-run the name-only selector, changing user.profile.zip re-runs none, writing an identical leaf value re-runs none; the selectors that read the changed leaf re-run exactly once. dependencies list the leaf paths (sorted compare).",
+   "probe": "probes/R2.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "name-only selector not re-evaluated on age change",
+     "by": "line 6 granularity sentence"
+    },
+    {
+     "detail": "dependencies are ['user.name'], ['user.age','user.name'], ['user.profile.city']",
+     "by": "line 6: 'Dependencies list the leaf paths read, not parent nodes'"
+    },
+    {
+     "detail": "sibling leaf profile.zip change does not re-run the city selector; same-value rewrite does not re-run",
+     "by": "line 6 'exact leaf level' and line 8 'If a selector's inputs haven't changed, it should not re-evaluate'"
+    },
+    {
+     "detail": "dependency order irrelevant",
+     "by": "compared sorted"
+    }
+   ]
+  },
+  {
+   "id": "R3",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    7
+   ],
+   "quote": "for Map key access, `<reducer>.map:<key>` (e.g. `data.map:a`); for Set membership, `<reducer>.set:<value>` (e.g. `data.set:a`); for Array indices read, `<reducer>.<index>` (e.g. `list.0`, `list.1`).",
+   "statement": "Map reducer (data.get('a'), get a+b), Set reducer (tags.has('a')), Array reducer (list[0], list[0]+list[1]) with immutable updates: dependencies are exactly data.map:a / data.map:a,data.map:b / tags.set:a / list.0 / list.0,list.1; changing an unrelated key, member or index does not re-run the selector, changing a read one re-runs it once.",
+   "probe": "probes/R3.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "dependency strings",
+     "by": "line 7 formats, quoted"
+    },
+    {
+     "detail": "no re-eval on unrelated key/member/index",
+     "by": "line 7 'the dependency should reflect the specific key, membership, or elements checked' plus line 6 granularity"
+    },
+    {
+     "detail": "Map is read with .get, Set with .has, Array by index",
+     "by": "these are the access forms the text names (key access, membership, indices read)"
+    }
+   ]
+  },
+  {
+   "id": "R4",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    8
+   ],
+   "quote": "Support multi-level selector chains where updates propagate only to affected selectors. If a selector's inputs haven't changed, it should not re-evaluate.",
+   "statement": "Chain user -> userName(lowercased name) -> greeting -> shout: changing user.age re-runs none; setName('Bob') re-runs all once; setName('BOB') re-runs only userName (its value 'bob' is unchanged so greeting and shout see unchanged inputs).",
+   "probe": "probes/R4.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "age change re-runs none",
+     "by": "lines 6, 8"
+    },
+    {
+     "detail": "unchanged derived value stops propagation",
+     "by": "line 8: 'If a selector's inputs haven't changed, it should not re-evaluate'; the input of greeting is userName's value"
+    },
+    {
+     "detail": "each changed selector re-runs exactly once",
+     "by": "line 9 atomic updates"
+    }
+   ]
+  },
+  {
+   "id": "R5",
+   "kind": "explicit",
+   "category": "output_format",
+   "source_lines": [
+    17,
+    30,
+    32,
+    33,
+    34,
+    36
+   ],
+   "quote": "`dependencies`: Array of **relative** paths (e.g., `user.name`) or local selector names.",
+   "statement": "selectorHealth() shape on the chain (defined in reverse order): each selector has dependencies/dependents arrays, numeric evaluations equal to the number of compute-function calls, dirtyCause string|null; greeting.dependencies=['userName'], userName.dependents=['greeting'], shout.dependents=[]; topologicalOrder lists all selectors with dependencies before dependents.",
+   "probe": "probes/R5.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "dependencies/dependents contents",
+     "by": "lines 32-33"
+    },
+    {
+     "detail": "evaluations equals number of compute invocations (probe counts calls itself)",
+     "by": "line 34"
+    },
+    {
+     "detail": "topological order only checked as dependencies-before-dependents",
+     "by": "line 36 'sorted by their evaluation order in the dependency graph'; any valid order accepted"
+    },
+    {
+     "detail": "selectors present in health.selectors for those declared via selectors({})",
+     "by": "lines 20-21"
+    }
+   ]
+  },
+  {
+   "id": "R6",
+   "kind": "explicit",
+   "category": "output_format",
+   "source_lines": [
+    35
+   ],
+   "quote": "`dirtyCause`: The identifier that triggered the most recent invalidation. Use `selector:<localName>` (e.g., `selector:userName`) when caused by another selector, and raw leaf paths (e.g., `user.name`) when caused by a state change.",
+   "statement": "After setName('Bob') and reading: userName.dirtyCause='user.name', greeting.dirtyCause='selector:userName', shout.dirtyCause='selector:greeting'; after setAge only: nameAge.dirtyCause='user.age'.",
+   "probe": "probes/R6.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "dirtyCause strings",
+     "by": "line 35 quoted formats, no logic.pathString prefix"
+    },
+    {
+     "detail": "nameAge dirtied by age only when only age changed",
+     "by": "single changed leaf so the cause is unambiguous"
+    }
+   ]
+  },
+  {
+   "id": "R7",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    9
+   ],
+   "quote": "Multiple dependency changes within a single action must trigger exactly one re-evaluation of a dependent selector.",
+   "statement": "One action changes user.name, user.age and settings.theme; a selector reading all three and a diamond (left/right -> join) are each evaluated exactly once after the action (reads after the dispatch).",
+   "probe": "probes/R7.sh",
+   "base_expected": "pass",
+   "pinned": [
+    {
+     "detail": "exactly one evaluation each",
+     "by": "line 9"
+    },
+    {
+     "detail": "evaluation counted after the dispatch and reads (lazy or eager both give 1)",
+     "by": "count measured after reading values"
+    }
+   ]
+  },
+  {
+   "id": "R8",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    10
+   ],
+   "quote": "Detect and prevent circular dependency loops **during the logic mounting/building phase**. When a loop is detected, the engine must throw an error containing the exact string: `[KEA] Circular dependency detected`.",
+   "statement": "Self-cycle, 2-cycle and 3-cycle of selectors (with atomicSelectors on): build()+mount() throws an error whose message contains the exact string; an acyclic diamond builds, mounts and gives the right value.",
+   "probe": "probes/R8.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "error contains the exact string at build/mount, before any value is read",
+     "by": "line 10"
+    },
+    {
+     "detail": "self-reference counts as a loop",
+     "by": "a selector that lists itself as input is a dependency loop; every reading agrees"
+    },
+    {
+     "detail": "diamond must not throw",
+     "by": "not a loop"
+    }
+   ]
+  },
+  {
+   "id": "R9",
+   "kind": "explicit",
+   "category": "preserve_behavior",
+   "source_lines": [
+    11
+   ],
+   "quote": "Ensure all baseline Kea behaviors (lifecycle events, mounting order) remain unchanged. The new engine intercepts core lifecycle hooks; valid implementations must ensure that standard plugin event ordering (e.g., `afterMount`) is not disrupted.",
+   "statement": "Differential: the same scenario (a recorder plugin logging beforeBuild..afterDetach, logic afterMount/beforeUnmount hooks reading selector values and dispatching, connected logics, listeners, repeated mounts) yields an identical event log with and without atomicSelectors.",
+   "probe": "probes/R9.sh",
+   "base_expected": "pass",
+   "pinned": [
+    {
+     "detail": "log with atomicSelectors equals log without",
+     "by": "line 11 'remain unchanged'"
+    }
+   ]
+  },
+  {
+   "id": "R10",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    12
+   ],
+   "quote": "Components must re-render only when their accessed state or derived selectors change. Unrelated state updates must not trigger re-renders.",
+   "statement": "useValues component reading a derived selector (object built from user.name) does not re-render on user.age or count updates and re-renders on name change; a component reading count re-renders on inc and not on age change.",
+   "probe": "probes/R10.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "no re-render of the userView component for age/count changes",
+     "by": "line 12 plus R2 (selector not re-evaluated so the same object is returned)"
+    },
+    {
+     "detail": "re-render when name or count changes",
+     "by": "line 12 'only when their accessed ... change'"
+    }
+   ]
+  },
+  {
+   "id": "R11",
+   "kind": "implied",
+   "category": "preserve_behavior",
+   "source_lines": [
+    11
+   ],
+   "quote": "Ensure all baseline Kea behaviors (lifecycle events, mounting order) remain unchanged.",
+   "statement": "Differential: selectors with props inputs, keyed logics, connected values, direct logic.selectors.x(state, props) calls give identical results with and without atomicSelectors across a sequence of actions; repeated reads without change return the same object.",
+   "probe": "probes/R11.sh",
+   "base_expected": "pass",
+   "pinned": [
+    {
+     "detail": "values and selector results equal those of the default engine",
+     "by": "line 11 baseline behaviors unchanged"
+    },
+    {
+     "detail": "repeated read returns the same reference",
+     "by": "line 8 'should not re-evaluate' (memoization)"
+    }
+   ]
+  },
+  {
+   "id": "R12",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    6
+   ],
+   "quote": "Ensure the association between a selector and its health metadata uses a **stable identity** (e.g., combining `logic.pathString` and the selector's local name) that persists through Kea's internal build-time function wrapping.",
+   "statement": "Keyed logic instances (a1,a2) and a different logic (b1) all have a selector named 'who': dependencies, evaluations and dirtyCause are tracked per instance with no cross-talk (an action on a1 changes only a1's evaluations).",
+   "probe": "probes/R12.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "per-instance health independent",
+     "by": "line 6 identity includes logic.pathString"
+    },
+    {
+     "detail": "evaluations equals own call counts",
+     "by": "line 34"
+    }
+   ]
+  },
+  {
+   "id": "R13",
+   "kind": "ambiguous",
+   "category": "interface",
+   "source_lines": [
+    7
+   ],
+   "quote": "using advanced `Array` methods (e.g., `.includes()`), the dependency should reflect the specific key, membership, or elements checked",
+   "statement": "The dependency strings produced by Array.includes/indexOf/find are not given: the text says 'the specific ... elements checked' but defines only index strings (<reducer>.<index>).",
+   "probe": null,
+   "base_expected": "fail",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "includes(x) depends on the indices it scans, as list.<i> (consistent with the stated index format)",
+     "recommended": true,
+     "rationale": "only the index format is defined"
+    },
+    {
+     "id": "b",
+     "text": "a membership string such as list.set:x"
+    }
+   ],
+   "no_probe_reason": "unpinned format; behavior (no re-eval for unrelated change) cannot be asserted for includes without choosing a reading"
+  },
+  {
+   "id": "R14",
+   "kind": "ambiguous",
+   "category": "output_format",
+   "source_lines": [
+    34,
+    25
+   ],
+   "quote": "`evaluations`: Total number of times the selector's compute function has been invoked.",
+   "statement": "Whether selectors are evaluated eagerly (at mount / on dispatch) or lazily (on read), and the initial dirtyCause (null) before any invalidation, are not pinned.",
+   "probe": null,
+   "base_expected": "fail",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "lazy on read; dirtyCause null until invalidated",
+     "recommended": true,
+     "rationale": "type allows null and Kea selectors are lazy"
+    },
+    {
+     "id": "b",
+     "text": "eager evaluation at mount"
+    }
+   ],
+   "no_probe_reason": "probes use relative counts measured after reads, so both readings pass"
+  },
+  {
+   "id": "R15",
+   "kind": "explicit",
+   "category": "process",
+   "source_lines": [
+    38
+   ],
+   "quote": "IMPORTANT: Please work on this in a new branch from main and commit everything when you are done.",
+   "statement": "Work happens on a new branch and everything is committed.",
+   "probe": null,
+   "base_expected": "fail",
+   "no_probe_reason": "process instruction; probes run on the uncommitted working tree before commit"
+  }
+ ],
+ "regression": {
+  "script": "regression.sh",
+  "scope": "the whole existing jest suite (test/jest/*), run with the default engine",
+  "timeout_sec": 900,
+  "expected_changes": []
+ },
+ "notes": "Probes are jest files copied to test/jest/zz_guard_<id>.js and removed on exit; results go to $GUARD_TMP/result.json. The text does not say how a selector's inputs expose leaves; probes use the conventional Kea form: input functions return reducer selectors (selectors.user) and the compute function reads leaves from the value. Path/key combos for Map/Set rely on get/has; Array via index reads. R9/R11 are differential against the default engine."
+}

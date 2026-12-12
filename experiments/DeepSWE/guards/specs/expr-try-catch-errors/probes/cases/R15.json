@@ -1,0 +1,17 @@
+[
+ {
+  "desc": "control: one argument is accepted",
+  "expr": "try(throw(1), 2)",
+  "want": 2
+ },
+ {
+  "desc": "throw() with no arguments must be rejected",
+  "expr": "throw()",
+  "want_error": true
+ },
+ {
+  "desc": "throw() with two arguments must be rejected",
+  "expr": "throw(1, 2)",
+  "want_error": true
+ }
+]

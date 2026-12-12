@@ -1,0 +1,17 @@
+[
+ {
+  "desc": "retry outside a catch block: compiles, then expr.Run returns an error",
+  "expr": "retry",
+  "want_runtime_error": true
+ },
+ {
+  "desc": "retry in a finally block (outside catch) must raise an error",
+  "expr": "try { 1 } catch { 2 } finally { retry }",
+  "want_error": true
+ },
+ {
+  "desc": "retry in a try() fallback (outside a catch block) must raise an error",
+  "expr": "try(int(\"x\"), retry)",
+  "want_error": true
+ }
+]

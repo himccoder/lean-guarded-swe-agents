@@ -1,0 +1,43 @@
+package participle_test
+
+import (
+	"fmt"
+	"strings"
+	"testing"
+
+	"github.com/alecthomas/participle/v2"
+)
+
+type ZgZGIDDup struct {
+	A string `@Ident | @Ident`
+}
+type ZgZGIDOpt struct {
+	A string `@Ident?`
+	B string `@Ident`
+}
+type ZgZGIDFFOnly struct {
+	A string `@Ident "a" | @Ident "b"`
+}
+
+func TestZGZGID_R12(t *testing.T) {
+	zgZGID_try("default build", func() {
+		p1, err := participle.Build[ZgZGIDDup]()
+		if err != nil {
+			zgZGID_v("Build[struct{ A string `@Ident | @Ident` }]() without StrictMode must still succeed, got: %v", err)
+		} else if v, err := p1.ParseString("", "x"); err != nil || v.A != "x" {
+			zgZGID_v("parser for `@Ident | @Ident` should parse \"x\" into A == \"x\", got (%v, %v)", v, err)
+		}
+		p2, err := participle.Build[ZgZGIDOpt]()
+		if err != nil {
+			zgZGID_v("Build of grammar `@Ident?` then `@Ident` without StrictMode must still succeed, got: %v", err)
+		} else if v, err := p2.ParseString("", "x y"); err != nil || v.A != "x" || v.B != "y" {
+			zgZGID_v("parser for `@Ident?` then `@Ident` should parse \"x y\" into A=\"x\", B=\"y\", got (%v, %v)", v, err)
+		}
+		p3, err := participle.Build[ZgZGIDFFOnly]()
+		if err != nil {
+			zgZGID_v("Build of grammar `@Ident \"a\" | @Ident \"b\"` without StrictMode must still succeed, got: %v", err)
+		} else if v, err := p3.ParseString("", "x b"); err != nil || v.A != "x" {
+			zgZGID_v("parser for `@Ident \"a\" | @Ident \"b\"` should parse \"x b\", got (%v, %v)", v, err)
+		}
+	})
+}

@@ -1,0 +1,84 @@
+{
+ "container_rc": 0,
+ "setup": null,
+ "probes": {
+  "R0": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "bandit plugins B620, B621, B622, B623, B624 are not registered (entry points in setup.cfg, @test_id)\n"
+  },
+  "R1": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "plugin(s) B620 not registered as bandit.plugins entry points (setup.cfg) / missing test_id\n"
+  },
+  "R2": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "plugin(s) B620 not registered as bandit.plugins entry points (setup.cfg) / missing test_id\n"
+  },
+  "R3": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "plugin(s) B620 not registered as bandit.plugins entry points (setup.cfg) / missing test_id\n"
+  },
+  "R4": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "plugin(s) B620, B621, B622, B623, B624 not registered as bandit.plugins entry points (setup.cfg) / missing test_id\n"
+  },
+  "R5": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "plugin(s) B620, B621, B622, B623, B624 not registered as bandit.plugins entry points (setup.cfg) / missing test_id\n"
+  },
+  "R6": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "plugin(s) B620, B621, B622, B623, B624 not registered as bandit.plugins entry points (setup.cfg) / missing test_id\n"
+  },
+  "R7": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "plugin(s) B620, B621, B622, B623, B624 not registered as bandit.plugins entry points (setup.cfg) / missing test_id\n"
+  },
+  "R8": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "plugin(s) B620, B621, B622, B623, B624 not registered as bandit.plugins entry points (setup.cfg) / missing test_id\n"
+  },
+  "R9": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "plugin(s) B620, B621, B622, B623, B624 not registered as bandit.plugins entry points (setup.cfg) / missing test_id\n"
+  },
+  "R10": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "plugin(s) B620, B621, B622, B623, B624 not registered as bandit.plugins entry points (setup.cfg) / missing test_id\n"
+  },
+  "R11": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": ""
+  }
+ },
+ "regression": {
+  "rc": 0,
+  "n_passed": 273,
+  "log_tail": ""
+ },
+ "repo_changed": false
+}

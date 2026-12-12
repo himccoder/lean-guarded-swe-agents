@@ -1,0 +1,84 @@
+package main
+
+import (
+	"strings"
+
+	"github.com/muesli/termenv"
+	"github.com/muesli/termenv/ansi"
+)
+
+// Truncation never splits CSI/OSC sequences; escape sequences have zero width; plain width semantics; hyperlinks closed.
+func main() {
+	guarded(func() {
+		open := "\x1b]8;;http://example.com\x1b\\"
+		cl := "\x1b]8;;\x1b\\"
+		inputs := []string{
+			"abcdef",
+			"ab\x1b[31mcd\x1b[0mef",
+			"\x1b[1;31mabcdef\x1b[0m",
+			"ab\x1b[2Kcdef",
+			"ab" + open + "cd" + cl + "ef",
+			"\x1b[0mabcdef",
+		}
+		for _, in := range inputs {
+			for _, preserve := range []bool{false, true} {
+				for n := 0; n <= 7; n++ {
+					opts := ansi.TruncateOptions{PreserveResets: preserve}
+					out := ansi.TruncateANSI(in, n, opts)
+					e := Emulate(out)
+					want := "abcdef"
+					if n < 6 {
+						want = "abcdef"[:n]
+					}
+					if e.Broken {
+						note("TruncateANSI(%q, %d, {PreserveResets:%v}) = %q: contains a cut-off escape sequence", in, n, preserve, out)
+						continue
+					}
+					if e.Text() != want {
+						note("TruncateANSI(%q, %d, {PreserveResets:%v}) = %q: visible text %q, expected %q (escape sequences have zero width)", in, n, preserve, out, e.Text(), want)
+						continue
+					}
+					if e.Link != "" {
+						note("TruncateANSI(%q, %d, {PreserveResets:%v}) = %q: OSC 8 hyperlink left open at end of output", in, n, preserve, out)
+					}
+					if !e.End.Default() {
+						note("TruncateANSI(%q, %d, {PreserveResets:%v}) = %q: styles still active at end of output [%s]; a final SGR reset is expected", in, n, preserve, out, e.End)
+					}
+					if n >= 6 && termenv.StripANSI(out) != termenv.StripANSI(in) {
+						note("TruncateANSI(%q, %d, ...) = %q: text that fits within the width must not be shortened", in, n, out)
+					}
+				}
+			}
+		}
+		// plain text: exact results, no stray escapes
+		exact := []struct {
+			in   string
+			n    int
+			tail string
+			want string
+		}{
+			{"hello world", 5, "", "hello"},
+			{"hello world", 8, "...", "hello..."},
+			{"hello world", 11, "...", "hello world"},
+			{"hello world", 20, "...", "hello world"},
+			{"", 5, "...", ""},
+			{"abcdef", 4, "~", "abc~"},
+		}
+		for _, c := range exact {
+			if got := ansi.TruncateANSI(c.in, c.n, ansi.TruncateOptions{Tail: c.tail}); got != c.want {
+				note("TruncateANSI(%q, %d, {Tail:%q}) = %q, expected %q (tail counts toward the width)", c.in, c.n, c.tail, got, c.want)
+			}
+			if got := termenv.TruncateANSI(c.in, c.n, termenv.TruncateOptions{Tail: c.tail}); got != c.want {
+				note("termenv.TruncateANSI(%q, %d, {Tail:%q}) = %q, expected %q", c.in, c.n, c.tail, got, c.want)
+			}
+		}
+		// hyperlink cut inside link text, with a tail
+		in := "ab" + open + "cdef" + cl + "gh"
+		out := ansi.TruncateANSI(in, 5, ansi.TruncateOptions{Tail: "~"})
+		e := Emulate(out)
+		if e.Broken || e.Link != "" || !strings.HasSuffix(e.Text(), "~") || e.Text() != "abcd~" {
+			note("TruncateANSI(%q, 5, {Tail:\"~\"}) = %q: expected visible text %q, no cut-off sequence and the hyperlink closed; got text %q, open link %q", in, out, "abcd~", e.Text(), e.Link)
+		}
+	})
+	finish()
+}

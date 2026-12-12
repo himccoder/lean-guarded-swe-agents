@@ -1,0 +1,108 @@
+{
+ "container_rc": 0,
+ "setup": null,
+ "probes": {
+  "R0": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "R0 smoke: SSE endpoint streams typed events end to end: HttpApiEndpoint.sse is not exported / not a function\n"
+  },
+  "R1": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "could not evaluate isSSE on sse() endpoints: HttpApiEndpoint.isSSE is not a function\ncould not evaluate isSSE stays true through endpoint builder methods: HttpApiEndpoint.isSSE is not a function\ncould not evaluate isSSE false for ordinary endpoints and for withSSE-annotated success schema: HttpApiEndpoint.isSSE is not a function\n"
+  },
+  "R2": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "could not evaluate withSSE / getSSE on AST nodes: HttpApiSchema.withSSE is not a function\n"
+  },
+  "R3": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "could not evaluate handleStream: stream becomes typed client stream, in order: HttpApiEndpoint.sse is not a function\ncould not evaluate handleStream: single-event and empty streams: HttpApiEndpoint.sse is not a function\ncould not evaluate handleStream: service from the handler's context is available while streaming: HttpApiEndpoint.sse is not a function\ncould not evaluate handleStream: service provided by endpoint middleware is available while streaming: HttpApiEndpoint.sse is not a function\n"
+  },
+  "R4": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "could not evaluate handle returning a Stream on an SSE endpoint is converted to an SSE response: HttpApiEndpoint.sse is not a function\ncould not evaluate handle and handleStream give the same wire bytes (struct and tagged union): HttpApiEndpoint.sse is not a function\ncould not evaluate handle: service from the handler's context is available while streaming: HttpApiEndpoint.sse is not a function\n"
+  },
+  "R5": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "could not evaluate SSE response headers (handleStream): HttpApiEndpoint.sse is not a function\ncould not evaluate SSE response headers (handle): HttpApiEndpoint.sse is not a function\n"
+  },
+  "R6": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "could not evaluate union event: from _tag, member form: Schema.TaggedClass: HttpApiEndpoint.sse is not a function\ncould not evaluate union event: from _tag, member form: Schema.TaggedStruct: HttpApiEndpoint.sse is not a function\ncould not evaluate union event: from _tag, member form: suspended member: HttpApiEndpoint.sse is not a function\ncould not evaluate union event: from _tag, member form: refinement-wrapped member: HttpApiEndpoint.sse is not a function\ncould not evaluate union event: from _tag, member form: transformed member: HttpApiEndpoint.sse is not a function\n"
+  },
+  "R7": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "could not evaluate non-union success schema: data-only messages (no event field): HttpApiEndpoint.sse is not a function\n"
+  },
+  "R8": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "could not evaluate formatMessage: module @effect/platform/HttpApiSSE could not be imported: Cannot find package '@effect/platform/HttpApiSSE' imported from '/app/packages/platform-node/test/zz_guard_lib.ts'\ncould not evaluate formatDataMessage JSON-encodes any value: module @effect/platform/HttpApiSSE could not be imported: Cannot find package '@effect/platform/HttpApiSSE' imported from '/app/packages/platform-node/test/zz_guard_lib.ts'\n"
+  },
+  "R9": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "could not evaluate makeEventEncoder: module @effect/platform/HttpApiSSE could not be imported: Cannot find package '@effect/platform/HttpApiSSE' imported from '/app/packages/platform-node/test/zz_guard_lib.ts'\ncould not evaluate makeUnionEventEncoder: module @effect/platform/HttpApiSSE could not be imported: Cannot find package '@effect/platform/HttpApiSSE' imported from '/app/packages/platform-node/test/zz_guard_lib.ts'\n"
+  },
+  "R10": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "could not evaluate makeEventDecoder: module @effect/platform/HttpApiSSE could not be imported: Cannot find package '@effect/platform/HttpApiSSE' imported from '/app/packages/platform-node/test/zz_guard_lib.ts'\ncould not evaluate makeUnionEventDecoder: module @effect/platform/HttpApiSSE could not be imported: Cannot find package '@effect/platform/HttpApiSSE' imported from '/app/packages/platform-node/test/zz_guard_lib.ts'\n"
+  },
+  "R11": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "could not evaluate fromStream encodes each element as an SSE message: module @effect/platform/HttpApiSSE could not be imported: Cannot find package '@effect/platform/HttpApiSSE' imported from '/app/packages/platform-node/test/zz_guard_lib.ts'\ncould not evaluate toResponse builds an SSE HttpServerResponse: module @effect/platform/HttpApiSSE could not be imported: Cannot find package '@effect/platform/HttpApiSSE' imported from '/app/packages/platform-node/test/zz_guard_lib.ts'\ncould not evaluate toStream buffers partial chunks: one chunk holding all messages: module @effect/platform/HttpApiSSE could not be imported: Cannot find package '@effect/platform/HttpApiSSE' imported from '/app/packages/platform-node/test/zz_guard_lib.ts'\ncould not evaluate toStream buffers partial chunks: chunk boundary inside a message: module @effect/platform/HttpApiSSE could not be imported: Cannot find package '@effect/platform/HttpApiSSE' imported from '/app/packages/platform-node/test/zz_guard_lib.ts'\ncould not evaluate toStream buffers partial chunks: chunk boundary between the two newlines of the separator: module @effect/platform/HttpApiSSE could not be imported: Cannot find package '@effect/platform/HttpApiSSE' imported from '/app/packages/platform-node/test/zz_guard_lib.ts'\n"
+  },
+  "R12": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "could not evaluate client returns a Stream for SSE endpoints (make, group, endpoint): HttpApiEndpoint.sse is not a function\ncould not evaluate declared error response fails the outer Effect (before any streaming): HttpApiEndpoint.sse is not a function\ncould not evaluate undeclared error status (server defect, 500) fails the outer Effect: HttpApiEndpoint.sse is not a function\n"
+  },
+  "R13": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "could not evaluate OpenAPI describes SSE endpoints as text/event-stream: HttpApiEndpoint.sse is not a function\n"
+  },
+  "R14": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "could not evaluate SSE endpoint request side (urlParams, headers) and ordinary endpoints in the same group: HttpApiEndpoint.sse is not a function\n"
+  },
+  "R15": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "HttpApiSSE is exported from the package barrel: import { HttpApiSSE } from \"@effect/platform\" expected the HttpApiSSE module namespace (src/index.ts barrel), observed undefined\n"
+  }
+ },
+ "regression": {
+  "rc": 0,
+  "n_passed": 127,
+  "log_tail": ""
+ },
+ "repo_changed": false
+}

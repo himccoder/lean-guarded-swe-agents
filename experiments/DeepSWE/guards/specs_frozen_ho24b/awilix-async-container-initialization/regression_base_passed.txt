@@ -1,0 +1,158 @@
+/app/src/__tests__/awilix.test.ts::awilix exists
+/app/src/__tests__/awilix.test.ts::awilix has a createContainer function
+/app/src/__tests__/awilix.test.ts::awilix has a listModules function
+/app/src/__tests__/awilix.test.ts::awilix has an AwilixResolutionError function
+/app/src/__tests__/awilix.test.ts::awilix has the asValue, asClass, asFunction and aliasTo functions
+/app/src/__tests__/container.disposing.test.ts::disposing container calls the disposers in the correct order
+/app/src/__tests__/container.disposing.test.ts::disposing container when the scope is disposed directly, disposes scoped instances but does not dispose the root singletons
+/app/src/__tests__/container.test.ts::container explicitly trying to fuck shit up should default to PROXY injection mode when unknown
+/app/src/__tests__/container.test.ts::container explicitly trying to fuck shit up should prevent you from fucking shit up
+/app/src/__tests__/container.test.ts::container has returns false if the registration does not exist
+/app/src/__tests__/container.test.ts::container has returns true if the registration does exist
+/app/src/__tests__/container.test.ts::container lets me register something and resolve it
+/app/src/__tests__/container.test.ts::container lets me register something and resolve it via classic injection mode
+/app/src/__tests__/container.test.ts::container loadModules returns a Promise of the container if used with esModules true
+/app/src/__tests__/container.test.ts::container loadModules returns the container
+/app/src/__tests__/container.test.ts::container register supports classes
+/app/src/__tests__/container.test.ts::container register supports multiple registrations in a single call
+/app/src/__tests__/container.test.ts::container resolve behaves properly when the cradle is returned from an async function
+/app/src/__tests__/container.test.ts::container resolve caches singletons regardless of scope
+/app/src/__tests__/container.test.ts::container resolve cannot find a scope-registered value when resolved from root
+/app/src/__tests__/container.test.ts::container resolve does not screw up the resolution stack when called twice
+/app/src/__tests__/container.test.ts::container resolve does not use parents cache when scoped
+/app/src/__tests__/container.test.ts::container resolve resolves dependencies in scope
+/app/src/__tests__/container.test.ts::container resolve resolves the dependency graph and supports all resolvers
+/app/src/__tests__/container.test.ts::container resolve resolves transients regardless of scope
+/app/src/__tests__/container.test.ts::container resolve supports default parameters in CLASSIC mode
+/app/src/__tests__/container.test.ts::container resolve supports nested scopes
+/app/src/__tests__/container.test.ts::container resolve supports overwriting values in a scope
+/app/src/__tests__/container.test.ts::container resolve supports scoped lifetime
+/app/src/__tests__/container.test.ts::container resolve supports singleton lifetime
+/app/src/__tests__/container.test.ts::container resolve supports the readme example of scopes
+/app/src/__tests__/container.test.ts::container resolve supports transient lifetime
+/app/src/__tests__/container.test.ts::container resolve throws an AwilixResolutionError that supports symbols
+/app/src/__tests__/container.test.ts::container resolve throws an AwilixResolutionError that supports symbols on multiple levels
+/app/src/__tests__/container.test.ts::container resolve throws an AwilixResolutionError when the lifetime is unknown
+/app/src/__tests__/container.test.ts::container resolve throws an AwilixResolutionError when there are cyclic dependencies
+/app/src/__tests__/container.test.ts::container resolve throws an AwilixResolutionError when there are unregistered dependencies
+/app/src/__tests__/container.test.ts::container resolve throws an AwilixResolutionError with a resolution path when resolving an unregistered dependency
+/app/src/__tests__/container.test.ts::container resolving reserved names returns the createContainer function for constructor
+/app/src/__tests__/container.test.ts::container setting a property on the cradle should fail
+/app/src/__tests__/container.test.ts::container strict mode lifetime mismatch check allows aliasTo to be used when strict is set
+/app/src/__tests__/container.test.ts::container strict mode lifetime mismatch check allows for asValue() to be used when strict is set
+/app/src/__tests__/container.test.ts::container strict mode lifetime mismatch check allows longer lifetime modules to depend on shorter lifetime dependencies by default
+/app/src/__tests__/container.test.ts::container strict mode lifetime mismatch check detects when an aliasTo resolution violates lifetime constraints
+/app/src/__tests__/container.test.ts::container strict mode lifetime mismatch check does not throw an error when an injector proxy is used and strict is set
+/app/src/__tests__/container.test.ts::container strict mode lifetime mismatch check throws an AwilixResolutionError when longer lifetime modules depend on shorter lifetime dependencies and strict is set
+/app/src/__tests__/container.test.ts::container strict mode singleton registration on scope check detects and errors when a singleton is registered on a scope
+/app/src/__tests__/container.test.ts::container strict mode singleton resolution using only root container preserves the resolution stack when resolving a singleton using a parent container, from a scope
+/app/src/__tests__/container.test.ts::container strict mode singleton resolution using only root container resolves singletons using root container only, even if called from scope
+/app/src/__tests__/container.test.ts::container using Array.from on the cradle should return an Array with registration names
+/app/src/__tests__/container.test.ts::container using Array.from on the cradle should return injector keys as well
+/app/src/__tests__/container.test.ts::container using util.inspect on the container should return a summary
+/app/src/__tests__/container.test.ts::container using util.inspect on the cradle should return the preconfigured string
+/app/src/__tests__/container.test.ts::createContainer returns an object
+/app/src/__tests__/container.test.ts::memoizing registrations build returns resolved value when passed a class
+/app/src/__tests__/container.test.ts::memoizing registrations build returns resolved value when passed a function
+/app/src/__tests__/container.test.ts::memoizing registrations build returns resolved value when passed a resolver
+/app/src/__tests__/container.test.ts::memoizing registrations build throws when the target is falsy
+/app/src/__tests__/container.test.ts::memoizing registrations build uses containers injection mode by default
+/app/src/__tests__/container.test.ts::memoizing registrations should not cause issues
+/app/src/__tests__/container.test.ts::memoizing registrations well-known names and symbols JSON.stringify() should return [object AwilixContainerCradle]
+/app/src/__tests__/container.test.ts::memoizing registrations well-known names and symbols Symbol.toStringTag
+/app/src/__tests__/container.test.ts::memoizing registrations well-known names and symbols should have toJSON() return [object AwilixContainerCradle]
+/app/src/__tests__/container.test.ts::registering and resolving symbols works
+/app/src/__tests__/container.test.ts::setting a name on the registration options should not work
+/app/src/__tests__/container.test.ts::spreading the cradle does not throw
+/app/src/__tests__/container.test.ts::using Object.getOwnPropertyDescriptor with container cradle returns expected values
+/app/src/__tests__/container.test.ts::using Object.getOwnPropertyDescriptor with injector proxy returns expected values
+/app/src/__tests__/container.test.ts::using Object.keys() on the cradle should return injector keys
+/app/src/__tests__/container.test.ts::using Object.keys() on the cradle should return the registration keys
+/app/src/__tests__/function-tokenizer.test.ts::tokenizer can skip function calls
+/app/src/__tests__/function-tokenizer.test.ts::tokenizer can skip interpolated strings
+/app/src/__tests__/function-tokenizer.test.ts::tokenizer can skip object literals
+/app/src/__tests__/function-tokenizer.test.ts::tokenizer can skip strings with escape seqs in them
+/app/src/__tests__/function-tokenizer.test.ts::tokenizer can tokenize arrow functions
+/app/src/__tests__/function-tokenizer.test.ts::tokenizer does not require function name
+/app/src/__tests__/function-tokenizer.test.ts::tokenizer does not require the constructor to be first
+/app/src/__tests__/function-tokenizer.test.ts::tokenizer includes equals token but skips value correctly
+/app/src/__tests__/function-tokenizer.test.ts::tokenizer returns the expected tokens for a class
+/app/src/__tests__/function-tokenizer.test.ts::tokenizer returns the expected tokens for a function
+/app/src/__tests__/inheritance.test.js::parses parent classes if there are no declared parameters
+/app/src/__tests__/integration.test.ts::integration tests bootstraps everything so the answer can be resolved
+/app/src/__tests__/integration.test.ts::integration tests registered all services as scoped
+/app/src/__tests__/lifetime.test.ts::isLifetimeLonger correctly compares lifetimes
+/app/src/__tests__/list-modules.test.ts::listModules can find the modules in lib
+/app/src/__tests__/list-modules.test.ts::listModules can find the modules in src without cwd
+/app/src/__tests__/list-modules.test.ts::listModules handles dots in module names
+/app/src/__tests__/list-modules.test.ts::listModules replaces Windows path separators with Posix path separators
+/app/src/__tests__/list-modules.test.ts::listModules returns a path
+/app/src/__tests__/list-modules.test.ts::listModules supports an array of globs
+/app/src/__tests__/list-modules.test.ts::listModules supports array-opts syntax
+/app/src/__tests__/load-modules.test.ts::loadModules defaults to transient lifetime if option is unreadable
+/app/src/__tests__/load-modules.test.ts::loadModules does not register non-default modules without a RESOLVER token
+/app/src/__tests__/load-modules.test.ts::loadModules does nothing with the name if the string formatName does not match a formatter
+/app/src/__tests__/load-modules.test.ts::loadModules inline config via REGISTRATION symbol allows setting a name to register as
+/app/src/__tests__/load-modules.test.ts::loadModules inline config via REGISTRATION symbol uses the inline config over anything else
+/app/src/__tests__/load-modules.test.ts::loadModules registers loaded modules async when using native modules
+/app/src/__tests__/load-modules.test.ts::loadModules registers loaded modules with the container using the name of the file
+/app/src/__tests__/load-modules.test.ts::loadModules registers multiple loaded modules from one file with the container
+/app/src/__tests__/load-modules.test.ts::loadModules registers non-default export modules containing RESOLVER token with the container
+/app/src/__tests__/load-modules.test.ts::loadModules registers only the last module with a certain name with the container
+/app/src/__tests__/load-modules.test.ts::loadModules supports array opts syntax with object
+/app/src/__tests__/load-modules.test.ts::loadModules supports array opts syntax with string (lifetime)
+/app/src/__tests__/load-modules.test.ts::loadModules supports passing in a default injectionMode
+/app/src/__tests__/load-modules.test.ts::loadModules supports passing in a register function
+/app/src/__tests__/load-modules.test.ts::loadModules uses built-in formatter when given a formatName as a string
+/app/src/__tests__/load-modules.test.ts::loadModules uses the function passed in as formatName
+/app/src/__tests__/local-injections.test.ts::local injections invokes the injector and provides the result to the constructor
+/app/src/__tests__/local-injections.test.ts::local injections supported by registerClass
+/app/src/__tests__/local-injections.test.ts::local injections supported by registerFunction
+/app/src/__tests__/param-parser.bugs.test.ts::#130
+/app/src/__tests__/param-parser.bugs.test.ts::#164
+/app/src/__tests__/param-parser.bugs.test.ts::#390 with a constructor
+/app/src/__tests__/param-parser.bugs.test.ts::#390 without a constructor
+/app/src/__tests__/param-parser.test.ts::parseParameterList does not get confused when referencing constructor elsewhere
+/app/src/__tests__/param-parser.test.ts::parseParameterList returns an empty array when invalid input is given
+/app/src/__tests__/param-parser.test.ts::parseParameterList returns null when no constructor is defined
+/app/src/__tests__/param-parser.test.ts::parseParameterList skips async keyword
+/app/src/__tests__/param-parser.test.ts::parseParameterList skips block comments
+/app/src/__tests__/param-parser.test.ts::parseParameterList skips generator star
+/app/src/__tests__/param-parser.test.ts::parseParameterList skips line comments
+/app/src/__tests__/param-parser.test.ts::parseParameterList supports arrow function with default params
+/app/src/__tests__/param-parser.test.ts::parseParameterList supports arrow functions
+/app/src/__tests__/param-parser.test.ts::parseParameterList supports carriage return in function signature
+/app/src/__tests__/param-parser.test.ts::parseParameterList supports class constructors
+/app/src/__tests__/param-parser.test.ts::parseParameterList supports class constructors with a bunch of other shit before it
+/app/src/__tests__/param-parser.test.ts::parseParameterList supports regular functions
+/app/src/__tests__/param-parser.test.ts::parseParameterList supports regular functions with default params
+/app/src/__tests__/param-parser.test.ts::parseParameterList supports the problem posted in issue #30
+/app/src/__tests__/param-parser.test.ts::parseParameterList supports weird formatting
+/app/src/__tests__/resolvers.test.ts::registrations aliasTo returns the string aliased dependency
+/app/src/__tests__/resolvers.test.ts::registrations aliasTo returns the symbol aliased dependency
+/app/src/__tests__/resolvers.test.ts::registrations asClass and asFunction fluid interface supports all lifetimes and returns the object itself
+/app/src/__tests__/resolvers.test.ts::registrations asClass and asFunction fluid interface supports inject()
+/app/src/__tests__/resolvers.test.ts::registrations asClass creates a registration with a resolve method
+/app/src/__tests__/resolvers.test.ts::registrations asClass resolves dependencies manually
+/app/src/__tests__/resolvers.test.ts::registrations asClass resolves multiple dependencies manually
+/app/src/__tests__/resolvers.test.ts::registrations asClass resolves single dependency as cradle
+/app/src/__tests__/resolvers.test.ts::registrations asClass resolves the class by newing it up
+/app/src/__tests__/resolvers.test.ts::registrations asClass throws an Error when given null
+/app/src/__tests__/resolvers.test.ts::registrations asFunction creates a registration with a resolve method
+/app/src/__tests__/resolvers.test.ts::registrations asFunction defaults to transient
+/app/src/__tests__/resolvers.test.ts::registrations asFunction manually resolves function dependencies
+/app/src/__tests__/resolvers.test.ts::registrations asFunction manually resolves multiple function dependencies
+/app/src/__tests__/resolvers.test.ts::registrations asFunction supports arrow functions
+/app/src/__tests__/resolvers.test.ts::registrations asFunction throws AwilixTypeError when given null
+/app/src/__tests__/resolvers.test.ts::registrations asValue creates a registration with a resolve method
+/app/src/__tests__/utils.test.ts::flatten flattens the array
+/app/src/__tests__/utils.test.ts::isClass returns false for function that do not start with a capital letter
+/app/src/__tests__/utils.test.ts::isClass returns false for other stuff
+/app/src/__tests__/utils.test.ts::isClass returns true for classes
+/app/src/__tests__/utils.test.ts::isClass returns true for function that start with a capital letter
+/app/src/__tests__/utils.test.ts::isFunction returns false when the value is not a function
+/app/src/__tests__/utils.test.ts::isFunction returns true when the value is a function
+/app/src/__tests__/utils.test.ts::last returns the last element
+/app/src/__tests__/utils.test.ts::nameValueToObject converts 2 params to 1
+/app/src/__tests__/utils.test.ts::nameValueToObject uses the object if passed
+/app/src/__tests__/utils.test.ts::uniq returns unique items

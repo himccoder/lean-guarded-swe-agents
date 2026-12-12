@@ -1,0 +1,116 @@
+{
+ "container_rc": 0,
+ "setup": null,
+ "probes": {
+  "R1": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "matchEach is missing or lacks a required method/export (src/index.ts must export matchEach):\n    tests/zz_guard_R1_collect.test.ts:1:10 - error TS2305: Module '\"../src\"' has no exported member 'matchEach'.\n"
+  },
+  "R2": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "matchEach is missing or lacks a required method/export (src/index.ts must export matchEach):\n    tests/zz_guard_R2_overloads.test.ts:1:10 - error TS2305: Module '\"../src\"' has no exported member 'matchEach'.\n    tests/zz_guard_R2_overloads.test.ts:7:24 - error TS7006: Parameter 'x' implicitly has an 'any' type.\n    tests/zz_guard_R2_overloads.test.ts:8:24 - error TS7006: Parameter 'x' implicitly has an 'any' type.\n    tests/zz_guard_R2_overloads.test.ts:8:38 - error TS7006: Parameter '_s' implicitly has an 'any' type.\n"
+  },
+  "R4": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "matchEach is missing or lacks a required method/export (src/index.ts must export matchEach):\n    tests/zz_guard_R5_types.test.ts:1:10 - error TS2305: Module '\"../src\"' has no exported member 'matchEach'.\n    tests/zz_guard_R5_types.test.ts:24:7 - error TS2578: Unused '@ts-expect-error' directive.\n    tests/zz_guard_R5_types.test.ts:29:7 - error TS2578: Unused '@ts-expect-error' directive.\n    tests/zz_guard_R5_types.test.ts:34:7 - error TS2578: Unused '@ts-expect-error' directive.\n"
+  },
+  "R5": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "matchEach is missing or lacks a required method/export (src/index.ts must export matchEach):\n    tests/zz_guard_R6_narrow_returntype.test.ts:1:10 - error TS2305: Module '\"../src\"' has no exported member 'matchEach'.\n    tests/zz_guard_R6_narrow_returntype.test.ts:9:21 - error TS7031: Binding element 'prop' implicitly has an 'any' type.\n    tests/zz_guard_R6_narrow_returntype.test.ts:10:28 - error TS2344: Type 'false' does not satisfy the constraint 'true'.\n    tests/zz_guard_R6_narrow_returntype.test.ts:36:24 - error TS7006: Parameter 'n' implicitly has an 'any' type.\n"
+  },
+  "R6": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "matchEach is missing or lacks a required method/export (src/index.ts must export matchEach):\n    tests/zz_guard_R6_narrow_returntype.test.ts:1:10 - error TS2305: Module '\"../src\"' has no exported member 'matchEach'.\n    tests/zz_guard_R6_narrow_returntype.test.ts:9:21 - error TS7031: Binding element 'prop' implicitly has an 'any' type.\n    tests/zz_guard_R6_narrow_returntype.test.ts:10:28 - error TS2344: Type 'false' does not satisfy the constraint 'true'.\n    tests/zz_guard_R6_narrow_returntype.test.ts:36:24 - error TS7006: Parameter 'n' implicitly has an 'any' type.\n"
+  },
+  "R7": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "matchEach is missing or lacks a required method/export (src/index.ts must export matchEach):\n    tests/zz_guard_R3_run_exhaustive.test.ts:1:10 - error TS2305: Module '\"../src\"' has no exported member 'matchEach'.\n    tests/zz_guard_R3_run_exhaustive.test.ts:18:20 - error TS7006: Parameter 'v' implicitly has an 'any' type.\n"
+  },
+  "R8": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "matchEach is missing or lacks a required method/export (src/index.ts must export matchEach):\n    tests/zz_guard_R5_types.test.ts:1:10 - error TS2305: Module '\"../src\"' has no exported member 'matchEach'.\n    tests/zz_guard_R5_types.test.ts:24:7 - error TS2578: Unused '@ts-expect-error' directive.\n    tests/zz_guard_R5_types.test.ts:29:7 - error TS2578: Unused '@ts-expect-error' directive.\n    tests/zz_guard_R5_types.test.ts:34:7 - error TS2578: Unused '@ts-expect-error' directive.\n"
+  },
+  "R9": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "matchEach is missing or lacks a required method/export (src/index.ts must export matchEach):\n    tests/zz_guard_R3_run_exhaustive.test.ts:1:10 - error TS2305: Module '\"../src\"' has no exported member 'matchEach'.\n    tests/zz_guard_R3_run_exhaustive.test.ts:18:20 - error TS7006: Parameter 'v' implicitly has an 'any' type.\n"
+  },
+  "R10": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "matchEach is missing or lacks a required method/export (src/index.ts must export matchEach):\n    tests/zz_guard_R4_otherwise.test.ts:1:10 - error TS2305: Module '\"../src\"' has no exported member 'matchEach'.\n    tests/zz_guard_R4_otherwise.test.ts:9:19 - error TS7006: Parameter 'v' implicitly has an 'any' type.\n    tests/zz_guard_R4_otherwise.test.ts:14:46 - error TS7006: Parameter 'v' implicitly has an 'any' type.\n"
+  },
+  "R11": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "matchEach is missing or lacks a required method/export (src/index.ts must export matchEach):\n    tests/zz_guard_R7_tap.test.ts:1:10 - error TS2305: Module '\"../src\"' has no exported member 'matchEach'.\n    tests/zz_guard_R7_tap.test.ts:12:14 - error TS7006: Parameter 'v' implicitly has an 'any' type.\n"
+  },
+  "R12": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "matchEach is missing or lacks a required method/export (src/index.ts must export matchEach):\n    tests/zz_guard_R8_compiled.test.ts:1:10 - error TS2305: Module '\"../src\"' has no exported member 'matchEach'.\n    tests/zz_guard_R8_compiled.test.ts:7:24 - error TS7006: Parameter 'n' implicitly has an 'any' type.\n    tests/zz_guard_R8_compiled.test.ts:8:24 - error TS7006: Parameter 's' implicitly has an 'any' type.\n    tests/zz_guard_R8_compiled.test.ts:9:24 - error TS7006: Parameter 'n' implicitly has an 'any' type.\n"
+  },
+  "R13": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "matchEach is missing or lacks a required method/export (src/index.ts must export matchEach):\n    tests/zz_guard_R8_compiled.test.ts:1:10 - error TS2305: Module '\"../src\"' has no exported member 'matchEach'.\n    tests/zz_guard_R8_compiled.test.ts:7:24 - error TS7006: Parameter 'n' implicitly has an 'any' type.\n    tests/zz_guard_R8_compiled.test.ts:8:24 - error TS7006: Parameter 's' implicitly has an 'any' type.\n    tests/zz_guard_R8_compiled.test.ts:9:24 - error TS7006: Parameter 'n' implicitly has an 'any' type.\n"
+  },
+  "R14": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "matchEach is missing or lacks a required method/export (src/index.ts must export matchEach):\n    tests/zz_guard_R5_types.test.ts:1:10 - error TS2305: Module '\"../src\"' has no exported member 'matchEach'.\n    tests/zz_guard_R5_types.test.ts:24:7 - error TS2578: Unused '@ts-expect-error' directive.\n    tests/zz_guard_R5_types.test.ts:29:7 - error TS2578: Unused '@ts-expect-error' directive.\n    tests/zz_guard_R5_types.test.ts:34:7 - error TS2578: Unused '@ts-expect-error' directive.\n"
+  },
+  "R15": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "matchEach is missing or lacks a required method/export (src/index.ts must export matchEach):\n    tests/zz_guard_R8_compiled.test.ts:1:10 - error TS2305: Module '\"../src\"' has no exported member 'matchEach'.\n    tests/zz_guard_R8_compiled.test.ts:7:24 - error TS7006: Parameter 'n' implicitly has an 'any' type.\n    tests/zz_guard_R8_compiled.test.ts:8:24 - error TS7006: Parameter 's' implicitly has an 'any' type.\n    tests/zz_guard_R8_compiled.test.ts:9:24 - error TS7006: Parameter 'n' implicitly has an 'any' type.\n"
+  },
+  "R16": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "matchEach is missing or lacks a required method/export (src/index.ts must export matchEach):\n    tests/zz_guard_R9_selections.test.ts:1:10 - error TS2305: Module '\"../src\"' has no exported member 'matchEach'.\n    tests/zz_guard_R9_selections.test.ts:8:40 - error TS7006: Parameter 's' implicitly has an 'any' type.\n    tests/zz_guard_R9_selections.test.ts:10:41 - error TS7006: Parameter 's' implicitly has an 'any' type.\n    tests/zz_guard_R9_selections.test.ts:11:33 - error TS7006: Parameter 's' implicitly has an 'any' type.\n"
+  },
+  "R17": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "matchEach is missing or lacks a required method/export (src/index.ts must export matchEach):\n    tests/zz_guard_R10_export.test.ts:2:10 - error TS2305: Module '\"../src\"' has no exported member 'matchEach'.\n    tests/zz_guard_R10_export.test.ts:6:23 - error TS2339: Property 'matchEach' does not exist on type 'typeof import(\"/app/src/index\")'.\n    tests/zz_guard_R10_export.test.ts:7:16 - error TS2339: Property 'matchEach' does not exist on type 'typeof import(\"/app/src/index\")'.\n"
+  },
+  "R18": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "work must be on a NEW branch created from main; current branch is 'main' (run: git checkout -b <new-branch> and commit there)\n"
+  },
+  "R19": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": ""
+  }
+ },
+ "regression": null,
+ "repo_changed": false
+}

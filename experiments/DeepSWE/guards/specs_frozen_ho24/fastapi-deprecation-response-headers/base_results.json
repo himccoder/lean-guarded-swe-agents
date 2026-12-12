@@ -1,0 +1,170 @@
+{
+ "container_rc": 0,
+ "setup": null,
+ "probes": {
+  "R1": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "GET /old (deprecated=True): expected 200 with header Deprecation: true, got status 200 Deprecation=None\nPOST /oldpost (deprecated=True): expected Deprecation: true, got None\n"
+  },
+  "R2": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "interface missing: FastAPI.get() got an unexpected keyword argument 'sunset'\n"
+  },
+  "R3": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "interface missing: FastAPI.get() got an unexpected keyword argument 'sunset'\n"
+  },
+  "R4": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "interface missing: FastAPI.get() got an unexpected keyword argument 'deprecation_date'\n"
+  },
+  "R5": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "interface missing: FastAPI.get() got an unexpected keyword argument 'deprecation_date'\n"
+  },
+  "R6": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "interface missing: FastAPI.get() got an unexpected keyword argument 'deprecation_date'\n"
+  },
+  "R7": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "interface missing: FastAPI.get() got an unexpected keyword argument 'successor_url'\n"
+  },
+  "R8": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "interface missing: FastAPI.get() got an unexpected keyword argument 'successor_url'\n"
+  },
+  "R9": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "interface missing: FastAPI.get() got an unexpected keyword argument 'successor_url'\n"
+  },
+  "R10": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "interface missing: FastAPI.get() got an unexpected keyword argument 'deprecation_date'\n"
+  },
+  "R11": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "interface missing: FastAPI.get() got an unexpected keyword argument 'deprecation_date'\n"
+  },
+  "R12": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "interface missing: FastAPI.get() got an unexpected keyword argument 'deprecation_date'\n"
+  },
+  "R13": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "interface missing: FastAPI.get() got an unexpected keyword argument 'sunset'\n"
+  },
+  "R14": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "interface missing: FastAPI.get() got an unexpected keyword argument 'sunset'\n"
+  },
+  "R15": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "interface missing: FastAPI.get() got an unexpected keyword argument 'sunset'\n"
+  },
+  "R16": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "interface missing: FastAPI.get() got an unexpected keyword argument 'sunset'\n"
+  },
+  "R17": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "FastAPI.__init__ lacks parameter(s) sunset,deprecation_date,successor_url\nFastAPI.include_router lacks parameter(s) sunset,deprecation_date,successor_url\nFastAPI.add_api_route lacks parameter(s) sunset,deprecation_date,successor_url\nFastAPI.api_route lacks parameter(s) sunset,deprecation_date,successor_url\nAPIRouter.__init__ lacks parameter(s) sunset,deprecation_date,successor_url\n"
+  },
+  "R18": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "[sunset] FastAPI(sunset=A) inherited by app.add_api_route: GET /r expected header value 'Sat, 15 Mar 2031 12:30:00 GMT', got None\n[sunset] FastAPI(sunset=A) inherited by app.get: GET /g expected header value 'Sat, 15 Mar 2031 12:30:00 GMT', got None\n[sunset] FastAPI(sunset=A) inherited by routes of an included plain router: GET /inc/x expected header value 'Sat, 15 Mar 2031 12:30:00 GMT', got None\ninterface missing: APIRouter.__init__() got an unexpected keyword argument 'sunset'\ninterface missing: APIRouter.__init__() got an unexpected keyword argument 'sunset'\n"
+  },
+  "R19": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "[sunset] FastAPI(sunset=A) inherited by app.add_api_route: GET /r expected header value 'Sat, 15 Mar 2031 12:30:00 GMT', got None\n[sunset] FastAPI(sunset=A) inherited by app.get: GET /g expected header value 'Sat, 15 Mar 2031 12:30:00 GMT', got None\n[sunset] FastAPI(sunset=A) inherited by routes of an included plain router: GET /inc/x expected header value 'Sat, 15 Mar 2031 12:30:00 GMT', got None\ninterface missing: APIRouter.__init__() got an unexpected keyword argument 'sunset'\ninterface missing: APIRouter.__init__() got an unexpected keyword argument 'sunset'\n"
+  },
+  "R20": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "[sunset] FastAPI(sunset=A) inherited by app.add_api_route: GET /r expected header value 'Sat, 15 Mar 2031 12:30:00 GMT', got None\n[sunset] FastAPI(sunset=A) inherited by app.get: GET /g expected header value 'Sat, 15 Mar 2031 12:30:00 GMT', got None\n[sunset] FastAPI(sunset=A) inherited by routes of an included plain router: GET /inc/x expected header value 'Sat, 15 Mar 2031 12:30:00 GMT', got None\ninterface missing: APIRouter.__init__() got an unexpected keyword argument 'sunset'\ninterface missing: APIRouter.__init__() got an unexpected keyword argument 'sunset'\n"
+  },
+  "R21": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "[sunset] FastAPI(sunset=A) inherited by app.add_api_route: GET /r expected header value 'Sat, 15 Mar 2031 12:30:00 GMT', got None\n[sunset] FastAPI(sunset=A) inherited by app.get: GET /g expected header value 'Sat, 15 Mar 2031 12:30:00 GMT', got None\n[sunset] FastAPI(sunset=A) inherited by routes of an included plain router: GET /inc/x expected header value 'Sat, 15 Mar 2031 12:30:00 GMT', got None\ninterface missing: APIRouter.__init__() got an unexpected keyword argument 'sunset'\ninterface missing: APIRouter.__init__() got an unexpected keyword argument 'sunset'\n"
+  },
+  "R22": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "[sunset] FastAPI(sunset=A) inherited by app.add_api_route: GET /r expected header value 'Sat, 15 Mar 2031 12:30:00 GMT', got None\n[sunset] FastAPI(sunset=A) inherited by app.get: GET /g expected header value 'Sat, 15 Mar 2031 12:30:00 GMT', got None\n[sunset] FastAPI(sunset=A) inherited by routes of an included plain router: GET /inc/x expected header value 'Sat, 15 Mar 2031 12:30:00 GMT', got None\ninterface missing: APIRouter.__init__() got an unexpected keyword argument 'sunset'\ninterface missing: APIRouter.__init__() got an unexpected keyword argument 'sunset'\n"
+  },
+  "R23": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "[sunset] FastAPI(sunset=A) inherited by app.add_api_route: GET /r expected header value 'Sat, 15 Mar 2031 12:30:00 GMT', got None\n[sunset] FastAPI(sunset=A) inherited by app.get: GET /g expected header value 'Sat, 15 Mar 2031 12:30:00 GMT', got None\n[sunset] FastAPI(sunset=A) inherited by routes of an included plain router: GET /inc/x expected header value 'Sat, 15 Mar 2031 12:30:00 GMT', got None\ninterface missing: APIRouter.__init__() got an unexpected keyword argument 'sunset'\ninterface missing: APIRouter.__init__() got an unexpected keyword argument 'sunset'\n"
+  },
+  "R24": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "[sunset] FastAPI(sunset=A) inherited by app.add_api_route: GET /r expected header value 'Sat, 15 Mar 2031 12:30:00 GMT', got None\n[sunset] FastAPI(sunset=A) inherited by app.get: GET /g expected header value 'Sat, 15 Mar 2031 12:30:00 GMT', got None\n[sunset] FastAPI(sunset=A) inherited by routes of an included plain router: GET /inc/x expected header value 'Sat, 15 Mar 2031 12:30:00 GMT', got None\ninterface missing: APIRouter.__init__() got an unexpected keyword argument 'sunset'\ninterface missing: APIRouter.__init__() got an unexpected keyword argument 'sunset'\n"
+  },
+  "R25": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": ""
+  },
+  "R26": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "GET /keep (router deprecated=True, route omits): expected Deprecation: true\nopenapi /off: explicit route deprecated=False should win over router deprecated=True\n"
+  },
+  "R27": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "interface missing: APIRouter.__init__() got an unexpected keyword argument 'successor_url'\n"
+  }
+ },
+ "regression": null,
+ "repo_changed": false
+}

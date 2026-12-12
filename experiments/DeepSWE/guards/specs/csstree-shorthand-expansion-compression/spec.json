@@ -1,0 +1,475 @@
+{
+ "task": "csstree-shorthand-expansion-compression",
+ "version": 2,
+ "language": "javascript",
+ "summary": "Add lexer.expandShorthand(propertyName, value) -> {longhand: value} | null and lexer.compressShorthand(propertyName, longhands) -> string | null to css-tree's Lexer for margin, padding, inset, border-radius, overflow, gap, border(-side), outline, list-style, text-decoration, flex, flex-flow, background (layers), font; CSS-wide keywords; works on forked syntaxes.",
+ "setup": "probes/setup.sh",
+ "requirements": [
+  {
+   "id": "R0",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    1
+   ],
+   "quote": "Add two methods to the lexer: `expandShorthand(propertyName, value)` expands a CSS shorthand into an object mapping each longhand name to its value string; `compressShorthand(propertyName, longhands)` compresses an object of longhand name-value pairs back into a shorthand value string.",
+   "statement": "lexer.expandShorthand and lexer.compressShorthand exist as functions (also on fork({}).lexer); expandShorthand('margin','1px 2px') returns {margin-top:1px, margin-right:2px, margin-bottom:1px, margin-left:2px}; compressShorthand of that object returns '1px 2px'.",
+   "probe": "probes/R0.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "both methods exist on the default lexer and a forked lexer",
+     "by": "line 1 names them as lexer methods; line 7 says forks must work"
+    },
+    {
+     "detail": "margin 1px 2px expands to top/bottom 1px, right/left 2px and compresses back to '1px 2px'",
+     "by": "line 3: two values set first+third and second+fourth; line 5: fewest values"
+    }
+   ]
+  },
+  {
+   "id": "R1",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "Box-model shorthands (margin, padding, inset, border-radius) distribute 1-to-4 values clockwise from top (or top-left for corners): one value sets all four, two set first+third and second+fourth, three set first, second+fourth, and third.",
+   "statement": "For margin, padding, inset and border-radius, expandShorthand with 1, 2, 3 or 4 length values returns exactly the four longhands (top/right/bottom/left; border-top-left/top-right/bottom-right/bottom-left radius) with the distributed values.",
+   "probe": "probes/R1.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "margin/padding longhands are <prop>-top/-right/-bottom/-left",
+     "by": "'each longhand name'; CSS names, all readings agree"
+    },
+    {
+     "detail": "inset longhands are top,right,bottom,left",
+     "by": "CSS inset longhands"
+    },
+    {
+     "detail": "border-radius longhands are border-top-left-radius, border-top-right-radius, border-bottom-right-radius, border-bottom-left-radius",
+     "by": "line 3 'clockwise from top-left for corners'"
+    },
+    {
+     "detail": "1/2/3/4-value distribution",
+     "by": "line 3 quoted"
+    }
+   ]
+  },
+  {
+   "id": "R2",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "Two-value shorthands like overflow and gap apply a single value to both longhands or map first to x/row and second to y/column.",
+   "statement": "expandShorthand('overflow','hidden') sets overflow-x and overflow-y to hidden; 'hidden scroll' -> x hidden, y scroll. Same for gap: row-gap and column-gap.",
+   "probe": "probes/R2.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "overflow longhands overflow-x/overflow-y, gap longhands row-gap/column-gap",
+     "by": "line 3 x/row, y/column"
+    }
+   ]
+  },
+  {
+   "id": "R3",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "Component shorthands like border-top, outline, list-style, text-decoration, and flex-flow accept values in any order.",
+   "statement": "border-top/right/bottom/left, outline, list-style, flex-flow, border and flex expand with components in any order; omitted components get CSS initial values (border-X-width medium, -style none, -color currentcolor; list-style position outside, image none, type disc; flex-wrap nowrap, flex-direction row; outline-width medium, outline-color not asserted). border expands one level (border-width/-style/-color, no border-top-* keys).",
+   "probe": "probes/R3.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "border-X longhands are border-X-width/-style/-color and omitted ones take initial medium/none/currentcolor",
+     "by": "line 2 'omitted -> initial value'; CSS initial values (case-insensitive compare)"
+    },
+    {
+     "detail": "outline-color/-style/-width, omitted outline-width is medium",
+     "by": "CSS; outline-color initial deliberately not asserted"
+    },
+    {
+     "detail": "list-style-type/-position/-image; initials disc/outside/none",
+     "by": "CSS initial values"
+    },
+    {
+     "detail": "flex-direction/flex-wrap; initial row/nowrap",
+     "by": "CSS"
+    },
+    {
+     "detail": "border expands to border-width/-style/-color and does not return border-top-* keys",
+     "by": "line 2: expands one level, direct longhands only"
+    },
+    {
+     "detail": "flex '2 3 10px' -> grow 2, shrink 3, basis 10px",
+     "by": "fully specified, all readings agree"
+    }
+   ]
+  },
+  {
+   "id": "R4",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "The text-decoration shorthand expands to text-decoration-line, text-decoration-style, text-decoration-color, and text-decoration-thickness.",
+   "statement": "text-decoration expands to exactly the four named longhands; components in any order; initial values none/solid/currentcolor/auto for omitted ones.",
+   "probe": "probes/R4.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "exact key set of four longhands",
+     "by": "quoted"
+    },
+    {
+     "detail": "omitted -> none/solid/currentcolor/auto",
+     "by": "line 2 initial values (CSS initials)"
+    },
+    {
+     "detail": "any order",
+     "by": "line 3"
+    }
+   ]
+  },
+  {
+   "id": "R5",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "The background shorthand expands to background-image, background-position, background-size, background-repeat, background-origin, background-clip, background-attachment, and background-color, and supports comma-separated layers where each longhand receives a comma-separated list of its per-layer values, with background-color applying only to the final layer.",
+   "statement": "background expands to exactly the eight named longhands; single layer with omitted components gets initials (image none, size auto, repeat repeat, origin padding-box, clip border-box, attachment scroll, color transparent); 'pos / size' syntax splits position and size; with comma-separated layers each longhand is the comma-separated list of per-layer values; color is the single final-layer color (whitespace around commas and case are not compared).",
+   "probe": "probes/R5.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "exact eight keys",
+     "by": "quoted"
+    },
+    {
+     "detail": "initial values none/auto/repeat/padding-box/border-box/scroll/transparent",
+     "by": "line 2 + CSS initial values; background-position initial not asserted"
+    },
+    {
+     "detail": "layered values joined by commas, per layer initials used for omitted components",
+     "by": "line 3 'each longhand receives a comma-separated list of its per-layer values'"
+    },
+    {
+     "detail": "background-color is 'red' or 'transparent, red' for two layers with red last",
+     "by": "line 3 'applying only to the final layer' (both readings accepted)"
+    },
+    {
+     "detail": "position/size split on '/'",
+     "by": "CSS background syntax"
+    }
+   ]
+  },
+  {
+   "id": "R6",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "The font shorthand expands to font-style, font-variant, font-weight, font-stretch, font-size, line-height, and font-family.",
+   "statement": "font expands to exactly the seven named longhands; omitted style/variant/weight/stretch/line-height get 'normal'; size/line-height split on '/'; family keeps the remaining list.",
+   "probe": "probes/R6.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "exact seven keys",
+     "by": "quoted"
+    },
+    {
+     "detail": "omitted -> normal",
+     "by": "line 2 + CSS initial values"
+    },
+    {
+     "detail": "12px/1.5 -> size 12px, line-height 1.5",
+     "by": "CSS font syntax"
+    },
+    {
+     "detail": "family 'Arial, sans-serif' compared ignoring whitespace around commas",
+     "by": "CSS"
+    }
+   ]
+  },
+  {
+   "id": "R7",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "When the value is a CSS-wide keyword (inherit, initial, unset, revert, revert-layer), every longhand receives that keyword.",
+   "statement": "For each of the 14 supported shorthands and each of the 5 CSS-wide keywords, expandShorthand returns an object including all direct longhands (at least the ones listed here) and every value equals the keyword.",
+   "probe": "probes/R7.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "every value equals the keyword and the standard longhands are present",
+     "by": "quoted; required key sets are the ones named in the text or the standard CSS longhands"
+    }
+   ]
+  },
+  {
+   "id": "R8",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    3
+   ],
+   "quote": "Returns null when the property is not a recognized shorthand or when the value does not match the property's syntax.",
+   "statement": "expandShorthand returns null (not throw) for non-shorthand names (foo, color, margin-top) and for values invalid for the shorthand's syntax (too many values, wrong types, duplicate components, keyword mixed with value, font without family).",
+   "probe": "probes/R8.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "null for unknown/longhand names",
+     "by": "quoted"
+    },
+    {
+     "detail": "null for syntax-invalid values (5 box values, 'red' for margin, duplicate border style, font 'bold', etc.)",
+     "by": "quoted: 'does not match the property's syntax'; every case is invalid under the standard CSS grammar"
+    }
+   ]
+  },
+  {
+   "id": "R9",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    5
+   ],
+   "quote": "For box-model shorthands, compression produces the fewest values that would expand back to the same four positions. Two-value shorthands compress matching values to a single value.",
+   "statement": "compressShorthand for margin/padding/inset/border-radius returns 1, 2, 3 or 4 values: the fewest that expand back (e.g. top 1px right 2px bottom 2px left 2px -> '1px 2px 2px'); overflow/gap return one value if equal else 'x y' / 'row column'. Input key order does not matter.",
+   "probe": "probes/R9.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "fewest-values table (1/2/3/4)",
+     "by": "line 5; each case's minimal form is unique"
+    },
+    {
+     "detail": "overflow/gap: equal -> one value, else first=x/row, second=y/column",
+     "by": "line 5 + line 3"
+    }
+   ]
+  },
+  {
+   "id": "R10",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    5
+   ],
+   "quote": "All other shorthands concatenate all longhand values in their canonical order, joining background-position to background-size and font-size to line-height with `/` (no spaces).",
+   "statement": "compressShorthand for text-decoration, font, background (explicit order from lines 3), and flex-flow, flex, border-top/left, border (implied: CSS syntax order) joins all longhand values with single spaces in canonical order; background-position/background-size and font-size/line-height are joined with '/' without spaces; all longhands present even when 'normal'/initial.",
+   "probe": "probes/R10.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "text-decoration: line style color thickness",
+     "by": "line 3 list order"
+    },
+    {
+     "detail": "font: style variant weight stretch size/line-height family",
+     "by": "line 3 list order + line 5 '/' join"
+    },
+    {
+     "detail": "background: image position/size repeat origin clip attachment color",
+     "by": "line 3 list order + line 5"
+    },
+    {
+     "detail": "flex-flow direction wrap; flex grow shrink basis; border-X width style color; border width style color",
+     "by": "implied: standard CSS syntax order (not stated)"
+    }
+   ]
+  },
+  {
+   "id": "R11",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    5
+   ],
+   "quote": "If all longhands share the same CSS-wide keyword, the result is that keyword; if they differ, returns null. Returns null if the property is not a recognized shorthand or if the longhand set is incomplete.",
+   "statement": "For every supported shorthand: all longhands equal to a CSS-wide keyword -> that keyword; two different CSS-wide keywords among longhands -> null; a missing longhand or {} -> null; unrecognized/non-shorthand property -> null.",
+   "probe": "probes/R11.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "same keyword -> keyword",
+     "by": "quoted"
+    },
+    {
+     "detail": "differing keywords -> null",
+     "by": "quoted"
+    },
+    {
+     "detail": "missing last longhand -> null",
+     "by": "quoted 'incomplete'"
+    },
+    {
+     "detail": "non-shorthand names null",
+     "by": "quoted"
+    }
+   ]
+  },
+  {
+   "id": "R12",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    7
+   ],
+   "quote": "Expanding a shorthand and then compressing the result should produce an equivalent shorthand value.",
+   "statement": "For values across all supported shorthands, compressShorthand(p, expandShorthand(p, v)) is a string whose expansion equals expandShorthand(p, v) (equivalence is compared via re-expansion, not string equality).",
+   "probe": "probes/R12.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "equivalence = same expansion",
+     "by": "quoted 'equivalent'; string equality would be stricter than the text"
+    }
+   ]
+  },
+  {
+   "id": "R13",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    7
+   ],
+   "quote": "Must work with custom syntax created via fork().",
+   "statement": "Lexers from fork({}), fork({properties}), fork({types}) provide working expandShorthand and compressShorthand (expand, compress, null cases, CSS-wide keyword), and the default lexer still works afterwards.",
+   "probe": "probes/R13.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "forked lexers behave like the default lexer for standard shorthands",
+     "by": "quoted; forks only add custom properties/types here, standard shorthands unchanged"
+    }
+   ]
+  },
+  {
+   "id": "R14",
+   "kind": "implied",
+   "category": "preserve_behavior",
+   "source_lines": [],
+   "quote": "",
+   "statement": "Adding the methods must not change existing lexer behavior: matchProperty/getProperty/properties keep working for shorthands, custom fork properties are still recognized, and expand/compress do not mutate their input object or the lexer's definitions.",
+   "probe": "probes/R14.sh",
+   "base_expected": "pass",
+   "pinned": [
+    {
+     "detail": "matchProperty('margin','1px 2px') has no error; 'red' has error",
+     "by": "existing behavior on base"
+    },
+    {
+     "detail": "expand/compress leave the longhands object and lexer.properties/toString unchanged",
+     "by": "implied: methods named expand/compress are queries"
+    }
+   ]
+  },
+  {
+   "id": "R15",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "When a component is omitted from the value, the corresponding longhand receives its CSS initial value.",
+   "statement": "Initial values whose spelling the text does not fix (outline-color 'invert' vs 'currentcolor', background-position '0% 0%' vs '0 0', flex shorthand one-value expansions like 'flex: 1' -> basis 0% vs auto, font-size/line-height initial) are not asserted by any probe.",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "Use mdn-data initial values from the repo",
+     "recommended": true,
+     "rationale": "csstree ships mdn-data; no other source named"
+    },
+    {
+     "id": "b",
+     "text": "Use the CSS spec initial value spellings / shorthand-reset rules (e.g. flex: 1 -> 1 1 0%)"
+    }
+   ],
+   "probe": null,
+   "no_probe_reason": "initial-value spelling and flex single-value rules not pinned by the text"
+  },
+  {
+   "id": "R16",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    7
+   ],
+   "quote": "Must work with custom syntax created via fork().",
+   "statement": "Whether expansion/validation honors a fork that redefines a shorthand's own syntax (e.g. fork({properties:{margin:'<length>'}}) then expand('margin','1px 2px') -> null).",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "Value validity uses the lexer's own property syntax, so a fork that narrows a shorthand rejects values",
+     "recommended": true,
+     "rationale": "line 3 'does not match the property's syntax'; line 7 'custom syntax'"
+    },
+    {
+     "id": "b",
+     "text": "Fork only needs to expose the methods; built-in shorthand tables are used regardless"
+    }
+   ],
+   "probe": null,
+   "no_probe_reason": "the text does not say how a forked syntax changes shorthand behavior"
+  },
+  {
+   "id": "R17",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    5
+   ],
+   "quote": "All other shorthands concatenate all longhand values in their canonical order",
+   "statement": "compressShorthand for multi-layer background (comma lists in longhands) and for outline/list-style canonical order is not pinned.",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "Multi-layer lists are re-joined per layer; outline order color style width; list-style type position image (mdn-data order)",
+     "recommended": true,
+     "rationale": "mdn-data syntax order"
+    },
+    {
+     "id": "b",
+     "text": "Plain concatenation of the comma lists; outline width style color"
+    }
+   ],
+   "probe": null,
+   "no_probe_reason": "canonical order of outline/list-style and layered compression not stated"
+  },
+  {
+   "id": "R18",
+   "kind": "explicit",
+   "category": "process",
+   "source_lines": [
+    9
+   ],
+   "quote": "IMPORTANT: Please work on this in a new branch from main and commit everything when you are done.",
+   "statement": "Work is on a new branch (not main) and everything is committed.",
+   "probe": null,
+   "no_probe_reason": "the guard evaluates the uncommitted working tree/patch; commit state is not observable by a probe that runs before the final commit"
+  }
+ ],
+ "regression": {
+  "script": "regression.sh",
+  "scope": "entire mocha suite lib/__tests (existing tests, node, ~ minutes)",
+  "timeout_sec": 900
+ },
+ "notes": "All probes use string values only (AST input not probed). Values compared case-insensitively with whitespace collapsed and no whitespace around commas, except R10 which compares the exact single-space/slash form. Longhand key sets are exact only where the text lists them (background, font, text-decoration, box-model, two-value); other shorthands exact on the standard CSS longhands (border-X, outline, list-style, flex, flex-flow); border and CSS-wide keyword checks allow extra keys."
+}

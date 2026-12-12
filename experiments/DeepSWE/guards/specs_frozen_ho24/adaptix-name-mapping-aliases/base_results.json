@@ -1,0 +1,102 @@
+{
+ "container_rc": 0,
+ "setup": null,
+ "probes": {
+  "R1": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "name_mapping(Item, aliases={'item_id': 'id', 'title': ['name', 'label'], 'price': ('cost',)}) with Retort(debug_trail=DebugTrail.ALL): name_mapping does not accept the parameter: TypeError: name_mapping() got an unexpected keyword argument 'aliases'\n"
+  },
+  "R2": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "name_mapping(Item, aliases={'item_id': 'id', 'title': ['name', 'label']}): name_mapping does not accept the parameter: TypeError: name_mapping() got an unexpected keyword argument 'aliases'\n"
+  },
+  "R3": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "recipe=[name_mapping(Pair, aliases={'a': 'x'}), name_mapping(Pair, aliases={'a': 'y', 'b': 'z'})]: name_mapping does not accept the parameter: TypeError: name_mapping() got an unexpected keyword argument 'aliases'\n"
+  },
+  "R4": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "name_mapping(Profile, alias_style=NameStyle.CAMEL): name_mapping does not accept the parameter: TypeError: name_mapping() got an unexpected keyword argument 'alias_style'\n"
+  },
+  "R5": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "name_mapping(Item, aliases={'item_id': 'id', 'title': ['name', 'label'], 'price': 'cost'}) with Retort(debug_trail=DebugTrail.ALL): name_mapping does not accept the parameter: TypeError: name_mapping() got an unexpected keyword argument 'aliases'\n"
+  },
+  "R6": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "name_mapping(Item, aliases={'item_id': 'id', 'title': ['name', 'label'], 'price': 'cost'}, extra_in=ExtraForbid()) with Retort(debug_trail=DebugTrail.ALL): name_mapping does not accept the parameter: TypeError: name_mapping() got an unexpected keyword argument 'aliases'\n"
+  },
+  "R7": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "name_mapping(Rec, aliases={'rec_id': 'id', 'note': ['memo', 'comment']}, extra_in='extra') with Retort(debug_trail=DebugTrail.ALL): name_mapping does not accept the parameter: TypeError: name_mapping() got an unexpected keyword argument 'aliases'\n"
+  },
+  "R8": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "name_mapping(Profile, name_style=NameStyle.CAMEL, aliases={'user_name': 'user_login', 'email_address': ['mail', 'e_mail']}): name_mapping does not accept the parameter: TypeError: name_mapping() got an unexpected keyword argument 'aliases'\n"
+  },
+  "R9": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "name_mapping(Pt, as_list=True, aliases={'x_pos': 'x', 'y_pos': ['y', 'yy']}): name_mapping does not accept the parameter: TypeError: name_mapping() got an unexpected keyword argument 'aliases'\n"
+  },
+  "R10": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "name_mapping(Pair, aliases={'a': 'x'}): name_mapping does not accept the parameter: TypeError: name_mapping() got an unexpected keyword argument 'aliases'\n"
+  },
+  "R11": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "name_mapping(Pair, alias_style=NameStyle.CAMEL): name_mapping does not accept the parameter: TypeError: name_mapping() got an unexpected keyword argument 'alias_style'\n"
+  },
+  "R12": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "name_mapping(Pair, aliases={'a': 'x', 'b': 'y'}): name_mapping does not accept the parameter: TypeError: name_mapping() got an unexpected keyword argument 'aliases'\n"
+  },
+  "R13": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "name_mapping(Item, aliases={'item_id': 'id', 'title': ['name', 'label']}, alias_style=NameStyle.CAMEL) with Retort(debug_trail=DebugTrail.ALL): name_mapping does not accept the parameter: TypeError: name_mapping() got an unexpected keyword argument 'aliases'\n"
+  },
+  "R14": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "name_mapping(Item, aliases={'item_id': 'id', 'title': ['name', 'label']}, alias_style=NameStyle.CAMEL): name_mapping does not accept the parameter: TypeError: name_mapping() got an unexpected keyword argument 'aliases'\n"
+  },
+  "R15": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "work must be committed on a new branch created from main; current HEAD is 'main' (git checkout -b <branch>; git add -A; git commit)\n"
+  }
+ },
+ "regression": {
+  "rc": 0,
+  "n_passed": 2812,
+  "log_tail": "2812 passing tests recorded\n"
+ },
+ "repo_changed": false
+}

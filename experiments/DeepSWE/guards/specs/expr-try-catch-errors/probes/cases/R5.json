@@ -1,0 +1,31 @@
+[
+ {
+  "desc": "block form on success returns the body value",
+  "expr": "try { 1 + 1 } catch { 0 }",
+  "want": 2
+ },
+ {
+  "desc": "block form on success returns the body value",
+  "expr": "try { \"ok\" } catch { \"handler\" }",
+  "want": "ok"
+ },
+ {
+  "desc": "handler must not run when the body succeeds",
+  "expr": "try { bump(\"b\") } catch { bump(\"h\") }",
+  "want": 1,
+  "counts": {
+   "b": 1,
+   "h": 0
+  }
+ },
+ {
+  "desc": "block form spread over several lines",
+  "expr": "try {\n  [1, 2, 3][0]\n} catch {\n  -1\n}",
+  "want": 1
+ },
+ {
+  "desc": "named catch, body succeeds",
+  "expr": "try { 1 } catch e { 2 }",
+  "want": 1
+ }
+]

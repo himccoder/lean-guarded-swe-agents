@@ -1,0 +1,92 @@
+package database_test
+
+import (
+	"context"
+	"io/fs"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"github.com/getarcaneapp/arcane/backend/internal/database"
+	"github.com/getarcaneapp/arcane/backend/internal/models"
+	"github.com/getarcaneapp/arcane/backend/resources"
+)
+
+func TestGuardR2(t *testing.T) {
+	for _, p := range []string{"sqlite", "postgres"} {
+		for _, d := range []string{"up", "down"} {
+			m, _ := fs.Glob(resources.FS, "migrations/"+p+"/041_*."+d+".sql")
+			if len(m) != 1 {
+				t.Errorf("VIOLATION: expected exactly one embedded migrations/%s/041_*.%s.sql file, found %v", p, d, m)
+			}
+		}
+	}
+	if t.Failed() {
+		return
+	}
+	for _, p := range []string{"sqlite", "postgres"} {
+		all, _ := fs.Glob(resources.FS, "migrations/"+p+"/041_*.sql")
+		if len(all) != 2 {
+			t.Errorf("VIOLATION: migrations/%s has %d files numbered 041, expected 2 (up+down)", p, len(all))
+		}
+		b, _ := fs.ReadFile(resources.FS, "migrations/"+p+"/041_"+suffix(t, p)+".up.sql")
+		if len(b) == 0 {
+			t.Errorf("VIOLATION: migrations/%s 041 up file is empty", p)
+		}
+	}
+	ctx := context.Background()
+	dsn := "file:" + filepath.Join(t.TempDir(), "mig.db")
+	db, err := database.Initialize(ctx, dsn, database.MigrationOptions{})
+	if err != nil {
+		t.Fatalf("VIOLATION: applying all embedded sqlite migrations (incl. 041) failed: %v", err)
+	}
+	defer db.Close()
+	for _, tbl := range []string{"environment_baselines", "drift_records", "compliance_snapshots"} {
+		if !db.Migrator().HasTable(tbl) {
+			t.Errorf("VIOLATION: after sqlite migrations table %q does not exist", tbl)
+		}
+	}
+	now := time.Now()
+	b := models.EnvironmentBaseline{EnvironmentID: "e", Name: "n", CapturedAt: now, ContainerCount: 1, IsActive: true}
+	_ = b.SetContainerConfigs(map[string]models.ContainerConfig{"a": {Image: "x"}})
+	if err := db.WithContext(ctx).Create(&b).Error; err != nil {
+		t.Errorf("VIOLATION: inserting EnvironmentBaseline into the migrated sqlite schema failed: %v", err)
+	}
+	d := models.DriftRecord{BaselineID: b.ID, EnvironmentID: "e", ContainerName: "a", DriftType: "image_changed", Severity: "critical", Status: "detected", DetectedAt: now}
+	if err := db.WithContext(ctx).Create(&d).Error; err != nil {
+		t.Errorf("VIOLATION: inserting DriftRecord into the migrated sqlite schema failed: %v", err)
+	}
+	s := models.ComplianceSnapshot{EnvironmentID: "e", BaselineID: b.ID, TotalContainers: 1, ComplianceScore: 50}
+	if err := db.WithContext(ctx).Create(&s).Error; err != nil {
+		t.Errorf("VIOLATION: inserting ComplianceSnapshot into the migrated sqlite schema failed: %v", err)
+	}
+	var back models.EnvironmentBaseline
+	if err := db.WithContext(ctx).First(&back, "id = ?", b.ID).Error; err != nil {
+		t.Errorf("VIOLATION: reading EnvironmentBaseline back: %v", err)
+	} else if c, err := back.GetContainerConfigs(); err != nil || c["a"].Image != "x" {
+		t.Errorf("VIOLATION: container_configs did not round-trip through the migrated schema: %v %v", c, err)
+	}
+	// down migration SQL must be executable and remove the tables
+	down, _ := fs.Glob(resources.FS, "migrations/sqlite/041_*.down.sql")
+	if len(down) == 1 {
+		sql, _ := fs.ReadFile(resources.FS, down[0])
+		if err := db.Exec(string(sql)).Error; err != nil {
+			t.Errorf("VIOLATION: sqlite 041 down migration failed to execute: %v", err)
+		} else {
+			for _, tbl := range []string{"environment_baselines", "drift_records", "compliance_snapshots"} {
+				if db.Migrator().HasTable(tbl) {
+					t.Errorf("VIOLATION: sqlite 041 down migration did not drop table %q", tbl)
+				}
+			}
+		}
+	}
+}
+
+func suffix(t *testing.T, p string) string {
+	m, _ := fs.Glob(resources.FS, "migrations/"+p+"/041_*.up.sql")
+	if len(m) != 1 {
+		return "missing"
+	}
+	base := filepath.Base(m[0])
+	return base[len("041_") : len(base)-len(".up.sql")]
+}

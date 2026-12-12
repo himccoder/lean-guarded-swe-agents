@@ -1,0 +1,35 @@
+[
+ {
+  "desc": "try() on success returns the expression result",
+  "expr": "try(1 + 1, 0)",
+  "want": 2
+ },
+ {
+  "desc": "try() on success returns the expression result",
+  "expr": "try(\"a\" + \"b\", \"fb\")",
+  "want": "ab"
+ },
+ {
+  "desc": "try() on success returns the expression result",
+  "expr": "try([1, 2, 3][1], -1)",
+  "want": 2
+ },
+ {
+  "desc": "a successful nil result is returned, not the fallback",
+  "expr": "try(nil, 5)",
+  "want": null
+ },
+ {
+  "desc": "a successful false result is returned, not the fallback",
+  "expr": "try(false, true)",
+  "want": false
+ },
+ {
+  "desc": "try() on success returns the expression result",
+  "expr": "try(flaky(\"a\", 1), 0)",
+  "want": 1,
+  "counts": {
+   "a": 1
+  }
+ }
+]

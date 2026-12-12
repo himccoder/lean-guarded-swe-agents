@@ -1,0 +1,66 @@
+package zzguard
+
+// R1: the public API shapes stated in the task (compile-time), plus experimental.NewSnapshotCoordinator delegation.
+
+import (
+	"reflect"
+	"testing"
+
+	"github.com/tetratelabs/wazero/api"
+	"github.com/tetratelabs/wazero/experimental"
+	"github.com/tetratelabs/wazero/experimental/snapshot"
+)
+
+var (
+	_ func() *snapshot.Coordinator                                                       = snapshot.NewCoordinator
+	_ func(*snapshot.Coordinator, ...api.Module) (snapshot.Snapshot, error)                = (*snapshot.Coordinator).CaptureSnapshot
+	_ func(*snapshot.Coordinator, snapshot.Snapshot, ...api.Module) (snapshot.Snapshot, error) = (*snapshot.Coordinator).CaptureIncremental
+	_ func(*snapshot.Coordinator, snapshot.Snapshot, ...api.Module) error                  = (*snapshot.Coordinator).RestoreSnapshot
+	_ func(snapshot.Snapshot) [][]byte                                                     = snapshot.Snapshot.Data
+	_ func(snapshot.Snapshot) []byte                                                       = snapshot.Snapshot.CompressedData
+	_ func(snapshot.Snapshot) uint64                                                       = snapshot.Snapshot.Version
+	_ func(snapshot.Snapshot) map[string]string                                            = snapshot.Snapshot.Tags
+	_ func(snapshot.Snapshot, string, string)                                              = snapshot.Snapshot.SetTag
+	_ func(snapshot.Snapshot, snapshot.Snapshot) []snapshot.DiffEntry                      = snapshot.Snapshot.Compare
+	_ func(string, *snapshot.Coordinator)                                                  = snapshot.Register
+	_ func(string) (*snapshot.Coordinator, bool)                                           = snapshot.Get
+	_ func(string)                                                                         = snapshot.Unregister
+	_ func() *snapshot.Chain                                                               = snapshot.NewChain
+	_ func(snapshot.Snapshot) ([]byte, error)                                              = snapshot.MarshalSnapshot
+	_ func([]byte) (snapshot.Snapshot, error)                                              = snapshot.UnmarshalSnapshot
+	_ func() *snapshot.Coordinator                                                         = experimental.NewSnapshotCoordinator
+)
+
+func TestR1(t *testing.T) {
+	what := "checking API shapes"
+	defer guardRecover(t, &what)
+
+	if k := reflect.TypeOf((*snapshot.Snapshot)(nil)).Elem().Kind(); k != reflect.Interface {
+		violation(t, "snapshot.Snapshot must be a Go interface, got kind %v", k)
+	}
+	if k := reflect.TypeOf((*snapshot.Coordinator)(nil)).Elem().Kind(); k != reflect.Struct {
+		violation(t, "snapshot.Coordinator must be a struct, got kind %v", k)
+	}
+	d := snapshot.DiffEntry{Offset: 1, OldValue: 2, NewValue: 3}
+	var off uint32 = d.Offset
+	var ov, nv byte = d.OldValue, d.NewValue
+	_, _, _ = off, ov, nv
+
+	e := newEnv(t)
+	m := e.mod(1)
+	what = "calling experimental.NewSnapshotCoordinator()"
+	c := experimental.NewSnapshotCoordinator()
+	if c == nil {
+		violation(t, "experimental.NewSnapshotCoordinator() returned nil")
+		return
+	}
+	what = "calling CaptureSnapshot on a coordinator from experimental.NewSnapshotCoordinator()"
+	s, err := c.CaptureSnapshot(m)
+	if err != nil || s == nil {
+		violation(t, "experimental.NewSnapshotCoordinator().CaptureSnapshot(m) returned %s, want a snapshot", errStr(err))
+		return
+	}
+	if v := s.Version(); v != 1 {
+		violation(t, "first snapshot of a coordinator from experimental.NewSnapshotCoordinator() has Version() %d, want 1", v)
+	}
+}

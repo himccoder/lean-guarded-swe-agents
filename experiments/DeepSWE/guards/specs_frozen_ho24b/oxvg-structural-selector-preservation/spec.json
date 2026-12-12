@@ -1,0 +1,234 @@
+{
+ "task": "oxvg-structural-selector-preservation",
+ "version": 2,
+ "language": "rust",
+ "summary": "The oxvg optimiser rewrites SVG documents; jobs such as collapseGroups flatten <g> elements, which breaks stylesheet selectors that depend on the document structure (child/descendant/sibling combinators, :first-child etc.). The change makes rewrites keep the elements implicated by such selectors (as anchor or target), determined from the structure before the rewrite, while unrelated parts of the document are still optimised. No new public API: Jobs::run behavior changes.",
+ "setup": "probes/setup.sh",
+ "requirements": [
+  {
+   "id": "R0",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    1
+   ],
+   "quote": "The optimizer must preserve existing matching behavior for structure-dependent rules.",
+   "statement": "The workspace builds (cargo test -p oxvg_optimiser compiles) and the simplest case holds: with a stylesheet `g > path{fill:red}` and `<g><path/></g>`, running the collapseGroups job keeps the path as a child of a <g>, as it matched before the rewrite. Exit 1 on a build failure, a crash, or the group being flattened.",
+   "probe": "probes/R0.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "`<g><path/></g>` with rule `g > path` must still have a path child of a g after collapseGroups",
+     "by": "line 1: preserve existing matching behavior for structure-dependent rules; the path matched `g > path` before"
+    },
+    {
+     "detail": "entry point is Jobs (collapseGroups) run through the public optimiser API",
+     "by": "pre-existing public API"
+    }
+   ]
+  },
+  {
+   "id": "R1a",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    1,
+    3,
+    5
+   ],
+   "quote": "The implicated element may be the selector target itself or an anchor whose relationship to elements outside its subtree affects matching.",
+   "statement": "collapseGroups (the job that flattens <g>) must not flatten a group that acts as an anchor of a structural selector: child (`g > path`), descendant (`g path`), adjacent (`g + path`) and general (`g ~ path`) sibling combinators, a group that is the later sibling (`path + g`), a group carrying attributes that would be moved to its child, and a group with several children. After optimisation the elements must still stand in the same relationship (a g parent/ancestor of path, g directly/eventually followed by path, path directly preceding g).",
+   "probe": "probes/R1a.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "after optimisation a path is still a child of a <g> (child combinator, with 1 or 2 children and with group attributes)",
+     "by": "line 1,3: matching must be preserved; any rewrite keeping the match keeps a g parent"
+    },
+    {
+     "detail": "descendant: path still has a <g> ancestor",
+     "by": "line 1 (matching preserved); a g ancestor is the only way `g path` still matches"
+    },
+    {
+     "detail": "sibling cases: a <g> is still followed by sibling <path> (adjacent / later)",
+     "by": "line 1: `g + path` / `g ~ path` match only with such a g"
+    },
+    {
+     "detail": "`path + g`: a <g> directly follows a <path>",
+     "by": "line 5: the implicated element may be the selector target itself"
+    }
+   ]
+  },
+  {
+   "id": "R1b",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    5
+   ],
+   "quote": "The implicated element may be the selector target itself or an anchor whose relationship to elements outside its subtree affects matching.",
+   "statement": "A group that is the target of a structural pseudo-class selector (`g:first-child`, `g:nth-child(2)`, `g:last-child`, `symbol > g:only-child`) must not be flattened by collapseGroups; the group remains at the same position among its siblings.",
+   "probe": "probes/R1b.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "g remains the first / second / last child of svg, or the only child of its symbol",
+     "by": "line 5: implicated element may be the selector target itself; matching preserved (line 1). Style element is placed after the groups so positions are unambiguous"
+    }
+   ]
+  },
+  {
+   "id": "R1c",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "That implication must be determined from the structure and selector anchors that exist before the rewrite, because flattening or moving an implicated container can erase the very evidence that the selector depends on.",
+   "statement": "The decision uses the structure as it was before the rewrite: nested groups where flattening the inner group first would erase the evidence (`g > g > path`, `g > g + path`, also with attributes on the groups) keep both relationships matching after collapseGroups.",
+   "probe": "probes/R1c.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "`g > g > path`: path remains a child of a g that is a child of a g",
+     "by": "line 3: implication determined from structure before the rewrite; matching preserved"
+    },
+    {
+     "detail": "`g > g + path`: a g still directly followed by a sibling path",
+     "by": "line 3 / line 1 (same reasoning)"
+    }
+   ]
+  },
+  {
+   "id": "R2",
+   "kind": "implied",
+   "category": "preserve_behavior",
+   "source_lines": [
+    1
+   ],
+   "quote": "The optimizer must preserve existing matching behavior for structure-dependent rules.",
+   "statement": "The default optimiser pipeline (all default jobs, not only collapseGroups) preserves the same selector relationships as R1a-R1c. A case is skipped when another job consumed the stylesheet rule (e.g. inlined it), since nothing then depends on the structure.",
+   "probe": "probes/R2.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "same structural expectations as R1a/R1c/R1b for the child, descendant, adjacent, first-child, nested and attribute cases",
+     "by": "line 1: 'The optimizer must preserve existing matching behavior' is about the whole optimizer; cases skipped if the rule no longer exists"
+    }
+   ]
+  },
+  {
+   "id": "R3",
+   "kind": "explicit",
+   "category": "preserve_behavior",
+   "source_lines": [
+    4
+   ],
+   "quote": "Protection should apply only where the full selector relationship is implicated, not merely where one piece of that selector appears nearby.",
+   "statement": "A stylesheet that contains no structure-sensitive relationship involving a group must not prevent collapseGroups from flattening it: no stylesheet, class-only rule, type-only rule, `g > circle` when the group holds only paths, `g + circle` when there is no circle.",
+   "probe": "probes/R3.sh",
+   "base_expected": "pass",
+   "pinned": [
+    {
+     "detail": "group with only a path child is flattened (zero g left) in each case",
+     "by": "line 4: protection only where the full selector relationship is implicated, not where one piece appears nearby; line 2: unrelated parts must remain optimizable; base collapseGroups already flattens them"
+    }
+   ]
+  },
+  {
+   "id": "R4",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    2,
+    4
+   ],
+   "quote": "Only the specific element or relationship implicated by a structure-sensitive selector should block a rewrite; unrelated parts of the same document must remain optimizable.",
+   "statement": "In one document with `g > circle{...}`, the group holding a circle is kept while an unrelated group holding only a path is still flattened.",
+   "probe": "probes/R4.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "exactly: a g with circle child remains; no g with path child remains",
+     "by": "line 2: only the implicated element blocks, unrelated parts remain optimizable; line 4: `g` alone nearby (path group) is not the full relationship"
+    }
+   ]
+  },
+  {
+   "id": "R5",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    1,
+    3
+   ],
+   "quote": "That implication must be determined from the structure and selector anchors that exist before the rewrite, because flattening or moving an implicated container can erase the very evidence that the selector depends on.",
+   "statement": "Jobs other than collapseGroups that remove or move elements (e.g. removeEmptyContainers) also keep structural selector relationships: an empty `<g/>` directly before a path with rule `g + path` is kept by removeEmptyContainers. Advisory only.",
+   "probe": "probes/R5.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "an empty g followed by a path remains with removeEmptyContainers",
+     "by": "ambiguous: only line 1 (general 'optimizer'); flagged as ambiguous"
+    }
+   ],
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "Every rewrite job that removes or moves an element must respect selector anchors, including removeEmptyContainers.",
+     "recommended": true,
+     "rationale": "line 1 speaks of 'the optimizer' preserving matching generally"
+    },
+    {
+     "id": "b",
+     "text": "Only the jobs that flatten or move containers (collapseGroups, move* jobs) must respect them; removing empty elements is out of scope.",
+     "rationale": "line 3 names only 'flattening or moving'"
+    }
+   ]
+  },
+  {
+   "id": "R6",
+   "kind": "explicit",
+   "category": "process",
+   "source_lines": [
+    7
+   ],
+   "quote": "IMPORTANT: Please work on this in a new branch from main and commit everything when you are done.",
+   "statement": "Work on a new branch from main and commit everything.",
+   "probe": null,
+   "no_probe_reason": "Git state is not part of the diff, so it cannot be validated against the mock patch; the guard's own flow handles submission."
+  },
+  {
+   "id": "R7",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "That implication must be determined from the structure and selector anchors that exist before the rewrite, because flattening or moving an implicated container can erase the very evidence that the selector depends on.",
+   "statement": "Moving a container (e.g. via moveElemsAttrsToGroup / moveGroupAttrsToElems) must keep implicated structure. These jobs do not change parent/child relations of elements today (the former already skips documents with a stylesheet).",
+   "probe": null,
+   "no_probe_reason": "No existing job relocates elements in a way the text pins; nothing reliable to probe.",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "No extra behavior required for attribute-moving jobs beyond keeping element structure.",
+     "recommended": true,
+     "rationale": "they only move attributes"
+    },
+    {
+     "id": "b",
+     "text": "Some job should be changed to avoid moving containers.",
+     "rationale": "line 3 says 'moving'"
+    }
+   ]
+  }
+ ],
+ "regression": {
+  "script": "regression.sh",
+  "scope": "all unit and snapshot tests of crates/oxvg_optimiser (cargo nextest, release build, as the task's verifier does)",
+  "timeout_sec": 1200,
+  "expected_changes": []
+ },
+ "notes": "Probes drive Jobs::run through a generated integration test (probes/zz_guard_runner.rs, copied into crates/oxvg_optimiser/tests during setup.sh and removed afterwards) and inspect the output XML structurally. The text names no interface, so the check is on structure only. Selector matching is approximated by hand-picked cases rather than a real selector engine. Which jobs besides collapseGroups must be protected is unpinned (R5). R6 (branch/commit) is not probed because git state is not in the mock patch."
+}

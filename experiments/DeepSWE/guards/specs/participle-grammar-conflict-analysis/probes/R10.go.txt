@@ -1,0 +1,75 @@
+//go:build analyze
+
+package participle_test
+
+import (
+	"fmt"
+	"strings"
+	"testing"
+
+	"github.com/alecthomas/participle/v2"
+)
+
+type ZgZGIDDup struct {
+	A string `@Ident | @Ident`
+}
+type ZgZGIDOpt struct {
+	A string `@Ident?`
+	B string `@Ident`
+}
+
+func TestZGZGID_R10(t *testing.T) {
+	zgZGID_try("options", func() {
+		p, err := participle.Build[ZgZGIDDup]()
+		if err != nil {
+			zgZGID_n("Build failed: %v", err)
+			return
+		}
+		base, err := p.Analyze()
+		if err != nil || base == nil {
+			zgZGID_n("Analyze failed: (%v, %v)", base, err)
+			return
+		}
+		ff, un := zgZGID_cnt(base, participle.ConflictFirstFirst), zgZGID_cnt(base, participle.ConflictUnreachable)
+		if ff == 0 || un == 0 {
+			zgZGID_n("`@Ident | @Ident` did not report both first/first and unreachable (%s); cannot test suppression", zgZGID_dump(base))
+			return
+		}
+		same, err := p.AnalyzeWithOptions()
+		if err != nil || same == nil || len(same.Conflicts) != len(base.Conflicts) {
+			zgZGID_v("AnalyzeWithOptions() with no options should give the same report as Analyze() (%d conflicts), got (%v, %v)", len(base.Conflicts), same, err)
+		}
+		r1, err := p.AnalyzeWithOptions(participle.SuppressConflictType(participle.ConflictFirstFirst))
+		if err != nil || r1 == nil {
+			zgZGID_v("AnalyzeWithOptions(SuppressConflictType(ConflictFirstFirst)) returned (%v, %v)", r1, err)
+		} else {
+			if zgZGID_cnt(r1, participle.ConflictFirstFirst) != 0 {
+				zgZGID_v("SuppressConflictType(ConflictFirstFirst) should remove all first/first conflicts, got: %s", zgZGID_dump(r1))
+			}
+			if zgZGID_cnt(r1, participle.ConflictUnreachable) != un {
+				zgZGID_v("SuppressConflictType(ConflictFirstFirst) must keep the %d unreachable conflict(s), got: %s", un, zgZGID_dump(r1))
+			}
+		}
+		r2, err := p.AnalyzeWithOptions(participle.SuppressConflictType(participle.ConflictFirstFirst), participle.SuppressConflictType(participle.ConflictUnreachable))
+		if err != nil || r2 == nil {
+			zgZGID_v("AnalyzeWithOptions with two SuppressConflictType options returned (%v, %v)", r2, err)
+		} else if len(r2.Conflicts) != 0 || !r2.IsClean() {
+			zgZGID_v("suppressing first/first and unreachable on `@Ident | @Ident` should leave no conflicts, got: %s", zgZGID_dump(r2))
+		}
+		r3, err := p.AnalyzeWithOptions(participle.SuppressConflictType(participle.ConflictFirstFollow))
+		if err != nil || r3 == nil || len(r3.Conflicts) != len(base.Conflicts) {
+			zgZGID_v("suppressing a type that does not occur (first/follow) must not change the report (%d conflicts), got (%v, %v)", len(base.Conflicts), r3, err)
+		}
+		po, err := participle.Build[ZgZGIDOpt]()
+		if err != nil {
+			zgZGID_n("Build failed: %v", err)
+			return
+		}
+		r4, err := po.AnalyzeWithOptions(participle.SuppressConflictType(participle.ConflictFirstFollow))
+		if err != nil || r4 == nil {
+			zgZGID_v("AnalyzeWithOptions(SuppressConflictType(ConflictFirstFollow)) returned (%v, %v)", r4, err)
+		} else if zgZGID_cnt(r4, participle.ConflictFirstFollow) != 0 {
+			zgZGID_v("SuppressConflictType(ConflictFirstFollow) should remove first/follow conflicts, got: %s", zgZGID_dump(r4))
+		}
+	})
+}

@@ -1,0 +1,149 @@
+package promqltest_test
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"math/rand"
+	"os"
+	"reflect"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/prometheus/prometheus/model/labels"
+	"github.com/prometheus/prometheus/promql"
+	"github.com/prometheus/prometheus/promql/promqltest"
+	"github.com/prometheus/prometheus/util/teststorage"
+)
+
+type guardCase struct {
+	Name   string              `json:"name"`
+	Values []string            `json:"values"` // simple case: label "l", values listed in expected ascending order
+	Args   []string            `json:"args"`
+	Rows   []map[string]string `json:"rows"` // explicit rows (each has "id")
+	Expect []string            `json:"expect"` // expected ids ascending
+	Desc   bool                `json:"desc"`
+}
+
+func guardRun(t *testing.T, rows []map[string]string, args []string, fn string) []string {
+	st := teststorage.New(t)
+	defer st.Close()
+	ctx := context.Background()
+	app := st.Appender(ctx)
+	for _, r := range rows {
+		b := labels.NewBuilder(labels.EmptyLabels())
+		b.Set("__name__", "m")
+		for k, v := range r {
+			if v == "" {
+				continue
+			}
+			b.Set(k, v)
+		}
+		if _, err := app.Append(0, b.Labels(), 0, 1); err != nil {
+			t.Fatalf("append: %v", err)
+		}
+	}
+	if err := app.Commit(); err != nil {
+		t.Fatal(err)
+	}
+	eng := promqltest.NewTestEngine(t, false, 0, 100000)
+	qa := make([]string, 0, len(args))
+	for _, a := range args {
+		qa = append(qa, fmt.Sprintf("%q", a))
+	}
+	expr := fmt.Sprintf("%s(m, %s)", fn, strings.Join(qa, ", "))
+	q, err := eng.NewInstantQuery(ctx, st, nil, expr, time.Unix(0, 0))
+	if err != nil {
+		t.Fatalf("query %s: %v", expr, err)
+	}
+	defer q.Close()
+	res := q.Exec(ctx)
+	if res.Err != nil {
+		t.Fatalf("exec %s: %v", expr, res.Err)
+	}
+	vec, err := res.Vector()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out []string
+	for _, s := range vec {
+		out = append(out, s.Metric.Get("id")+"\x00"+s.Metric.Get(args[0]))
+	}
+	return out
+}
+
+func TestGuardSort(t *testing.T) {
+	_ = promql.Sample{}
+	raw, err := os.ReadFile(os.Getenv("GUARD_CASES"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cases []guardCase
+	if err := json.Unmarshal(raw, &cases); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range cases {
+		rows := c.Rows
+		args := c.Args
+		expect := c.Expect
+		if c.Values != nil {
+			args = []string{"l"}
+			rows = nil
+			for i, v := range c.Values {
+				rows = append(rows, map[string]string{"l": v, "id": fmt.Sprint(i)})
+			}
+			expect = nil
+			for i := range c.Values {
+				expect = append(expect, fmt.Sprint(i))
+			}
+		}
+		idval := map[string]string{}
+		for _, r := range rows {
+			idval[r["id"]] = r[args[0]]
+		}
+		show := func(ids []string) string {
+			var p []string
+			for _, id := range ids {
+				p = append(p, fmt.Sprintf("%q", idval[id]))
+			}
+			return "[" + strings.Join(p, ", ") + "]"
+		}
+		for seed := 0; seed < 4; seed++ {
+			in := append([]map[string]string{}, rows...)
+			switch seed {
+			case 0:
+			case 1:
+				for i, j := 0, len(in)-1; i < j; i, j = i+1, j-1 {
+					in[i], in[j] = in[j], in[i]
+				}
+			default:
+				rand.New(rand.NewSource(int64(seed))).Shuffle(len(in), func(i, j int) { in[i], in[j] = in[j], in[i] })
+			}
+			got := guardRun(t, in, args, "sort_by_label")
+			var ids []string
+			for _, g := range got {
+				ids = append(ids, strings.SplitN(g, "\x00", 2)[0])
+			}
+			if !reflect.DeepEqual(ids, expect) {
+				fmt.Printf("GUARD_VIOLATION case %q: sort_by_label(m, %q) expected order %s but got %s\n", c.Name, args, show(expect), show(ids))
+				break
+			}
+			if c.Desc || c.Values != nil {
+				gd := guardRun(t, in, args, "sort_by_label_desc")
+				var dids []string
+				for _, g := range gd {
+					dids = append(dids, strings.SplitN(g, "\x00", 2)[0])
+				}
+				var rev []string
+				for i := len(expect) - 1; i >= 0; i-- {
+					rev = append(rev, expect[i])
+				}
+				if !reflect.DeepEqual(dids, rev) {
+					fmt.Printf("GUARD_VIOLATION case %q: sort_by_label_desc(m, %q) expected exact reverse %s but got %s\n", c.Name, args, show(rev), show(dids))
+					break
+				}
+			}
+		}
+	}
+}

@@ -1,0 +1,93 @@
+{
+ "container_rc": 0,
+ "setup": {
+  "rc": 0,
+  "log_tail": ""
+ },
+ "probes": {
+  "R0": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "probe did not compile (missing or mismatched interface?):\nprobe:24:23: undefined: participle.AnalysisReport\nprobe:25:16: p.Analyze undefined (type *participle.Parser[ZgR0Dup] has no field or method Analyze)\nprobe:36:28: undefined: participle.ConflictFirstFirst\nprobe:44:18: p.AnalyzeWithOptions undefined (type *participle.Parser[ZgR0Dup] has no field or method AnalyzeWithOptions)\n"
+  },
+  "R1": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "probe did not compile (missing or mismatched interface?):\nprobe:20:48: undefined: participle.ConflictFirstFirst\nprobe:21:49: undefined: participle.ConflictFirstFollow\nprobe:22:49: undefined: participle.ConflictUnreachable\nprobe:23:45: undefined: participle.SeverityWarning\n"
+  },
+  "R2": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": ""
+  },
+  "R3": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "probe did not compile (missing or mismatched interface?):\nprobe:48:20: undefined: participle.AnalysisReport\nprobe:52:52: undefined: participle.AnalysisReport\nprobe:67:35: undefined: participle.ConflictFirstFirst\nprobe:75:28: undefined: participle.ConflictFirstFirst\n"
+  },
+  "R4": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "probe did not compile (missing or mismatched interface?):\nprobe:69:20: undefined: participle.AnalysisReport\nprobe:73:52: undefined: participle.AnalysisReport\nprobe:92:35: undefined: participle.ConflictFirstFollow\nprobe:100:28: undefined: participle.ConflictFirstFollow\n"
+  },
+  "R5": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "probe did not compile (missing or mismatched interface?):\nprobe:35:20: undefined: participle.AnalysisReport\nprobe:39:52: undefined: participle.AnalysisReport\nprobe:52:35: undefined: participle.ConflictUnreachable\nprobe:60:28: undefined: participle.ConflictUnreachable\n"
+  },
+  "R6": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "probe did not compile (missing or mismatched interface?):\nprobe:47:44: undefined: participle.AnalysisReport\nprobe:75:74: undefined: participle.AnalysisReport\nprobe:81:14: p.Analyze undefined (type *participle.Parser[G] has no field or method Analyze)\nprobe:93:29: undefined: participle.AnalysisReport\n"
+  },
+  "R7": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "probe did not compile (missing or mismatched interface?):\nprobe:28:26: undefined: participle.AnalysisReport\nprobe:62:27: undefined: participle.SeverityWarning\nprobe:63:29: undefined: participle.ConflictUnreachable\nprobe:64:27: undefined: participle.SeverityError\n"
+  },
+  "R8": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "probe did not compile (missing or mismatched interface?):\nprobe:13:27: undefined: participle.ConflictType\nprobe:13:54: undefined: participle.Severity\nprobe:13:93: undefined: participle.Conflict\nprobe:14:20: undefined: participle.Conflict\n"
+  },
+  "R9": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "probe did not compile (missing or mismatched interface?):\nprobe:13:27: undefined: participle.ConflictType\nprobe:13:82: undefined: participle.Conflict\nprobe:14:20: undefined: participle.SeverityWarning\nprobe:15:21: undefined: participle.ConflictUnreachable\n"
+  },
+  "R10": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "probe did not compile (missing or mismatched interface?):\nprobe:28:18: p.Analyze undefined (type *participle.Parser[ZgR10Dup] has no field or method Analyze)\nprobe:33:40: undefined: participle.ConflictFirstFirst\nprobe:33:88: undefined: participle.ConflictUnreachable\nprobe:38:18: p.AnalyzeWithOptions undefined (type *participle.Parser[ZgR10Dup] has no field or method AnalyzeWithOptions)\n"
+  },
+  "R11": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "StrictMode() must exist without build tags; the probe did not compile:\n./zz_guard_R11_R11a_test.go:17:42: undefined: participle.StrictMode\n"
+  },
+  "R12": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": ""
+  }
+ },
+ "regression": {
+  "rc": 0,
+  "n_passed": 168,
+  "log_tail": ""
+ },
+ "repo_changed": false
+}

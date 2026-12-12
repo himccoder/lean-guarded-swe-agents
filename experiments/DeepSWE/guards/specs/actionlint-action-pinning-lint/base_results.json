@@ -1,0 +1,231 @@
+{
+ "container_rc": 0,
+ "setup": {
+  "rc": 0,
+  "log_tail": "built /tmp/guard/shared/actionlint\n"
+ },
+ "probes": {
+  "R1": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "expected an error of kind \"action-pinning\" at line 6 (step `uses: actions/checkout@main`, not pinned to semver) of .github/workflows/multi.yml [actionlint.yaml {action-pinning: {}}]; action-pinning error lines: []; all kinds reported: \nexpected an error of kind \"action-pinning\" at line 8 (step `uses: acme/tool@v1`, not pinned to semver) of .github/workflows/multi.yml [actionlint.yaml {action-pinning: {}}]; action-pinning error lines: []; all kinds reported: \nexpected an error of kind \"action-pinning\" at line 12 (step `uses: acme/other@latest`, not pinned to semver) of .github/workflows/multi.yml [actionlint.yaml {action-pinning: {}}]; action-pinning error lines: []; all kinds reported: \n"
+  },
+  "R2": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "expected an action-pinning error for reusable workflow call `jobs.call.uses: acme/workflows/.github/workflows/ci.yml@main` (.github/workflows/rw_main.yml) (mutable branch ref) [actionlint.yaml {action-pinning: {}}], but none was reported\nexpected an action-pinning error for reusable workflow call `jobs.call.uses: acme/workflows/.github/workflows/ci.yml@v1` (.github/workflows/rw_major.yml) (default level semver needs vMAJOR.MINOR.PATCH) [actionlint.yaml {action-pinning: {}}], but none was reported\n"
+  },
+  "R3": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "expected an action-pinning error for step `uses: acme/tool@main` (.github/workflows/s_main.yml) (branch name is not vMAJOR.MINOR) [actionlint.yaml {action-pinning: {level: major-minor}}], but none was reported\nexpected an action-pinning error for step `uses: acme/tool@v4` (.github/workflows/s_major.yml) (major-only version is not vMAJOR.MINOR) [actionlint.yaml {action-pinning: {level: major-minor}}], but none was reported\nexpected an action-pinning error for reusable workflow call `jobs.call.uses: acme/wf/.github/workflows/ci.yml@v1` (.github/workflows/r_major.yml) (major-only version is not vMAJOR.MINOR) [actionlint.yaml {action-pinning: {level: major-minor}}], but none was reported\n"
+  },
+  "R4": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "expected an action-pinning error for step `uses: acme/tool@main` (.github/workflows/s_main.yml) (not vMAJOR.MINOR.PATCH) [actionlint.yaml {action-pinning: {level: semver}}], but none was reported\nexpected an action-pinning error for step `uses: acme/tool@v1` (.github/workflows/s_major.yml) (not vMAJOR.MINOR.PATCH) [actionlint.yaml {action-pinning: {level: semver}}], but none was reported\nexpected an action-pinning error for step `uses: acme/tool@v1.2` (.github/workflows/s_mm.yml) (not vMAJOR.MINOR.PATCH) [actionlint.yaml {action-pinning: {level: semver}}], but none was reported\nexpected an action-pinning error for reusable workflow call `jobs.call.uses: acme/wf/.github/workflows/ci.yml@v1.2` (.github/workflows/r_mm.yml) (not vMAJOR.MINOR.PATCH) [actionlint.yaml {action-pinning: {level: semver}}], but none was reported\n"
+  },
+  "R5": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "expected an action-pinning error for step `uses: acme/tool@8E5E7E5AB8B370D6C329EC480221332ADA57F0AB` (.github/workflows/s_upper.yml) (uppercase hex is not a lowercase SHA) [actionlint.yaml {action-pinning: {level: commit-sha}}], but none was reported\nexpected an action-pinning error for step `uses: acme/tool@8e5e7e5` (.github/workflows/s_short.yml) (7-char short SHA) [actionlint.yaml {action-pinning: {level: commit-sha}}], but none was reported\nexpected an action-pinning error for step `uses: acme/tool@8e5e7e5ab8b370d6c329ec480221332ada57f0a` (.github/workflows/s_39.yml) (39 hex chars) [actionlint.yaml {action-pinning: {level: commit-sha}}], but none was reported\nexpected an action-pinning error for step `uses: acme/tool@8e5e7e5ab8b370d6c329ec480221332ada57f0aba` (.github/workflows/s_41.yml) (41 hex chars) [actionlint.yaml {action-pinning: {level: commit-sha}}], but none was reported\n... and 3 more violation(s) of this requirement\n"
+  },
+  "R6": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "expected an action-pinning error for step `uses: acme/tool@v1.2` (.github/workflows/s_mm.yml) (default level semver: vMAJOR.MINOR is not enough) [actionlint.yaml {action-pinning: {}}], but none was reported\nexpected an action-pinning error for step `uses: acme/tool@v3` (.github/workflows/s_major.yml) (default level semver) [actionlint.yaml {action-pinning: {}}], but none was reported\nexpected an action-pinning error for reusable workflow call `jobs.call.uses: acme/wf/.github/workflows/ci.yml@v1.2` (.github/workflows/r_mm.yml) (default level semver: vMAJOR.MINOR is not enough) [actionlint.yaml {action-pinning: {}}], but none was reported\nexpected an action-pinning error for step `uses: acme/tool@v1.2` (.github/workflows/s_mm.yml) (default level semver: vMAJOR.MINOR is not enough) [actionlint.yaml {action-pinning: {allowed-owners: [friend]} (no level)}], but none was reported\n... and 2 more violation(s) of this requirement\n"
+  },
+  "R7": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "expected an action-pinning error for step `uses: acme/tool@main` (.github/workflows/control.yml) (control: mutable ref must be flagged) [actionlint.yaml {action-pinning: {level: major-minor}}], but none was reported\nexpected an action-pinning error for step `uses: acme/tool@v1.2` (.github/workflows/control.yml) (control: v1.2 must be flagged at semver) [actionlint.yaml {action-pinning: {level: semver}}], but none was reported\n"
+  },
+  "R8": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": "OK: requirement holds\n"
+  },
+  "R9": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": "OK: requirement holds\n"
+  },
+  "R10": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "expected an action-pinning error for step `uses: acme/tool@main` (.github/workflows/s_main.yml) (branch ref) [actionlint.yaml {action-pinning: {}}], but none was reported\nexpected an action-pinning error for step `uses: acme/tool@latest` (.github/workflows/s_latest.yml) (mutable ref) [actionlint.yaml {action-pinning: {}}], but none was reported\nexpected an action-pinning error for step `uses: actions/checkout@v4` (.github/workflows/s_co.yml) (major-only tag is not semver) [actionlint.yaml {action-pinning: {}}], but none was reported\nexpected an action-pinning error for reusable workflow call `jobs.call.uses: acme/wf/.github/workflows/ci.yml@main` (.github/workflows/r_main.yml) (branch ref) [actionlint.yaml {action-pinning: {}}], but none was reported\n"
+  },
+  "R11": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "expected an action-pinning error for step `uses: acme/tool@main` (.github/workflows/control.yml) (control: a mutable remote ref must be flagged) [actionlint.yaml {action-pinning: {level: commit-sha}}], but none was reported\nexpected an action-pinning error for step `uses: acme/tool@main` (.github/workflows/control.yml) (control: a mutable remote ref must be flagged) [actionlint.yaml {action-pinning: {level: semver}}], but none was reported\nexpected an action-pinning error for step `uses: acme/tool@main` (.github/workflows/control.yml) (control: a mutable remote ref must be flagged) [actionlint.yaml {action-pinning: {level: major-minor}}], but none was reported\n"
+  },
+  "R12": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "expected an action-pinning error for step `uses: acme/tool@main` (.github/workflows/control.yml) (control: a mutable remote ref must be flagged) [actionlint.yaml {action-pinning: {level: commit-sha}}], but none was reported\nexpected an action-pinning error for step `uses: acme/tool@main` (.github/workflows/control.yml) (control: a mutable remote ref must be flagged) [actionlint.yaml {action-pinning: {level: semver}}], but none was reported\nexpected an action-pinning error for step `uses: acme/tool@main` (.github/workflows/control.yml) (control: a mutable remote ref must be flagged) [actionlint.yaml {action-pinning: {level: major-minor}}], but none was reported\n"
+  },
+  "R13": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "expected an action-pinning error for step `uses: acme/tool@main` (.github/workflows/control.yml) (control: a mutable remote ref must be flagged) [actionlint.yaml {action-pinning: {level: commit-sha}}], but none was reported\nexpected an action-pinning error for step `uses: acme/tool@main` (.github/workflows/control.yml) (control: a mutable remote ref must be flagged) [actionlint.yaml {action-pinning: {level: semver}}], but none was reported\nexpected an action-pinning error for step `uses: acme/tool@main` (.github/workflows/control.yml) (control: a mutable remote ref must be flagged) [actionlint.yaml {action-pinning: {level: major-minor}}], but none was reported\n"
+  },
+  "R14": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "expected an action-pinning error for step `uses: acme/tool@${{ matrix.ref }}` (.github/workflows/s_dyn.yml) [actionlint.yaml {action-pinning: {}}] (ref is a dynamic expression), but none was reported\nexpected an action-pinning error for step `uses: actions/checkout@${{ github.sha }}` (.github/workflows/s_dyn2.yml) [actionlint.yaml {action-pinning: {}}] (ref is a dynamic expression), but none was reported\nexpected an action-pinning error for step `uses: acme/tool@${{ matrix.ref }}` (.github/workflows/s_dyn.yml) [actionlint.yaml {action-pinning: {level: major-minor}}] (ref is a dynamic expression), but none was reported\nexpected an action-pinning error for step `uses: actions/checkout@${{ github.sha }}` (.github/workflows/s_dyn2.yml) [actionlint.yaml {action-pinning: {level: major-minor}}] (ref is a dynamic expression), but none was reported\n... and 4 more violation(s) of this requirement\n"
+  },
+  "R15": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "expected an action-pinning error for step `uses: other/tool@main` (.github/workflows/s_other.yml) (owner not allowed) [actionlint.yaml {action-pinning: {allowed-owners: [Acme-Corp]}; paths: .github/workflows/pp_*.yml: {action-pinning: {allowed-owners: [MixedCase]}}}], but none was reported\nexpected an action-pinning error for step `uses: acme-corp-x/tool@main` (.github/workflows/s_prefix.yml) (owner acme-corp-x is not acme-corp) [actionlint.yaml {action-pinning: {allowed-owners: [Acme-Corp]}; paths: .github/workflows/pp_*.yml: {action-pinning: {allowed-owners: [MixedCase]}}}], but none was reported\nexpected an action-pinning error for step `uses: other/tool@main` (.github/workflows/pp_other.yml) (owner not allowed) [actionlint.yaml {action-pinning: {allowed-owners: [Acme-Corp]}; paths: .github/workflows/pp_*.yml: {action-pinning: {allowed-owners: [MixedCase]}}}], but none was reported\n"
+  },
+  "R16": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "expected an action-pinning error for step `uses: acme/other@main` (.github/workflows/s_other.yml) (acme/other is not allowed) [actionlint.yaml {action-pinning: {level: semver, allowed-actions: [acme/deploy]}}], but none was reported\nexpected an action-pinning error for step `uses: acme/deploy-x@main` (.github/workflows/s_suffix.yml) (acme/deploy-x is not acme/deploy) [actionlint.yaml {action-pinning: {level: semver, allowed-actions: [acme/deploy]}}], but none was reported\nexpected an action-pinning error for step `uses: other/deploy@main` (.github/workflows/s_owner.yml) (other/deploy is not acme/deploy) [actionlint.yaml {action-pinning: {level: semver, allowed-actions: [acme/deploy]}}], but none was reported\nexpected an action-pinning error for step `uses: acme/other@main` (.github/workflows/s_other.yml) (acme/other is not allowed) [actionlint.yaml {action-pinning: {level: commit-sha, allowed-actions: [acme/deploy]}}], but none was reported\n... and 2 more violation(s) of this requirement\n"
+  },
+  "R17": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "expected an action-pinning error for reusable workflow call `jobs.call.uses: other/workflows/.github/workflows/ci.yml@main` (.github/workflows/r_other.yml) (owner other is not allowed) [actionlint.yaml {action-pinning: {allowed-owners: [acme]}}], but none was reported\n"
+  },
+  "R18": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "expected an action-pinning error for step `uses: gamma/x@main` (.github/workflows/pp_gamma.yml) (gamma is allowed only for pp_multi*.yml) [actionlint.yaml {global allowed-owners [alpha], allowed-actions [delta/tool]; paths pp_*.yml: allowed-owners [beta], allowed-actions [epsilon/tool]; paths **/pp_multi*.yml: allowed-owners [gamma]}], but none was reported\nexpected an action-pinning error for step `uses: beta/x@main` (.github/workflows/other_beta.yml) (per-path allowance must not apply to non-matching file) [actionlint.yaml {global allowed-owners [alpha], allowed-actions [delta/tool]; paths pp_*.yml: allowed-owners [beta], allowed-actions [epsilon/tool]; paths **/pp_multi*.yml: allowed-owners [gamma]}], but none was reported\nexpected an action-pinning error for step `uses: epsilon/tool@main` (.github/workflows/other_eps.yml) (per-path allowance must not apply to non-matching file) [actionlint.yaml {global allowed-owners [alpha], allowed-actions [delta/tool]; paths pp_*.yml: allowed-owners [beta], allowed-actions [epsilon/tool]; paths **/pp_multi*.yml: allowed-owners [gamma]}], but none was reported\n"
+  },
+  "R19": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "tep `uses: alpha/bad@main` (.github/workflows/pp_alpha_bad.yml) (global denied-actions applies in per-path file) [actionlint.yaml {global allowed-owners [alpha, beta], denied-actions [alpha/bad], denied-owners [gamma]; paths pp_*.yml: denied-owners [beta], denied-actions [alpha/worse], allowed-owners [gamma]}], but none was reported\nexpected an action-pinning error for step `uses: alpha/worse@main` (.github/workflows/pp_alpha_worse.yml) (per-path denied-actions beats global allowed owner) [actionlint.yaml {global allowed-owners [alpha, beta], denied-actions [alpha/bad], denied-owners [gamma]; paths pp_*.yml: denied-owners [beta], denied-actions [alpha/worse], allowed-owners [gamma]}], but none was reported\nexpected an action-pinning error for step `uses: beta/x@main` (.github/workflows/pp_beta.yml) (per-path denied owner beats global allowed owner) [actionlint.yaml {global allowed-owners [alpha, beta], denied-actions [alpha/bad], denied-owners [gamma]; paths pp_*.yml: denied-owners [beta], denied-actions [alpha/worse], allowed-owners [gamma]}], but none was reported\nexpected an action-pinning error for step `uses: gamma/x@main` (.github/workflows/pp_gamma.yml) (global denied owner beats per-path allowed owner) [actionlint.yaml {global allowed-owners [alpha, beta], denied-actions [alpha/bad], denied-owners [gamma]; paths pp_*.yml: denied-owners [beta], denied-actions [alpha/worse], allowed-owners [gamma]}], but none was reported\n... and 1 more violation(s) of this requirement\n"
+  },
+  "R20": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "expected an action-pinning error for step `uses: acme/risky@main` (.github/workflows/s_risky.yml) (acme/risky is denied, beats allowed owner acme) [actionlint.yaml {action-pinning: {allowed-owners: [acme], denied-actions: [acme/risky], allowed-actions: [corp/tool], denied-owners: [corp]}}], but none was reported\nexpected an action-pinning error for step `uses: corp/tool@main` (.github/workflows/s_corp.yml) (owner corp is denied, beats allowed action corp/tool) [actionlint.yaml {action-pinning: {allowed-owners: [acme], denied-actions: [acme/risky], allowed-actions: [corp/tool], denied-owners: [corp]}}], but none was reported\n"
+  },
+  "R21": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "expected an action-pinning error for step `uses: acme/risky@main` (.github/workflows/control.yml) (control: denied action with a branch ref must be flagged) [actionlint.yaml {action-pinning: {allowed-owners: [acme], denied-actions: [acme/risky], denied-owners: [evil]}}], but none was reported\n"
+  },
+  "R22": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "expected an action-pinning error for step `uses: SamKirkland/FTP-Deploy-Action@main` (.github/workflows/ftp.yml) [actionlint.yaml {action-pinning: {}}], but none was reported\nexpected an action-pinning error for step `uses: softprops/action-gh-release@main` (.github/workflows/rel.yml) [actionlint.yaml {action-pinning: {}}], but none was reported\nexpected an action-pinning error for step `uses: SamKirkland/FTP-Deploy-Action@main` (.github/workflows/ftp.yml) [actionlint.yaml {action-pinning: {level: commit-sha}}], but none was reported\nexpected an action-pinning error for step `uses: softprops/action-gh-release@main` (.github/workflows/rel.yml) [actionlint.yaml {action-pinning: {level: commit-sha}}], but none was reported\n... and 2 more violation(s) of this requirement\n"
+  },
+  "R23": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "expected an action-pinning error for step `uses: acme/tool@v1.2.3` (.github/workflows/strict_semver.yml) (per-path level commit-sha) [actionlint.yaml {global level semver; paths strict_*.yml: {level: commit-sha}; paths lenient_*.yml: {level: major-minor}}], but none was reported\nexpected an action-pinning error for reusable workflow call `jobs.call.uses: acme/wf/.github/workflows/ci.yml@v1.2.3` (.github/workflows/strict_reuse.yml) (per-path level commit-sha) [actionlint.yaml {global level semver; paths strict_*.yml: {level: commit-sha}; paths lenient_*.yml: {level: major-minor}}], but none was reported\nexpected an action-pinning error for step `uses: acme/tool@v1` (.github/workflows/lenient_major.yml) (per-path level major-minor) [actionlint.yaml {global level semver; paths strict_*.yml: {level: commit-sha}; paths lenient_*.yml: {level: major-minor}}], but none was reported\nexpected an action-pinning error for step `uses: acme/tool@v1.2` (.github/workflows/other_mm.yml) (global level semver applies to non-matching file) [actionlint.yaml {global level semver; paths strict_*.yml: {level: commit-sha}; paths lenient_*.yml: {level: major-minor}}], but none was reported\n"
+  },
+  "R24": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "expected an action-pinning error for step `uses: acme/tool@main` (.github/workflows/on_main.yml) (per-path entry enables the rule) [actionlint.yaml {no global action-pinning; paths on_*.yml: {level: semver}; empty_*.yml: {}; allow_*.yml: {allowed-owners: [friend]}}], but none was reported\nexpected an action-pinning error for reusable workflow call `jobs.call.uses: acme/wf/.github/workflows/ci.yml@main` (.github/workflows/on_reuse.yml) (per-path entry enables the rule) [actionlint.yaml {no global action-pinning; paths on_*.yml: {level: semver}; empty_*.yml: {}; allow_*.yml: {allowed-owners: [friend]}}], but none was reported\nexpected an action-pinning error for step `uses: acme/tool@main` (.github/workflows/empty_main.yml) (per-path {} enables the rule) [actionlint.yaml {no global action-pinning; paths on_*.yml: {level: semver}; empty_*.yml: {}; allow_*.yml: {allowed-owners: [friend]}}], but none was reported\nexpected an action-pinning error for step `uses: acme/tool@main` (.github/workflows/allow_main.yml) (per-path entry with only allowed-owners enables the rule) [actionlint.yaml {no global action-pinning; paths on_*.yml: {level: semver}; empty_*.yml: {}; allow_*.yml: {allowed-owners: [friend]}}], but none was reported\n"
+  },
+  "R25": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "actionlint -action-pinning-level commit-sha exited 2 (expected it to lint, exit 0/1) [actionlint.yaml {action-pinning: {level: semver}}; CLI: -action-pinning-level commit-sha]: flag provided but not defined: -action-pinning-level\nactionlint -action-pinning-level=major-minor exited 2 (expected it to lint, exit 0/1) [actionlint.yaml {action-pinning: {level: commit-sha}}; CLI: -action-pinning-level=major-minor]: flag provided but not defined: -action-pinning-level\n"
+  },
+  "R26": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "actionlint -action-pinning-level commit-sha exited 2 (expected it to lint, exit 0/1) [actionlint.yaml {action-pinning: {level: semver, allowed-owners: [alpha], allowed-actions: [beta/tool], denied-actions: [alpha/bad]}; paths pp_*.yml: {allowed-owners: [delta]}}; CLI: -action-pinning-level commit-sha]: flag provided but not defined: -action-pinning-level\n"
+  },
+  "R27": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "actionlint -action-pinning-level semver exited 2 (expected it to lint, exit 0/1) [actionlint.yaml {global level semver; paths strict_*.yml: {level: commit-sha}; paths lenient_*.yml: {level: major-minor}}; CLI: -action-pinning-level semver]: flag provided but not defined: -action-pinning-level\n"
+  },
+  "R28": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "actionlint -action-pinning-level semver exited 2 (expected it to lint, exit 0/1) [no actionlint.yaml; CLI: -action-pinning-level semver]: flag provided but not defined: -action-pinning-level\nactionlint -action-pinning-level commit-sha exited 2 (expected it to lint, exit 0/1) [actionlint.yaml {action-pinning: null}; CLI: -action-pinning-level commit-sha]: flag provided but not defined: -action-pinning-level\n"
+  },
+  "R29": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "expected actionlint to reject the config (invalid level \"strict\") [actionlint.yaml {action-pinning: {level: strict}}] with a config error, but it linted normally (exit 0)\nexpected actionlint to reject the config (invalid level \"major\") [actionlint.yaml {action-pinning: {level: major}}] with a config error, but it linted normally (exit 0)\nexpected actionlint to reject the config (invalid level \"latest\") [actionlint.yaml {action-pinning: {level: latest}}] with a config error, but it linted normally (exit 0)\nexpected actionlint to reject the config (invalid level \"sha\") [actionlint.yaml {action-pinning: {level: sha}}] with a config error, but it linted normally (exit 0)\n"
+  },
+  "R30": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "expected actionlint to reject the config (owner with a slash in allowed-owners) [actionlint.yaml {action-pinning: {allowed-owners: [acme/tool]}}] with a config error, but it linted normally (exit 0)\nexpected actionlint to reject the config (owner with a slash in denied-owners) [actionlint.yaml {action-pinning: {denied-owners: [acme/tool]}}] with a config error, but it linted normally (exit 0)\n"
+  },
+  "R31": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "expected actionlint to reject the config (malformed owner/repo \"acme\" in allowed-actions) [actionlint.yaml {action-pinning: {allowed-actions: [\"acme\"]}}] with a config error, but it linted normally (exit 0)\nexpected actionlint to reject the config (malformed owner/repo \"acme/\" in allowed-actions) [actionlint.yaml {action-pinning: {allowed-actions: [\"acme/\"]}}] with a config error, but it linted normally (exit 0)\nexpected actionlint to reject the config (malformed owner/repo \"/tool\" in allowed-actions) [actionlint.yaml {action-pinning: {allowed-actions: [\"/tool\"]}}] with a config error, but it linted normally (exit 0)\nexpected actionlint to reject the config (malformed owner/repo \"acme\" in denied-actions) [actionlint.yaml {action-pinning: {denied-actions: [\"acme\"]}}] with a config error, but it linted normally (exit 0)\n... and 2 more violation(s) of this requirement\n"
+  },
+  "R32": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": "OK: requirement holds\n"
+  },
+  "R33": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "expected actionlint to reject the config (invalid level in a per-path section) [paths: .github/workflows/*.yml: {action-pinning: {level: bogus}}] with a config error, but it linted normally (exit 0)\nexpected actionlint to reject the config (owner with a slash in a per-path section) [paths: .github/workflows/*.yml: {action-pinning: {allowed-owners: [acme/tool]}}] with a config error, but it linted normally (exit 0)\nexpected actionlint to reject the config (owner with a slash in a per-path section) [paths: .github/workflows/*.yml: {action-pinning: {denied-owners: [acme/tool]}}] with a config error, but it linted normally (exit 0)\nexpected actionlint to reject the config (malformed owner/repo in a per-path section) [paths: .github/workflows/*.yml: {action-pinning: {allowed-actions: [acme]}}] with a config error, but it linted normally (exit 0)\n... and 1 more violation(s) of this requirement\n"
+  },
+  "R34": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "actionlint -action-pinning-level major-minor exited 2 (expected it to lint, exit 0/1) [no actionlint.yaml; CLI: -action-pinning-level major-minor]: flag provided but not defined: -action-pinning-level\nactionlint -action-pinning-level semver exited 2 (expected it to lint, exit 0/1) [no actionlint.yaml; CLI: -action-pinning-level semver]: flag provided but not defined: -action-pinning-level\nactionlint -action-pinning-level commit-sha exited 2 (expected it to lint, exit 0/1) [no actionlint.yaml; CLI: -action-pinning-level commit-sha]: flag provided but not defined: -action-pinning-level\n"
+  },
+  "R35": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "expected action-pinning errors for both step `uses: acme/tool@main` (.github/workflows/st.yml) and reusable workflow call `jobs.call.uses: acme/tool/.github/workflows/build.yml@main` (.github/workflows/rw.yml) [actionlint.yaml {action-pinning: {}}]; got step: '' reusable: ''\nexpected action-pinning errors for both step `uses: acme/tool@main` (.github/workflows/st.yml) and reusable workflow call `jobs.call.uses: acme/tool/.github/workflows/build.yml@main` (.github/workflows/rw.yml) [actionlint.yaml {action-pinning: {level: major-minor}}]; got step: '' reusable: ''\nexpected action-pinning errors for both step `uses: acme/tool@main` (.github/workflows/st.yml) and reusable workflow call `jobs.call.uses: acme/tool/.github/workflows/build.yml@main` (.github/workflows/rw.yml) [actionlint.yaml {action-pinning: {level: commit-sha}}]; got step: '' reusable: ''\n"
+  },
+  "R36": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "expected the work on a new branch created from main; HEAD is on 'main'\nexpected the changes to be committed; HEAD is still the base commit 0bdc95715fa5\n"
+  }
+ },
+ "regression": {
+  "rc": 0,
+  "n_passed": 1847,
+  "log_tail": "_found\nFAIL github.com/rhysd/actionlint/scripts/generate-availability::TestFetchError\nFAIL github.com/rhysd/actionlint/scripts/generate-popular-actions::TestFetchRemoteYAML/fetch.json\nFAIL github.com/rhysd/actionlint/scripts/generate-popular-actions::TestFetchRemoteYAML/outdated.json\nFAIL github.com/rhysd/actionlint/scripts/generate-popular-actions::TestFetchRemoteYAML/skip_both.json\nFAIL github.com/rhysd/actionlint/scripts/generate-popular-actions::TestFetchRemoteYAML\nFAIL github.com/rhysd/actionlint/scripts/generate-popular-actions::TestWriteOutdatedActionAsJSONL\nFAIL github.com/rhysd/actionlint/scripts/generate-popular-actions::TestDetectNewRelease\nFAIL github.com/rhysd/actionlint/scripts/generate-popular-actions::TestDetectNoRelease/no_new_version.json\nFAIL github.com/rhysd/actionlint/scripts/generate-popular-actions::TestDetectNoRelease\nFAIL github.com/rhysd/actionlint/scripts/generate-popular-actions::TestCouldNotFetch\nFAIL github.com/rhysd/actionlint/scripts/generate-popular-actions::TestDetectErrorBadRequest\nFAIL github.com/rhysd/actionlint/scripts/generate-webhook-events::TestFetchOK\nFAIL github.com/rhysd/actionlint/scripts/generate-webhook-events::TestFetchError/not_found\nFAIL github.com/rhysd/actionlint/scripts/generate-webhook-events::TestFetchError\nFAIL package github.com/rhysd/actionlint/scripts/generate-availability\nFAIL package github.com/rhysd/actionlint/scripts/generate-popular-actions\nFAIL package github.com/rhysd/actionlint/scripts/generate-webhook-events\n"
+ },
+ "repo_changed": false
+}

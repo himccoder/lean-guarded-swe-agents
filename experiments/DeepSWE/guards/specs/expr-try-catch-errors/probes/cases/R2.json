@@ -1,0 +1,47 @@
+[
+ {
+  "desc": "index error -> fallback",
+  "expr": "try([1, 2, 3][5], 42)",
+  "want": 42
+ },
+ {
+  "desc": "conversion error -> fallback",
+  "expr": "try(int(\"abc\"), 42)",
+  "want": 42
+ },
+ {
+  "desc": "type-mismatch error -> fallback",
+  "expr": "try(fromJSON(\"1\") + \"a\", 42)",
+  "want": 42
+ },
+ {
+  "desc": "type-assertion error -> fallback",
+  "expr": "try(fromJSON(\"1\") ? 1 : 2, 42)",
+  "want": 42
+ },
+ {
+  "desc": "error returned by a Go function -> fallback",
+  "expr": "try(fail(\"boom\"), 42)",
+  "want": 42
+ },
+ {
+  "desc": "Go nil-pointer panic -> fallback",
+  "expr": "try(nilDeref(), \"nil!\")",
+  "want": "nil!"
+ },
+ {
+  "desc": "Go index panic -> fallback",
+  "expr": "try(goIndex(7), 42)",
+  "want": 42
+ },
+ {
+  "desc": "throw() -> fallback",
+  "expr": "try(throw(\"x\"), 42)",
+  "want": 42
+ },
+ {
+  "desc": "try() result is an ordinary value usable in further expressions",
+  "expr": "try(int(\"x\"), 0) + 1",
+  "want": 1
+ }
+]

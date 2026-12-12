@@ -1,0 +1,2 @@
+job,trial,task,language,agent,model,reward,f2p_passed,f2p_total,p2p_passed,p2p_total,steps,cost_usd,agent_min,total_min,input_tokens,cached_input_tokens,output_tokens,reasoning_tokens,peak_context_tokens,model_calls,patch_files,patch_added,patch_removed,exception
+smoke_local4b_bandit,bandit-structured-nosec-directiv__zbAXLh9,bandit-structured-nosec-directives,python,mini-swe-agent,qwen35-4b-local,0,0,69,282,282,15,,0.97,1.5,154266,139727,1169,0,15651,15,0,0,0,

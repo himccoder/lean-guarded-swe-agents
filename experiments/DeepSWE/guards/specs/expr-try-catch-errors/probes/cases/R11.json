@@ -1,0 +1,17 @@
+[
+ {
+  "desc": "finally value must not replace the body result",
+  "expr": "try { 1 } catch { 2 } finally { 99 }",
+  "want": 1
+ },
+ {
+  "desc": "finally value must not replace the handler result",
+  "expr": "try { throw(\"x\") } catch { 2 } finally { 99 }",
+  "want": 2
+ },
+ {
+  "desc": "finally value must not replace the body result",
+  "expr": "try { \"a\" } catch { \"b\" } finally { nil }",
+  "want": "a"
+ }
+]

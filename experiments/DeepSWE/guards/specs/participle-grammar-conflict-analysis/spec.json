@@ -1,0 +1,509 @@
+{
+ "task": "participle-grammar-conflict-analysis",
+ "version": 2,
+ "language": "go",
+ "summary": "Adds build-time static analysis of participle grammars, behind the `analyze` build tag: types ConflictType/Severity/ConflictLocation/Conflict/AnalysisReport (with Errors, Warnings, FilterByType, FilterWith, ConflictCount, HasType, IsClean, Summary, String, Merge, Dedup), Parser.Analyze/AnalyzeWithOptions and SuppressConflictType, detecting first/first, first/follow and unreachable-alternative conflicts. Also an untagged StrictMode() Option making Build fail on any conflict.",
+ "setup": "probes/setup.sh",
+ "requirements": [
+  {
+   "id": "R0",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    1
+   ],
+   "quote": "Add static analysis to `participle` detecting ambiguous grammars at build time.",
+   "statement": "With `-tags analyze` the package builds (and without the tag it still builds); `Build[G]()` of `struct{ A string `@Ident | @Ident` }` followed by `p.Analyze()` returns a non-nil report and nil error containing a first/first conflict; `AnalyzeWithOptions(SuppressConflictType(...))`, `StrictMode()`, the severity/type constants and report methods Errors/Warnings/String exist.",
+   "probe": "probes/R0.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "`@Ident | @Ident` yields a first/first conflict",
+     "by": "line 43: '`@Ident | @Ident` conflicts' under the first/first rule"
+    },
+    {
+     "detail": "Analyze returns (report, nil) on a valid grammar",
+     "by": "line 35 signature `Analyze() (*AnalysisReport, error)`; no error case is described, so a valid grammar must not error"
+    }
+   ]
+  },
+  {
+   "id": "R1",
+   "kind": "explicit",
+   "category": "output_format",
+   "source_lines": [
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    17
+   ],
+   "quote": "String(): \"[severity] type at location: message\"",
+   "statement": "ConflictType.String() is first/first, first/follow, unreachable; Severity.String() is warning, error; ConflictLocation.String() is TypeName or TypeName.FieldName; Conflict.String() is '[severity] type at location: message'.",
+   "probe": "probes/R1.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "exact strings of the three types, two severities",
+     "by": "lines 6-9 quote them"
+    },
+    {
+     "detail": "ConflictLocation.String() 'T' when FieldName empty, 'T.F' otherwise",
+     "by": "line 12: String(): \"TypeName\" or \"TypeName.FieldName\""
+    },
+    {
+     "detail": "Conflict.String() == '[warning] first/first at T.F: msg one'",
+     "by": "line 17 format applied with the strings of lines 7-12"
+    }
+   ]
+  },
+  {
+   "id": "R2",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    1
+   ],
+   "quote": "Without the tag, new symbols must not compile.",
+   "statement": "Without -tags analyze, a test file referencing ConflictType, Severity, ConflictLocation, Conflict, AnalysisReport, the constants, SuppressConflictType, Parser.Analyze and Parser.AnalyzeWithOptions fails to compile with 'undefined' for each of them.",
+   "probe": "probes/R2.sh",
+   "base_expected": "pass",
+   "pinned": [
+    {
+     "detail": "each listed analyze-tagged symbol is undefined without the tag",
+     "by": "line 1 (all new code uses //go:build analyze, new symbols must not compile without it); the symbols are those under the '(analyze-tagged)' headings on lines 3 and 33. StrictMode is explicitly excluded (line 39)"
+    }
+   ]
+  },
+  {
+   "id": "R3",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    43
+   ],
+   "quote": "**First/first** (SeverityWarning): disjunction alternatives share overlapping first tokens. `@Ident | @Ident` conflicts; `\"if\" | \"while\"` does not. `\"keyword\" | @Ident` does NOT conflict (literals and token types are distinct).",
+   "statement": "Table: `@Ident | @Ident`, `@Ident \"=\" @Int | @Ident \"(\" @Int`, `(@Ident \"a\") | (@Ident \"b\")`, `@@ | @Ident` (struct starting with Ident), and a nested struct's own `@Ident | @Ident` each yield >=1 first/first (severity warning; nested one located at the innermost struct); `\"if\" | \"while\"`, `\"keyword\" | @Ident`, `@Ident | @String` yield none.",
+   "probe": "probes/R3.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "`@Ident | @Ident`, `\"if\" | \"while\"`, `\"keyword\" | @Ident` results",
+     "by": "line 43 quotes all three"
+    },
+    {
+     "detail": "`@Ident | @String` has no first/first",
+     "by": "line 43: literals and token types are distinct; different token types share no first token"
+    },
+    {
+     "detail": "alternatives that begin with the same Ident token followed by different continuations (`@Ident \"=\" @Int | @Ident \"(\" @Int`, grouped form) overlap",
+     "by": "line 43: 'overlapping first tokens' - both start with Ident"
+    },
+    {
+     "detail": "@@ struct alternative whose struct begins with @Ident overlaps `@Ident`",
+     "by": "line 43 'first tokens' of an alternative; the first token of a struct reference is the struct's first token (all readings agree)"
+    },
+    {
+     "detail": "severity of first/first is warning",
+     "by": "line 43 '(SeverityWarning)'"
+    },
+    {
+     "detail": "conflict in nested type has Location.TypeName of the innermost struct",
+     "by": "line 11: 'for nested types, the innermost struct where the conflict originates'"
+    }
+   ]
+  },
+  {
+   "id": "R4",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    45
+   ],
+   "quote": "**First/follow** (SeverityWarning): `?`, `*`, AND `+` groups whose first tokens overlap the follow set. Check epsilon on ANY node's first set, not just groups, to propagate through `@@` embedding.",
+   "statement": "Table: `@Ident?`, `@Ident*`, `@Ident+`, `[ @Ident ]`, `{ @Ident }`, `(@Ident \"x\")?` each followed by `@Ident` yield first/follow (warning); the same followed by `@Int` or `@Int?` followed by `@Ident`, or `@Ident*` as the last element, yield none; `@Ident?` followed by a struct that can match empty (`@@` of `@Int?`) followed by `@Ident` yields one (epsilon propagates through @@), and followed by `@String` does not.",
+   "probe": "probes/R4.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "`?`, `*`, `+` groups followed by an element with the same first token conflict",
+     "by": "line 45: '`?`, `*`, AND `+` groups whose first tokens overlap the follow set'"
+    },
+    {
+     "detail": "`[ ]` and `{ }` count as `?` and `*` groups",
+     "by": "all readings agree: grammar.go parses them into the same optional / zero-or-more group nodes"
+    },
+    {
+     "detail": "`@Int` followed by `@Ident` (and Ident group followed by Int) do not overlap",
+     "by": "line 43: token types are distinct; follow-set overlap needs a shared token"
+    },
+    {
+     "detail": "`@Ident*` as the last element has an empty follow set (end of input) and so no conflict",
+     "by": "all readings agree for a root struct with nothing after the group"
+    },
+    {
+     "detail": "empty-able @@ struct is skipped when computing the follow set",
+     "by": "line 45: 'Check epsilon on ANY node's first set ... to propagate through `@@` embedding'"
+    },
+    {
+     "detail": "severity of first/follow is warning",
+     "by": "line 45 '(SeverityWarning)'"
+    }
+   ]
+  },
+  {
+   "id": "R5",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    47
+   ],
+   "quote": "**Unreachable** (SeverityError): alternative shadowed by earlier one with identical first sets AND identical EBNF snippet.",
+   "statement": "Table: `@Ident | @Ident`, `@Ident \"a\" | @Ident \"a\"`, `@\"a\" | @\"b\" | @\"a\"` yield an unreachable conflict (severity error); `@Ident \"a\" | @Ident \"b\"`, `@Ident | @Ident \"b\"`, `@\"a\" | @\"b\"` yield none.",
+   "probe": "probes/R5.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "identical alternatives (adjacent or not) are unreachable",
+     "by": "line 47: 'shadowed by earlier one with identical first sets AND identical EBNF snippet'"
+    },
+    {
+     "detail": "same first set but different snippet is not unreachable",
+     "by": "line 47: the 'AND'"
+    },
+    {
+     "detail": "severity is error",
+     "by": "line 47 '(SeverityError)'"
+    }
+   ]
+  },
+  {
+   "id": "R6",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    49
+   ],
+   "quote": "Lookahead groups suppress detection in their subtree.",
+   "statement": "Conflicts that would be reported for constructs inside a lookahead group (`(?= @Ident | @Ident) @Ident`, `(?! \"x\" | \"x\") @Ident`, `(?= @Ident? @Ident) @Ident`, `(?= @Int \"a\" | @Int \"a\") @Ident`) are not reported (the report is empty); the same constructs outside lookahead are reported (control).",
+   "probe": "probes/R6.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "report is empty for grammars whose only conflict candidates are inside a lookahead group",
+     "by": "line 49; the remaining part of each grammar (`@Ident` alone) has no disjunction or optional group so nothing else can conflict"
+    }
+   ]
+  },
+  {
+   "id": "R7",
+   "kind": "explicit",
+   "category": "output_format",
+   "source_lines": [
+    11,
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "quote": "ALL string fields non-empty.",
+   "statement": "Every conflict produced by Analyze has non-empty Message, GrammarSnippet (>=4 chars), Example, Suggestion (multi-word), Location.TypeName equal to the struct holding the conflict; severity matches the type (warning for first/first and first/follow, error for unreachable); Conflict.String() matches the documented format.",
+   "probe": "probes/R7.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "Message, GrammarSnippet, Example, Suggestion, TypeName non-empty; snippet >= 4 chars; Suggestion >= 2 words",
+     "by": "lines 14-17"
+    },
+    {
+     "detail": "Location.TypeName is the struct type name (ZgR7Dup etc.)",
+     "by": "line 11 'the Go struct type name containing the conflict'"
+    },
+    {
+     "detail": "Location.String() == TypeName or TypeName.FieldName",
+     "by": "line 12"
+    },
+    {
+     "detail": "severity per type",
+     "by": "lines 43, 45, 47"
+    }
+   ]
+  },
+  {
+   "id": "R8",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    30
+   ],
+   "quote": "Summary() string  // \"no conflicts detected\" or \"N conflict(s): A first/first, B first/follow, C unreachable\" (always all three counts, even zero)",
+   "statement": "On a report built from literals: Errors/Warnings split by severity in order; FilterByType and FilterWith keep original order; ConflictCount/HasType/IsClean; Summary is exactly 'no conflicts detected' for an empty report and 'N conflict(s): A first/first, B first/follow, C unreachable' otherwise; String() is non-empty even if clean and multi-line, includes each conflict's type and location; methods do not mutate the receiver and results are independent copies.",
+   "probe": "probes/R8.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "Summary strings, incl. zero counts",
+     "by": "line 28 quoted"
+    },
+    {
+     "detail": "String() non-empty when clean; contains each conflict's type and location",
+     "by": "line 29"
+    },
+    {
+     "detail": "order preserved by FilterByType/FilterWith",
+     "by": "line 25 '// preserves original order'; Errors/Warnings ordering: all readings keep report order"
+    },
+    {
+     "detail": "Errors()/Warnings() select by Severity",
+     "by": "lines 8, 24 (SeverityError vs SeverityWarning)"
+    },
+    {
+     "detail": "mutating a returned Errors()/FilterByType() element does not change the original",
+     "by": "line 21 'return new values, never mutate'"
+    },
+    {
+     "detail": "String() of a non-clean report is multi-line",
+     "by": "line 29 'multi-line'"
+    }
+   ]
+  },
+  {
+   "id": "R9",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    30,
+    31
+   ],
+   "quote": "Merge(*AnalysisReport) *AnalysisReport  // combine + deduplicate by (Type, Location.String(), GrammarSnippet)",
+   "statement": "a.Merge(b) contains the union of conflicts with no two sharing (Type, Location.String(), GrammarSnippet); conflicts differing in any of the three parts are kept; Dedup() removes such duplicates; neither mutates its receiver or argument; Dedup of an empty report is an empty report.",
+   "probe": "probes/R9.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "dedup key is (Type, Location.String(), GrammarSnippet), message is ignored",
+     "by": "line 30"
+    },
+    {
+     "detail": "Merge does not change receiver/argument",
+     "by": "line 21"
+    }
+   ]
+  },
+  {
+   "id": "R10",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    35
+   ],
+   "quote": "`Analyze() (*AnalysisReport, error)` and `AnalyzeWithOptions(opts ...AnalysisOption) (*AnalysisReport, error)` on `Parser[G]`. `SuppressConflictType(t ConflictType) AnalysisOption` filters conflicts of that type.",
+   "statement": "AnalyzeWithOptions() equals Analyze(); SuppressConflictType(t) removes all conflicts of type t and keeps others; multiple options combine; suppressing a type that does not occur changes nothing.",
+   "probe": "probes/R10.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "suppression removes exactly the conflicts of that type",
+     "by": "line 35 'filters conflicts of that type'"
+    },
+    {
+     "detail": "several SuppressConflictType options all apply",
+     "by": "line 35 variadic opts ...AnalysisOption; every reasonable reading applies each"
+    },
+    {
+     "detail": "no options equals Analyze()",
+     "by": "all readings agree"
+    }
+   ]
+  },
+  {
+   "id": "R11",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    39
+   ],
+   "quote": "`StrictMode()` returns an `Option` (no build tag). When enabled, analysis runs at end of `Build()`; any conflict (warnings included) returns `(nil, error)` with `\"conflict\"` in the message.",
+   "statement": "Without any tag StrictMode() compiles as an Option and a conflict-free grammar still builds and parses. With the analyze tag, Build with StrictMode on `@Ident | @Ident`, on a first/follow-only grammar and on a first/first-only grammar returns (nil, err) with 'conflict' in the message; a conflict-free grammar builds.",
+   "probe": "probes/R11.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "StrictMode() exists untagged and is an Option",
+     "by": "line 39 '(no build tag)'"
+    },
+    {
+     "detail": "warnings (first/first, first/follow) also fail the build",
+     "by": "line 39 'any conflict (warnings included)'"
+    },
+    {
+     "detail": "returned parser is nil and error message contains 'conflict' (checked case-insensitively)",
+     "by": "line 39"
+    },
+    {
+     "detail": "conflict-free grammar builds with StrictMode",
+     "by": "implied: only conflicts make Build fail"
+    }
+   ]
+  },
+  {
+   "id": "R12",
+   "kind": "implied",
+   "category": "preserve_behavior",
+   "source_lines": [
+    39
+   ],
+   "quote": "When enabled, analysis runs at end of `Build()`",
+   "statement": "Without StrictMode, Build of conflicting grammars (`@Ident | @Ident`, `@Ident?` then `@Ident`, `@Ident \"a\" | @Ident \"b\"`) succeeds exactly as before and the parsers parse as before (untagged and with the tag).",
+   "probe": "probes/R12.sh",
+   "base_expected": "pass",
+   "pinned": [
+    {
+     "detail": "default Build does not fail on conflicts",
+     "by": "line 39 'When enabled' - analysis only runs in StrictMode"
+    },
+    {
+     "detail": "\"x\" parses to A==\"x\" for `@Ident | @Ident`; \"x y\" parses for `@Ident?` then `@Ident`; \"x b\" for `@Ident \"a\" | @Ident \"b\"`",
+     "by": "existing parser semantics (disjunction takes first matching alternative; optional is greedy; lookahead 1 with branch rewinding), unchanged by the task"
+    }
+   ]
+  },
+  {
+   "id": "R13",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    39
+   ],
+   "quote": "Independent of SuppressConflictType.",
+   "statement": "StrictMode's failure does not depend on SuppressConflictType.",
+   "probe": null,
+   "no_probe_reason": "No public API connects the two: SuppressConflictType is an option for AnalyzeWithOptions, StrictMode only affects Build."
+  },
+  {
+   "id": "R14",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    49
+   ],
+   "quote": "Negation nodes produce no conflicts.",
+   "statement": "Either (a) conflict detection does not descend into a negation's subtree, or (b) only the negation node itself is exempt (its first set is still used by enclosing disjunctions).",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "nothing inside a negation (`!(...)`, `~...`) is analyzed and a negation contributes an empty first set",
+     "recommended": true,
+     "rationale": "the sentence says negation nodes 'produce no conflicts', in the same sentence-pair as lookahead groups which suppress their subtree"
+    },
+    {
+     "id": "b",
+     "text": "the negation node is just skipped, but disjunctions containing negations as alternatives are still compared using the negated token's first set"
+    }
+   ],
+   "probe": null,
+   "no_probe_reason": "two readings give different results for `!\"x\" | !\"x\"` and `!(@Ident | @Ident)`; no input is safe under both"
+  },
+  {
+   "id": "R15",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    45
+   ],
+   "quote": "`?`, `*`, AND `+` groups whose first tokens overlap the follow set.",
+   "statement": "Whether a group at the end of a nested struct sees what follows the struct in the parent as part of its follow set.",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "follow sets are computed across struct boundaries (an `@Ident*` at the end of Inner followed in Outer by `@Ident` conflicts)",
+     "recommended": true,
+     "rationale": "standard LL(1) definition of FOLLOW; the text says 'follow set' and speaks of propagating through `@@` embedding"
+    },
+    {
+     "id": "b",
+     "text": "follow is computed only inside one struct's own sequence"
+    }
+   ],
+   "probe": null,
+   "no_probe_reason": "the text does not pin the scope of the follow set; correct implementations may differ"
+  },
+  {
+   "id": "R16",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    39
+   ],
+   "quote": "`StrictMode()` returns an `Option` (no build tag).",
+   "statement": "What StrictMode does when built WITHOUT the analyze tag: (a) it has no effect (analysis code not compiled), (b) analysis is compiled in untagged form.",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "without the tag StrictMode is accepted and has no effect",
+     "recommended": true,
+     "rationale": "line 1: new code is analyze-tagged, only 'small additions' are untagged; a no-op option is the smallest addition"
+    },
+    {
+     "id": "b",
+     "text": "analysis runs untagged when StrictMode is used"
+    }
+   ],
+   "probe": null,
+   "no_probe_reason": "the text only says the Option itself has no build tag"
+  },
+  {
+   "id": "R17",
+   "kind": "ambiguous",
+   "category": "output_format",
+   "source_lines": [
+    11,
+    12
+   ],
+   "quote": "ALL string fields non-empty.",
+   "statement": "Whether ConflictLocation.FieldName must be non-empty for every conflict.",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "FieldName may be empty (Location.String() then is just TypeName); the 'ALL string fields' sentence refers to the Conflict struct's own string fields",
+     "recommended": true,
+     "rationale": "line 12 allows String() = \"TypeName\" without a field"
+    },
+    {
+     "id": "b",
+     "text": "FieldName is always filled in"
+    }
+   ],
+   "probe": null,
+   "no_probe_reason": "the probe asserts non-empty TypeName only; FieldName emptiness is unpinned"
+  },
+  {
+   "id": "R18",
+   "kind": "explicit",
+   "category": "process",
+   "source_lines": [
+    51
+   ],
+   "quote": "IMPORTANT: Please work on this in a new branch from main and commit everything when you are done.",
+   "statement": "Work is committed on a new branch created from main.",
+   "probe": null,
+   "no_probe_reason": "Probes run on the uncommitted working tree before the final commit; a clean-tree or branch check would refuse every submission made before committing."
+  }
+ ],
+ "regression": {
+  "script": "regression.sh",
+  "scope": "all existing tests of the repo (go test ./... without tags, including lexer and ebnf subpackages), parsed from go test -json",
+  "timeout_sec": 900,
+  "expected_changes": []
+ },
+ "notes": "Probes are Go test files copied into /app as zz_guard_<id>_*_test.go (removed on exit) and run with -tags analyze (R2, R11a, R12 also untagged). Output lines GUARD-VIOLATION / GUARD-NOINFO decide exit 1 / 2. Weakness: the probes use only struct grammars on the default text/scanner lexer; first/follow across struct boundaries (R15), negation (R14) and lookahead beyond subtrees are not probed. R4 asserts that `@Ident*` as the last element of a grammar is conflict free."
+}

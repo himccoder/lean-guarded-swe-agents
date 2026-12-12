@@ -1,0 +1,158 @@
+{
+ "container_rc": 0,
+ "setup": null,
+ "probes": {
+  "R1": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "State(data={'k': 1}) failed: State.__init__() got an unexpected keyword argument 'data' (State must accept a data keyword)\n"
+  },
+  "R2": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "State(data={'k': 1}) failed: State.__init__() got an unexpected keyword argument 'data' (State must accept a data keyword)\n"
+  },
+  "R3": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "State(data={'k': 1}) failed: State.__init__() got an unexpected keyword argument 'data' (State must accept a data keyword)\n"
+  },
+  "R4": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "State(data={'k': 1}) failed: State.__init__() got an unexpected keyword argument 'data' (State must accept a data keyword)\n"
+  },
+  "R5": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "State(data={'k': 1}) failed: State.__init__() got an unexpected keyword argument 'data' (State must accept a data keyword)\n"
+  },
+  "R6": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "State(data={'k': 1}) failed: State.__init__() got an unexpected keyword argument 'data' (State must accept a data keyword)\n"
+  },
+  "R7": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "State(data={'k': 1}) failed: State.__init__() got an unexpected keyword argument 'data' (State must accept a data keyword)\n"
+  },
+  "R8": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "State(data={'k': 1}) failed: State.__init__() got an unexpected keyword argument 'data' (State must accept a data keyword)\n"
+  },
+  "R9": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "State(..., data={...}) / class p(State.Compound, data={...}) is not supported: State.__init__() got an unexpected keyword argument 'data'\n"
+  },
+  "R10": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "State(..., data={...}) / class p(State.Compound, data={...}) is not supported: State.__init__() got an unexpected keyword argument 'data'\n"
+  },
+  "R11": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "State(..., data={...}) / class p(State.Compound, data={...}) is not supported: State.__init__() got an unexpected keyword argument 'data'\n"
+  },
+  "R12": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "State(..., data={...}) / class p(State.Compound, data={...}) is not supported: State.__init__() got an unexpected keyword argument 'data'\n"
+  },
+  "R13": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "State(..., data={...}) / class p(State.Compound, data={...}) is not supported: State.__init__() got an unexpected keyword argument 'data'\n"
+  },
+  "R14": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "State(..., data={...}) / class p(State.Compound, data={...}) is not supported: State.__init__() got an unexpected keyword argument 'data'\n"
+  },
+  "R15": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "State(data={'k': 1}) failed: State.__init__() got an unexpected keyword argument 'data' (State must accept a data keyword)\n"
+  },
+  "R16": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "State(..., data={...}) / class p(State.Compound, data={...}) is not supported: State.__init__() got an unexpected keyword argument 'data'\n"
+  },
+  "R17": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "State(data={'k': 1}) failed: State.__init__() got an unexpected keyword argument 'data' (State must accept a data keyword)\n"
+  },
+  "R18": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "State(..., data={...}) / class p(State.Compound, data={...}) is not supported: State.__init__() got an unexpected keyword argument 'data'\n"
+  },
+  "R19": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "State does not accept the data keyword: State.__init__() got an unexpected keyword argument 'data'\n"
+  },
+  "R20": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "State(data={'k': 1}) failed: State.__init__() got an unexpected keyword argument 'data' (State must accept a data keyword)\n"
+  },
+  "R21": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "State(..., data={...}) / class p(State.Compound, data={...}) is not supported: State.__init__() got an unexpected keyword argument 'data'\n"
+  },
+  "R22": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "State(data={'k': 1}) failed: State.__init__() got an unexpected keyword argument 'data' (State must accept a data keyword)\n"
+  },
+  "R23": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "State(data={'k': 1}) failed: State.__init__() got an unexpected keyword argument 'data' (State must accept a data keyword)\n"
+  },
+  "R24": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": ""
+  },
+  "R25": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "Work must be on a new branch, but the current branch is 'develop'. Create a new branch (git checkout -b <name>) and commit everything there.\n"
+  }
+ },
+ "regression": null,
+ "repo_changed": false
+}

@@ -1,0 +1,387 @@
+{
+ "task": "kombu-single-active-consumer-priority",
+ "version": 2,
+ "language": "python",
+ "summary": "Adds single-active-consumer (x-single-active-consumer queue argument) and consumer priority (x-priority) to kombu's virtual transport: consumer state lives in BrokerState, delivery dispatches to the active/highest-priority consumer, on_cancel notifications and lifecycle events, many Channel query helpers, Consumer.on_cancel/SAC helpers and Queue classmethods; global_state transports clear consumer state per new Transport.",
+ "setup": "probes/setup.sh",
+ "requirements": [
+  {
+   "id": "R0",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    1,
+    3
+   ],
+   "quote": "Add single-active-consumer semantics, priority-based consumer selection, cancel notifications, and consumer lifecycle event tracking to the virtual transport layer.",
+   "statement": "Smoke: the working tree imports; on the memory transport a queue declared with x-single-active-consumer=True accepts two basic_consume registrations (arguments={'x-priority': 0}, on_cancel=cb); Channel.is_single_active_consumer/get_active_consumer/consumer_info exist and work; the first message reaches the first consumer only; the Queue classmethods, Consumer(on_cancel=) and the other new Channel methods exist.",
+   "probe": "probes/R0.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "consumer arguments key is 'arguments' with 'x-priority'",
+     "by": "line 5 'x-priority in consumer arguments'; Queue.consume (pre-existing) passes arguments= and on_cancel= to Channel.basic_consume"
+    },
+    {
+     "detail": "first registered equal-priority consumer is active, tag 'A'",
+     "by": "line 5: 'only the first registered consumer is active'"
+    },
+    {
+     "detail": "method names on Channel/Queue/Consumer",
+     "by": "lines 5-19 name them"
+    }
+   ]
+  },
+  {
+   "id": "R1",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3,
+    5
+   ],
+   "quote": "at most one consumer receives messages at a time; all others are standby.",
+   "statement": "SAC queue with 3 equal-priority consumers (some on the same channel, some on others): every published message is delivered to the first registered consumer only, regardless of which channel it is on and whether later registrants share its channel.",
+   "probe": "probes/R1.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "active = first registered (equal priority); standbys receive nothing",
+     "by": "line 5: 'For SAC queues, only the first registered consumer is active'"
+    },
+    {
+     "detail": "all 4 messages reach the active consumer",
+     "by": "line 3: at most one consumer receives messages; only the active receives; draining until timeout delivers every message"
+    }
+   ]
+  },
+  {
+   "id": "R2",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3,
+    7
+   ],
+   "quote": "When the active consumer is cancelled or its channel closes, the highest-priority standby is promoted.",
+   "statement": "On a SAC queue, cancelling the active consumer via basic_cancel, or closing its channel, promotes the highest-priority standby (registration order among equal priorities); get_active_consumer reports it and subsequent messages go to it.",
+   "probe": "probes/R2.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "promotion order C, D, B for priorities 3,3,1",
+     "by": "line 3 highest-priority standby; line 5 equal priority preserves registration order (so C before D)"
+    },
+    {
+     "detail": "get_active_consumer returns the tag",
+     "by": "line 11 'returns the active tag'"
+    }
+   ]
+  },
+  {
+   "id": "R3",
+   "kind": "explicit",
+   "category": "preserve_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "Redeclaring without the argument does not remove SAC status.",
+   "statement": "After a SAC declaration, redeclaring the same queue (from any channel, with no arguments or empty arguments, before or after consumers register) keeps is_single_active_consumer True and delivery single-active.",
+   "probe": "probes/R3.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "redeclare with no args / arguments={} counts as 'without the argument'",
+     "by": "line 3"
+    }
+   ]
+  },
+  {
+   "id": "R4",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    5,
+    11
+   ],
+   "quote": "Consumers are registered ordered by priority (highest first); equal priority preserves registration order.",
+   "statement": "x-priority defaults to 0; consumer_info(queue) is ordered by priority desc with registration order on ties and shows the same list from any channel; consumer_info() returns all queues' consumers; get_active_consumer on a non-SAC queue is the highest-priority consumer; get_consumer_priority, get_consumer_count, consumer_priority_map, list_consumers (own channel only), consumer_tags (sorted), consumer_registry_snapshot have the stated shapes.",
+   "probe": "probes/R4.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "consumer_info keys are a superset of queue, consumer_tag, priority, is_active",
+     "by": "line 11"
+    },
+    {
+     "detail": "tag order tB,tD,tC,tA",
+     "by": "line 5 priority order, ties by registration"
+    },
+    {
+     "detail": "consumer_tags sorted list of this channel's tags",
+     "by": "line 11 'property returns sorted tags'; asserted only as list equality on a channel that registered tC,tA,tE ('this channel' reading; global reading is flagged in R15)"
+    },
+    {
+     "detail": "list_consumers only own channel",
+     "by": "line 11 'for this channel's consumers'"
+    },
+    {
+     "detail": "get_consumer_count(None) = total",
+     "by": "line 11 'get_consumer_count(queue=None)'"
+    },
+    {
+     "detail": "snapshot dict keyed by queue with the three keys per entry",
+     "by": "line 11"
+    }
+   ]
+  },
+  {
+   "id": "R5",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    7
+   ],
+   "quote": "When a higher-priority consumer registers on a SAC queue where a lower-priority consumer is active, the lower-priority consumer is demoted and its `on_cancel` fires. Equal-priority newcomers do not demote the current active.",
+   "statement": "Higher-priority registration on a SAC queue makes it active, calls the previous active's on_cancel exactly once with its tag, and later deliveries go to the new active; an equal-priority newcomer changes nothing and notifies nobody.",
+   "probe": "probes/R5.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "on_cancel invoked with the consumer tag, once",
+     "by": "line 9/17: callbacks are invoked with the consumer tag; fires once per demotion"
+    },
+    {
+     "detail": "messages go to the new active",
+     "by": "line 3 + line 7"
+    }
+   ]
+  },
+  {
+   "id": "R6",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    7,
+    9
+   ],
+   "quote": "`Channel.basic_cancel(consumer_tag)` calls `on_cancel(consumer_tag)` if provided; exceptions do not propagate.",
+   "statement": "basic_cancel calls on_cancel(tag) once; an exception in on_cancel does not propagate and cancel/promotion still completes; Channel.close() notifies every one of its consumers and promotes standbys on other channels; queue_delete notifies every consumer of the queue (SAC and non-SAC, on any channel).",
+   "probe": "probes/R6.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "on_cancel called with the tag string",
+     "by": "line 7 'on_cancel(consumer_tag)'"
+    },
+    {
+     "detail": "queue_delete notifies consumers of other channels too",
+     "by": "line 9 'for every consumer'"
+    }
+   ]
+  },
+  {
+   "id": "R7",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    9
+   ],
+   "quote": "`Channel.promote_consumer(queue, consumer_tag)` manually promotes a specific consumer on a SAC queue. Returns True if promotion occurred, False if already active or non-SAC.",
+   "statement": "promote_consumer returns True and makes the target the active consumer (deliveries follow); returns False when already active and on a non-SAC queue.",
+   "probe": "probes/R7.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "True/False return values and active changing",
+     "by": "line 9"
+    }
+   ]
+  },
+  {
+   "id": "R8",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    11
+   ],
+   "quote": "`Channel.get_sac_status(queue)` returns a dict with keys `queue`, `active`, `standby`, `consumer_count` (None for non-SAC).",
+   "statement": "SAC query API: is_single_active_consumer, get_active_consumer, get_standby_consumers (as a set of tags), get_sac_status keys and values for queue/active/standby (None for non-SAC), consumer_info is_active flags (only the active is True on a SAC queue) and priority ordering.",
+   "probe": "probes/R8.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "standby compared as sorted tags, not order",
+     "by": "line 11 does not define standby order"
+    },
+    {
+     "detail": "consumer_count value not asserted",
+     "by": "see R15"
+    }
+   ]
+  },
+  {
+   "id": "R9",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    15
+   ],
+   "quote": "For non-SAC queues with multiple consumers, the highest-priority consumer whose channel can still consume (`QoS.can_consume()`) receives messages; when prefetch is full, the next priority level is tried.",
+   "statement": "Non-SAC queue: highest-priority consumer gets all messages without prefetch limit; with prefetch_count=2 and no acks it gets exactly 2 and the lower priority gets the rest; after acks it receives again. Also (implied by 'dispatch at delivery time'): cancelling either of two consumers on a non-SAC queue leaves the other receiving.",
+   "probe": "probes/R9.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "HI gets 2, LO gets 3 for 5 messages with prefetch 2",
+     "by": "line 15: when prefetch is full the next priority level is tried; LO's channel has no prefetch limit"
+    },
+    {
+     "detail": "after acks HI receives 2 more",
+     "by": "line 15 'whose channel can still consume'; QoS.can_consume (existing) is true after ack"
+    },
+    {
+     "detail": "remaining consumer still receives after cancel of the other",
+     "by": "line 5 dispatch to the correct consumer at delivery time (implied)"
+    }
+   ]
+  },
+  {
+   "id": "R10",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    13
+   ],
+   "quote": "`Channel.consumer_events(queue=None, event_type=None)` returns lifecycle events as dicts with keys `type`, `queue`, `consumer_tag`, `priority`, `timestamp`. Event types: `registered`, `activated`, `demoted`, `cancelled`, `promoted`. `Channel.clear_consumer_events()` clears the log.",
+   "statement": "Events carry the five keys; one 'registered' event per registration (queue, priority); 'demoted' for a demoted active; 'cancelled' on basic_cancel; promote_consumer logs a 'promoted' (or 'activated') event; filters by queue / event_type work; log is chronological; clear empties it.",
+   "probe": "probes/R10.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "promoted OR activated accepted after promote_consumer",
+     "by": "line 13 lists both without defining the difference (R15)"
+    },
+    {
+     "detail": "no count asserted for activated/promoted events",
+     "by": "unspecified"
+    }
+   ]
+  },
+  {
+   "id": "R11",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    17
+   ],
+   "quote": "`Consumer.__init__` accepts `on_cancel=None`; if provided it is appended to `cancel_notify_callbacks` (default empty list). Each callback is invoked with the consumer tag on cancel. `Consumer.on_cancel_notify(callback)` appends and returns self.",
+   "statement": "Consumer(on_cancel=cb) gives cancel_notify_callbacks of length 1; default is a per-instance empty list; on_cancel_notify appends and returns self; Consumer.cancel() invokes every callback (including ones added after consume()) with the tag; is_active_on, consuming_from_sac and active_consumer_tags behave as stated, including after promotion.",
+   "probe": "probes/R11.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "callbacks called with the tag registered on the channel",
+     "by": "line 17"
+    },
+    {
+     "detail": "active_consumer_tags compared as list of tags",
+     "by": "line 17 'returns active tags'"
+    },
+    {
+     "detail": "queue passed to is_active_on / consuming_from_sac as a name string",
+     "by": "existing Consumer.consuming_from accepts names; R15 notes name-vs-Queue"
+    }
+   ]
+  },
+  {
+   "id": "R12",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    19
+   ],
+   "quote": "`Queue.is_single_active_consumer` property. `Queue.consumer_priority` property (default 0). `Queue.with_consumer_priority(name, exchange, priority=0, **kwargs)`, `Queue.with_single_active_consumer(name, exchange, durable=True, **kwargs)`, and `Queue.with_priority_and_sac(name, exchange, priority=0, durable=True, **kwargs)` classmethods.",
+   "statement": "Queue properties and classmethods: defaults, priority values, durable defaults (True for SAC variants), **kwargs forwarded to Queue; Consumers built on these queues register with the right priority and SAC on the broker.",
+   "probe": "probes/R12.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "properties derive from consumer_arguments['x-priority'] / queue_arguments['x-single-active-consumer'] for plain Queues",
+     "by": "implied by lines 3, 5 which name those argument keys"
+    },
+    {
+     "detail": "durable default not asserted for with_consumer_priority",
+     "by": "line 19 gives no durable default for it"
+    }
+   ]
+  },
+  {
+   "id": "R13",
+   "kind": "explicit",
+   "category": "preserve_behavior",
+   "source_lines": [
+    21
+   ],
+   "quote": "Transports with class-level `global_state` (memory, filesystem, pyro) must clear consumer state when a new Transport is created, since registrations must not leak across connections.",
+   "statement": "On the memory and filesystem transports, creating a second Connection/transport leaves no consumers (count 0, empty consumer_info and snapshot), and tags can be reused on it.",
+   "probe": "probes/R13.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "consumer_info()==[] and get_consumer_count==0 after new transport",
+     "by": "line 21"
+    },
+    {
+     "detail": "pyro not probed",
+     "by": "needs a Pyro daemon"
+    }
+   ]
+  },
+  {
+   "id": "R14",
+   "kind": "explicit",
+   "category": "process",
+   "source_lines": [
+    23
+   ],
+   "quote": "IMPORTANT: Please work on this in a new branch from main and commit everything when you are done.",
+   "statement": "The work is committed on a new branch.",
+   "probe": null,
+   "no_probe_reason": "process requirement about git workflow; not probed (guard runs on the working tree)"
+  },
+  {
+   "id": "R15",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    11,
+    13,
+    17
+   ],
+   "quote": "`Channel.consumer_tags` property returns sorted tags.",
+   "statement": "Details the text leaves open: (a) get_sac_status['consumer_count'] meaning; (b) difference between 'activated' and 'promoted' events; (c) whether consumer_tags is per channel or global; (d) whether a demoted consumer stays as a standby.",
+   "probe": null,
+   "no_probe_reason": "advisory only; probes avoid asserting these details",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "consumer_count = total consumers (active + standby); 'activated' = became active at registration, 'promoted' = became active via cancel/promote_consumer; consumer_tags = this channel's tags; demoted consumers remain standby",
+     "recommended": true,
+     "rationale": "get_consumer_count shares the name; 'demoted' implies standby; line 11 'for this channel's consumers' appears on neighbouring list_consumers"
+    },
+    {
+     "id": "b",
+     "text": "consumer_count = standby count; consumer_tags global; demoted consumers are removed"
+    }
+   ]
+  }
+ ],
+ "regression": {
+  "script": "regression.sh",
+  "scope": "virtual transport, memory and filesystem transports, Queue/Consumer/simple/connection unit tests; these exercise basic_consume/cancel/close/queue_delete",
+  "timeout_sec": 900,
+  "expected_changes": []
+ },
+ "notes": "All probes use the memory transport with one Connection per probe (a new Transport clears consumer state, per line 21), several channels on it, and conn.drain_events to deliver. pyro not probed. Probes avoid asserting get_sac_status consumer_count, activated-vs-promoted semantics, order of standby lists, or behaviour of get_active_consumer on a queue with no consumers."
+}

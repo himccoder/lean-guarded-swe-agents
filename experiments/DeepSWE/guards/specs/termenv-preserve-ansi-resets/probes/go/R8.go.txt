@@ -1,0 +1,64 @@
+package main
+
+import (
+	"strings"
+
+	"github.com/muesli/termenv"
+)
+
+func main() {
+	guarded(func() {
+		ansi := termenv.ANSI
+		red := ansi.Color("1")
+		bold := func(c Cell) bool { return c.S.Bold }
+		type tc struct {
+			name string
+			out  string
+			text string
+			pred func(Cell) bool
+			desc string
+		}
+		cases := []tc{
+			{"String(\"hello world\").Bold().Truncate(8, {Tail:\"...\"})", ansi.String("hello world").Bold().Truncate(8, termenv.TruncateOptions{Tail: "..."}), "hello...", bold, "bold, tail included"},
+			{"String(\"hi\").Bold().Truncate(8, {Tail:\"...\"})", ansi.String("hi").Bold().Truncate(8, termenv.TruncateOptions{Tail: "..."}), "hi", bold, "bold"},
+			{"String(wide).Foreground(red).Truncate(6, {Tail:\".\"})", ansi.String("你好世界").Foreground(red).Truncate(6, termenv.TruncateOptions{Tail: "."}), "你好.", func(c Cell) bool { return c.S.Fg == "31" }, "red, tail included"},
+			{"String(\"ab<reset>cdefghij\").Bold().Truncate(6, {Tail:\".\", PreserveResets:true})", ansi.String("ab\x1b[0mcdefghij").Bold().Truncate(6, termenv.TruncateOptions{Tail: ".", PreserveResets: true}), "abcde.", bold, "bold (preserve-resets requested in the options)"},
+			{"String(\"ab<reset>cdefghij\").Bold().PreserveResets().Truncate(6, {Tail:\".\", PreserveResets:true})", ansi.String("ab\x1b[0mcdefghij").Bold().PreserveResets().Truncate(6, termenv.TruncateOptions{Tail: ".", PreserveResets: true}), "abcde.", bold, "bold"},
+		}
+		for _, c := range cases {
+			e := Emulate(c.out)
+			if e.Broken || e.Text() != c.text {
+				note("%s = %q: visible text %q, expected %q", c.name, c.out, e.Text(), c.text)
+				continue
+			}
+			ok := true
+			for _, cell := range e.Cells {
+				if !c.pred(cell) {
+					note("%s = %q: character %q is rendered [%s]; expected %s", c.name, c.out, cell.R, cell.S, c.desc)
+					ok = false
+					break
+				}
+			}
+			if ok && !e.End.Default() {
+				note("%s = %q: styles still active at the end [%s]; expected a final reset", c.name, c.out, e.End)
+			}
+		}
+		// without preserve-resets the reset inside the text is honored
+		out := ansi.String("ab\x1b[0mcdefghij").Bold().Truncate(6, termenv.TruncateOptions{Tail: "."})
+		e := Emulate(out)
+		if e.Text() != "abcde." || len(e.Cells) != 6 || !e.Cells[0].S.Bold || !e.Cells[1].S.Bold || e.Cells[2].S.Bold || e.Cells[3].S.Bold || e.Cells[4].S.Bold {
+			note("String(\"ab<reset>cdefghij\").Bold().Truncate(6, {Tail:\".\"}) = %q: expected text \"abcde.\" with a,b bold and c,d,e not bold (resets honored when preserve-resets is off)", out)
+		}
+		// no styles at all: plain truncation
+		if got := termenv.StripANSI(ansi.String("hello world").Truncate(8, termenv.TruncateOptions{Tail: "..."})); got != "hello..." {
+			note("String(\"hello world\").Truncate(8, {Tail:\"...\"}) visible text %q, expected \"hello...\"", got)
+		}
+		// Ascii: plain text, no tail, no ANSI
+		src := "hello world and more"
+		got := termenv.Ascii.String(src).Bold().Truncate(8, termenv.TruncateOptions{Tail: "~~~"})
+		if strings.Contains(got, "\x1b") || strings.Contains(got, "~") || !strings.HasPrefix(src, got) || termenv.ANSIWidth(got) > 8 {
+			note("Ascii String(%q).Bold().Truncate(8, {Tail:\"~~~\"}) = %q: expected plain text (a prefix of the input, at most 8 wide) without the tail and without escapes", src, got)
+		}
+	})
+	finish()
+}

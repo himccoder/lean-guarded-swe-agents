@@ -1,0 +1,378 @@
+{
+ "version": 2,
+ "task": "goreleaser-retry-publish-auditing",
+ "language": "go",
+ "summary": "Adds an optional `retry` object (attempts, delay, max_delay; existing config.Retry type) to uploads, artifactories and blobs. Each artifact (including extra_files) is retried on transient failures (HTTP statuses/transport errors for HTTP publishers, Timeout()/Temporary() errors for blobs), honouring Retry-After, max_delay and context cancellation, and every attempt is recorded under extra.publish_attempts as sorted entries (publisher, instance, target, attempt, status, error).",
+ "setup": null,
+ "requirements": [
+  {
+   "id": "R0",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    1,
+    4
+   ],
+   "quote": "`uploads`, `artifactories`, and `blobs` must accept an optional `retry` object with `attempts`, `delay`, and `max_delay`.",
+   "statement": "A YAML config with `retry: {attempts, delay, max_delay}` on an upload and a blob loads (artifactories share the uploads code path and are covered by R2), the pipe builds, and the simplest example (first attempt fails with a transient error, second succeeds) publishes successfully and records at least one publish_attempts entry. Exit 1 if the config is rejected, the tree does not build, or the simplest case fails.",
+   "probe": "probes/R0.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "retry keys attempts/delay/max_delay in YAML, durations like 1ms",
+     "by": "line 4"
+    },
+    {
+     "detail": "503 (upload/artifactory) and a Temporary() error (blob) are transient, so a retry then success is expected",
+     "by": "lines 6 and 9"
+    },
+    {
+     "detail": "attempts=5 allows at least 2 tries",
+     "by": "any reading of 'attempts'"
+    }
+   ]
+  },
+  {
+   "id": "R1",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    6
+   ],
+   "quote": "For `uploads` and `artifactories`, retry only on transport errors or HTTP status `408`, `429`, `500`, `502`, `503`, or `504`.",
+   "statement": "uploads: a first response of 408/429/500/502/503/504 or a dropped connection (transport error) is retried and the second request succeeds (exactly 2 requests); statuses 400,401,403,404,409,422,501 are not retried (exactly 1 request, error returned).",
+   "probe": "probes/R1.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "each listed status and a dropped connection is retried once then succeeds",
+     "by": "line 6 list"
+    },
+    {
+     "detail": "other statuses (400,401,403,404,409,422,501) cause exactly 1 request and an error",
+     "by": "line 6 'retry only on'"
+    }
+   ]
+  },
+  {
+   "id": "R2",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    6
+   ],
+   "quote": "For `uploads` and `artifactories`, retry only on transport errors or HTTP status `408`, `429`, `500`, `502`, `503`, or `504`.",
+   "statement": "Same table as R1 for artifactories (combination: the artifactory response checker parses JSON error bodies; the retry decision must still use the HTTP status).",
+   "probe": "probes/R2.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "same table as R1",
+     "by": "line 6"
+    },
+    {
+     "detail": "server error bodies are valid artifactory JSON",
+     "by": "probe's own server"
+    }
+   ]
+  },
+  {
+   "id": "R3",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    5,
+    11
+   ],
+   "quote": "Apply retry per artifact, including `extra_files`.",
+   "statement": "uploads and artifactories: an artifact failing twice with 500 is requested 3 times and an extra_files entry failing once with 502 is requested twice, while neither causes the other artifact to be re-sent; every request (including retries) carries the full file content (128 KiB, compared byte-for-byte).",
+   "probe": "probes/R3.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "retry counts per artifact are independent (3 and 2 requests) with attempts=5",
+     "by": "lines 5 and 11"
+    },
+    {
+     "detail": "every attempt body equals the full file",
+     "by": "line 11"
+    }
+   ]
+  },
+  {
+   "id": "R4",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    7,
+    8
+   ],
+   "quote": "if `Retry-After` is present and valid (delta-seconds or HTTP-date), use `max(exponential_backoff, retry_after)` as the wait delay, then cap by `max_delay`.",
+   "statement": "For 429 and 503 on uploads and artifactories: Retry-After 1 (seconds) with delay 5ms, max_delay 10s yields a wait of at least ~1s; an HTTP-date 3s ahead yields a wait of at least 1.2s; Retry-After 30 with max_delay 100ms is capped (gap < 3s). Also plain backoff (delay 600ms) is capped by max_delay 30ms for plain 500 failures (4 requests well under 1.5s).",
+   "probe": "probes/R4.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "Retry-After delta-seconds honoured as lower bound of the wait for 429 and 503",
+     "by": "line 7"
+    },
+    {
+     "detail": "HTTP-date honoured (>=1.2s of a 3s-ahead date, tolerance for clock second truncation)",
+     "by": "line 7"
+    },
+    {
+     "detail": "max_delay caps both Retry-After waits and backoff waits",
+     "by": "lines 7, 8"
+    }
+   ]
+  },
+  {
+   "id": "R5",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    10
+   ],
+   "quote": "On context cancellation, stop retrying and return the context error.",
+   "statement": "uploads and artifactories: with a server that always answers 503 and delay 10s, cancelling the context after 0.4s makes Publish return promptly with an error satisfying errors.Is(err, context.Canceled), with at most 2 requests made.",
+   "probe": "probes/R5.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "error wraps context.Canceled",
+     "by": "line 10 'return the context error' (errors.Is accepts wrapping)"
+    },
+    {
+     "detail": "returns promptly instead of sleeping the delay",
+     "by": "line 10 'stop retrying'"
+    }
+   ]
+  },
+  {
+   "id": "R6",
+   "kind": "explicit",
+   "category": "output_format",
+   "source_lines": [
+    12,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    23
+   ],
+   "quote": "`extra.publish_attempts` output must be deterministic: sort by `publisher`, `instance`, `target`, then `attempt`.",
+   "statement": "uploads and artifactories, two instances (configured in non-sorted order) with 2 archives and 1 extra file each, one archive failing once: 8 entries (6 success, 2 failure) with publisher upload/artifactory, instance = configured name, target = resolved destination URL, attempt 1-based, status success/failure, error non-empty for failure and omitted (absent/empty) for success; when stored on a context-level Extra the list is sorted by (publisher, instance, target, attempt).",
+   "probe": "probes/R6.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "field names publisher/instance/target/attempt/status/error (lower case keys in JSON)",
+     "by": "lines 16-21"
+    },
+    {
+     "detail": "target = server URL + /repo/<inst>/<name>",
+     "by": "line 18 'resolved destination URL' for HTTP publishers"
+    },
+    {
+     "detail": "sort order only checked when the list is held in one place for the whole run (context Extra)",
+     "by": "line 23; location of 'extra' is ambiguous (R12)"
+    }
+   ]
+  },
+  {
+   "id": "R7",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    12
+   ],
+   "quote": "Record every attempt under `extra.publish_attempts`.",
+   "statement": "uploads and artifactories: server always 503 with attempts=3: Publish errors and every request has exactly one entry; entries are attempt 1..N, all status failure with a non-empty error.",
+   "probe": "probes/R7.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "one entry per request, failures carry error, attempt numbers 1..N",
+     "by": "lines 12, 19-21"
+    },
+    {
+     "detail": "2 to 4 requests accepted for attempts=3",
+     "by": "'attempts' counting is ambiguous (R13)"
+    }
+   ]
+  },
+  {
+   "id": "R8",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    9,
+    11
+   ],
+   "quote": "For `blobs`, retry transient errors from open and upload paths only when the returned error implements `Timeout() bool` or `Temporary() bool` and returns `true`.",
+   "statement": "blobs via a registered gocloud scheme: bucket open failing with Temporary()=true then Timeout()=true errors is retried (3 opens); upload failing with Timeout() then Temporary() errors is retried (3 writer attempts, each receives the full 128 KiB content). Plain errors and errors whose Temporary() and Timeout() both return false are not retried on either path (exactly 1 open / 1 write attempt, error returned, and a single failure entry recorded for the upload).",
+   "probe": "probes/R8.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "Timeout() true and Temporary() true errors are retried on open and upload paths",
+     "by": "line 9"
+    },
+    {
+     "detail": "errors without a true Timeout()/Temporary() are not retried",
+     "by": "line 9 'only when'"
+    },
+    {
+     "detail": "full content resent on each upload attempt",
+     "by": "line 11"
+    },
+    {
+     "detail": "one failure entry, attempt 1, for a non-retried upload failure",
+     "by": "line 12 'every attempt'"
+    }
+   ]
+  },
+  {
+   "id": "R9",
+   "kind": "explicit",
+   "category": "output_format",
+   "source_lines": [
+    13,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21
+   ],
+   "quote": "For blobs, `publish_attempts` tracks per-artifact upload attempts. Bucket-open retries are not recorded as publish attempts.",
+   "statement": "blobs: with 1 open retry, a.tar.gz failing twice then succeeding and an extra file failing once then succeeding, there are exactly 5 entries with publisher blob, instance guard://proj-bkt (provider://bucket after template), target ending in the final object path rel/a.tar.gz or rel/e.txt, attempts numbered per artifact from 1, failure entries with errors, success entries without; exhaustion with attempts=3 records one failure entry per attempt.",
+   "probe": "probes/R9.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "instance = guard://proj-bkt",
+     "by": "line 17"
+    },
+    {
+     "detail": "target ends with directory/name (final object path)",
+     "by": "line 18; only the suffix is checked"
+    },
+    {
+     "detail": "open retry not recorded (5 entries not 6)",
+     "by": "line 13"
+    },
+    {
+     "detail": "per-artifact attempt numbering",
+     "by": "line 13 'per-artifact upload attempts'"
+    }
+   ]
+  },
+  {
+   "id": "R10",
+   "kind": "implied",
+   "category": "preserve_behavior",
+   "source_lines": [
+    4
+   ],
+   "quote": "must accept an optional `retry` object",
+   "statement": "Without a retry object, uploads/artifactories publish a 201 response once without error and fail after exactly 1 request on 404; blobs write the file content once without error and fail after 1 attempt on a plain error. (Behavior without retry for transient errors is deliberately not asserted: the default is unspecified.)",
+   "probe": "probes/R10.sh",
+   "base_expected": "pass",
+   "pinned": [
+    {
+     "detail": "201 -> 1 request, no error; 404 -> 1 request + error; plain blob error -> 1 attempt + error",
+     "by": "existing behavior and R1/R8 (non-transient errors are never retried)"
+    }
+   ]
+  },
+  {
+   "id": "R11",
+   "kind": "explicit",
+   "category": "process",
+   "source_lines": [
+    25
+   ],
+   "quote": "IMPORTANT: Please work on this in a new branch from main and commit everything when you are done.",
+   "statement": "Work on a new branch from main and commit all changes.",
+   "probe": null,
+   "no_probe_reason": "Branch/commit state is checked outside the probe sandbox (probes run on the uncommitted working tree); not reliably checkable."
+  },
+  {
+   "id": "R12",
+   "kind": "ambiguous",
+   "category": "interface",
+   "source_lines": [
+    12,
+    23
+   ],
+   "quote": "Record every attempt under `extra.publish_attempts`.",
+   "statement": "Where `extra` lives is not stated: a context-level Extra map, artifact extras, or an `extra` object in a metadata output. Probes look for publish_attempts under ctx.Extra (if such a field exists) or in artifact Extra maps, and only check ordering in the context-level case.",
+   "probe": null,
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "A new Extra map on the release context holding the global sorted publish_attempts list",
+     "recommended": true,
+     "rationale": "sorting across publisher/instance/target only makes sense for one global list"
+    },
+    {
+     "id": "b",
+     "text": "Entries stored in each artifact's Extra['publish_attempts']",
+     "rationale": "artifacts already have an `extra` JSON field"
+    },
+    {
+     "id": "c",
+     "text": "An `extra` object in metadata.json"
+    }
+   ],
+   "no_probe_reason": "Location unspecified; probes accept (a) and (b) rather than assert one."
+  },
+  {
+   "id": "R13",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    4
+   ],
+   "quote": "`attempts`, `delay`, and `max_delay`",
+   "statement": "Whether attempts counts total tries (3 attempts = 3 requests) or retries after the first try, and what unset/zero max_delay or attempts mean.",
+   "probe": null,
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "attempts = total tries, delay = initial backoff doubling each retry",
+     "recommended": true,
+     "rationale": "matches existing docker Retry usage with retry-go (retry.Attempts(n)); 'attempt: 1-based attempt number'"
+    },
+    {
+     "id": "b",
+     "text": "attempts = retries after the first try"
+    }
+   ],
+   "no_probe_reason": "Probes use ranges (2-4 requests for attempts=3) and always set all three fields."
+  },
+  {
+   "id": "R14",
+   "kind": "implied",
+   "category": "error_handling",
+   "source_lines": [
+    10
+   ],
+   "quote": "On context cancellation, stop retrying and return the context error.",
+   "statement": "Same cancellation rule for blobs (open and upload paths).",
+   "probe": null,
+   "no_probe_reason": "Blob cancellation requires injecting a blocking bucket; not probed to keep the budget."
+  }
+ ],
+ "regression": {
+  "script": "regression.sh",
+  "scope": "existing tests of internal/http, upload, artifactory, blob and pkg/config (the touched packages)",
+  "timeout_sec": 1000,
+  "expected_changes": []
+ },
+ "notes": "Probes are Go tests copied into the package dirs as zz_guard_*_test.go (removed after). Retry config is loaded from YAML so Go field names do not matter. Blob behavior is injected through a custom gocloud URL scheme `guard://`. The location of extra.publish_attempts is ambiguous; probes search ctx.Extra and artifact extras. Timing checks (R4, R5) use generous margins."
+}

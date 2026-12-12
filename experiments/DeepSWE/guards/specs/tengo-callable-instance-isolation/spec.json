@@ -1,0 +1,350 @@
+{
+ "task": "tengo-callable-instance-isolation",
+ "version": 2,
+ "language": "go",
+ "summary": "In the Tengo scripting language (Go), CompiledFunction objects obtained from a Compiled instance (globals, nested arrays/maps, source-module exports, callback arguments) must be executable from Go via their existing Object.Call(args...) with the full runtime context (globals, imports, captures, variadics, recursion, return values, runtime error format). Compiled.Clone and assigning callables into another Compiled (Compiled.Set) must isolate captured and global state, including callables nested in arrays/maps.",
+ "setup": "probes/setup.sh",
+ "requirements": [
+  {
+   "id": "R0",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    3
+   ],
+   "quote": "Implement Go-side calls on existing compiled-function objects so any function or closure obtained from script globals, nested arrays/maps, source-module exports, or Go callback arguments executes with the same globals, imports, closure captures, variadic behavior, recursion, return values, and runtime error formatting as an in-script call.",
+   "statement": "Calling Object.Call(args...) on a function read with Compiled.Get(name).Object() after Run executes it and returns its result (add(40,2) == 42). Also fails (exit 1) if the working tree does not build against the public API.",
+   "probe": "probes/R0.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "add.Call(40,2) returns Int 42 with no error",
+     "by": "line 3: Go-side calls execute like an in-script call"
+    }
+   ]
+  },
+  {
+   "id": "R1",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "executes with the same globals",
+   "statement": "A function called from Go reads and writes the instance's global variables: after the script ran bump(1) (n==1), Go bump(10) returns 11 and global n is 11; total() sees 11; after Compiled.Set(\"n\",100), bump(1) returns 101.",
+   "probe": "probes/R1.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "Go call sees and mutates the same globals as in-script calls",
+     "by": "line 3 'same globals'"
+    },
+    {
+     "detail": "Compiled.Set on a global is visible to the function",
+     "by": "Set replaces the global slot (existing API); an in-script call would see it too"
+    }
+   ]
+  },
+  {
+   "id": "R2",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "source-module exports, or Go callback arguments executes with the same globals, imports,",
+   "statement": "Functions using an imported stdlib module (math.abs) work when called from Go; functions exported from a source module (with module-local state and the module's own import) work from Go via a global alias and via the exported map, keeping module state across calls.",
+   "probe": "probes/R2.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "math.abs(-7) is Float 7",
+     "by": "existing stdlib behavior; same as in-script"
+    },
+    {
+     "detail": "module counter inc() continues from script-visible state: 2 then 3",
+     "by": "line 3 'source-module exports... same closure captures'; script called inc() once"
+    }
+   ]
+  },
+  {
+   "id": "R3",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "same globals, imports, closure captures,",
+   "statement": "Closures keep and mutate captured locals across Go calls (counter 2,3 after the script call), two closures from the same factory are independent, nested captures a,b,c resolve.",
+   "probe": "probes/R3.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "c1() returns 2 then 3 after script already called it",
+     "by": "line 3 'same closure captures'"
+    },
+    {
+     "detail": "c2() from same factory returns 1",
+     "by": "in-script semantics: each factory call has own local"
+    }
+   ]
+  },
+  {
+   "id": "R4",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "variadic behavior",
+   "statement": "Calling a variadic function from Go packs the extra args into an array (empty array when none): w() == 0, w(1,2,3,4) == 4, v(7) -> [7,0,[]], v(7,8,9) -> [7,2,[8,9]].",
+   "probe": "probes/R4.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "variadic rest is an array of the trailing args",
+     "by": "line 3 'same variadic behavior as in-script call'"
+    }
+   ]
+  },
+  {
+   "id": "R5",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    3
+   ],
+   "quote": "runtime error formatting as an in-script call",
+   "statement": "A runtime error raised by a Go call (invalid operation int + string in the body, wrong argument count for fixed and variadic functions) is returned as an error whose first line equals the error the same call produces in-script ('Runtime Error: ...'), and for a body error also carries an '\\tat (main):' position line. A function returning an error value returns it as an Error object, not a Go error.",
+   "probe": "probes/R5.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "first line of the error equals the in-script error's first line",
+     "by": "line 3 'runtime error formatting as an in-script call'"
+    },
+    {
+     "detail": "body error carries an '\\tat (main):' line",
+     "by": "in-script runtime errors always end with '\\tat <pos>' lines"
+    },
+    {
+     "detail": "error value returned stays a value",
+     "by": "line 3 'return values ... as an in-script call'"
+    }
+   ]
+  },
+  {
+   "id": "R6",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "closure captures, variadic behavior, recursion,",
+   "statement": "Recursive global function, self-referencing recursive closure, and tail-recursive function (depth 5000, fine in-script thanks to tail-call handling) work from Go.",
+   "probe": "probes/R6.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "fib(15)=610, sum(5000,0)=12502500",
+     "by": "line 3 'same ... recursion'; in-script tail calls of this depth work (MaxFrames 1024 only blocks non-tail recursion)"
+    }
+   ]
+  },
+  {
+   "id": "R7",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    5
+   ],
+   "quote": "Returned closures and composite values must stay callable.",
+   "statement": "A Go call returning a map containing closures, arrays of functions and nested maps yields objects whose functions are callable and share captures as in-script (inc,inc,nested.get == 2; list[1](21)==42); a closure returned by a closure returned from Go is callable.",
+   "probe": "probes/R7.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "shared captured n between inc and nested.get",
+     "by": "in-script semantics of closures created in the same call"
+    }
+   ]
+  },
+  {
+   "id": "R8",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "or Go callback arguments executes with the same globals",
+   "statement": "A Go UserFunction receiving a script function/closure as argument can Call it during Run (globals updated, closure state kept, result returned to script), and a function stored by the callback can be Called from Go after Run.",
+   "probe": "probes/R8.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "out==15, out2==101, base==15 after run; stored(1)==16",
+     "by": "line 3 callbacks run 'with the same globals ... as an in-script call'"
+    }
+   ]
+  },
+  {
+   "id": "R9",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    5
+   ],
+   "quote": "Cloned compiled instances and callable values assigned into another compiled instance must keep isolated state; calling or mutating through one instance must not affect the source instance.",
+   "statement": "After Compiled.Clone(), calling functions of the clone (global functions touching globals, closures with captured locals, closures nested in arrays/maps, source-module exports) neither reads nor writes the source's state, and vice versa; the clone starts from the state at clone time.",
+   "probe": "probes/R9.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "clone starts from the captured state at clone time (cnt 2 then 3)",
+     "by": "Clone copies global state; line 7 states the same snapshot semantic for transfer"
+    },
+    {
+     "detail": "source unaffected by clone calls and Set",
+     "by": "line 5 'calling or mutating through one instance must not affect the source'"
+    }
+   ]
+  },
+  {
+   "id": "R10",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    5,
+    7
+   ],
+   "quote": "If a transferred closure has already mutated captured locals, the destination must see those captures as they existed at transfer time while globals resolve against the destination instance.",
+   "statement": "Assigning a function obtained from instance 1 into instance 2 with Compiled.Set (both compiled from the same script): destination sees captured locals as of transfer time (3 -> 4,5), later calls in either instance do not affect the other, the destination's own script function calling the global sees the transferred function, and a transferred global-touching function resolves globals against the destination (n=100 -> 101, source n unchanged).",
+   "probe": "probes/R10.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "destination counter continues from 3 at transfer",
+     "by": "line 7"
+    },
+    {
+     "detail": "globals resolve to destination",
+     "by": "line 7 'globals resolve against the destination instance'"
+    },
+    {
+     "detail": "both instances compiled from identical source so global index/name agree",
+     "by": "probe design: the text does not define cross-script global resolution"
+    }
+   ]
+  },
+  {
+   "id": "R11",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    9
+   ],
+   "quote": "Apply the same isolation recursively to every callable reachable inside transferred arrays or maps, not only the top-level assigned value. Keep the public entrypoint on the current callable objects.",
+   "statement": "Isolation applies to every callable reachable inside transferred composites: tested for []interface{}, map[string]interface{}, *Array, *Map, *ImmutableMap, array-in-map-in-array holding the function, and for a script array holding closures at depths [0], [1].m, [1].deep[0]. Destination continues from transfer-time state; source unaffected.",
+   "probe": "probes/R11.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "each nested function behaves as the top-level case (continues from transfer-time state, independent)",
+     "by": "line 9 'same isolation recursively'"
+    },
+    {
+     "detail": "immutable-map/array count as maps/arrays",
+     "by": "module exports are immutable maps; text says 'arrays or maps' without restricting kind (moderate)"
+    }
+   ]
+  },
+  {
+   "id": "R12",
+   "kind": "explicit",
+   "category": "preserve_behavior",
+   "source_lines": [
+    9
+   ],
+   "quote": "Keep the public entrypoint on the current callable objects.",
+   "statement": "Functions read from a Compiled are still *tengo.CompiledFunction with CanCall, TypeName 'compiled-function', String '<compiled-function>'; Variable.Value() returns the Object; CompiledFunction.Copy() still returns a *CompiledFunction; Clone still isolates plain array data; in-script closure calls still work and Run can be repeated.",
+   "probe": "probes/R12.sh",
+   "base_expected": "pass",
+   "pinned": [
+    {
+     "detail": "type, TypeName, String, Value() unchanged",
+     "by": "line 9 'public entrypoint on the current callable objects' plus existing behavior at base"
+    }
+   ]
+  },
+  {
+   "id": "R13",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    7,
+    9
+   ],
+   "quote": "the destination must see those captures as they existed at transfer time",
+   "statement": "Closures that shared one captured local in the source (e.g. inc and get returned from one factory call) should still share it inside the transferred copy.",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "Sharing is preserved within a transferred composite (one copy of each captured variable per transfer)",
+     "recommended": true,
+     "rationale": "matches in-script closure semantics; natural deep-copy with memo"
+    },
+    {
+     "id": "b",
+     "text": "Each function is copied independently; sharing between them is lost",
+     "rationale": "text only talks about isolation between instances"
+    }
+   ],
+   "probe": null,
+   "no_probe_reason": "Text does not say; advisory only and not worth a probe that could misfire on a valid implementation"
+  },
+  {
+   "id": "R14",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    5
+   ],
+   "quote": "callable values assigned into another compiled instance",
+   "statement": "'Assigned' could mean Compiled.Set only, or also Script.Add(name, fnObject) before Compile.",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "Compiled.Set(name, fn) is the transfer path",
+     "recommended": true,
+     "rationale": "existing Compiled API that assigns values to globals of an instance"
+    },
+    {
+     "id": "b",
+     "text": "Script.Add with a callable object from another instance must also be isolated",
+     "rationale": "also puts the value in a new instance"
+    }
+   ],
+   "probe": null,
+   "no_probe_reason": "reading b is not pinned; probes use Compiled.Set only"
+  },
+  {
+   "id": "R15",
+   "kind": "explicit",
+   "category": "process",
+   "source_lines": [
+    11
+   ],
+   "quote": "IMPORTANT: Please work on this in a new branch from main and commit everything when you are done.",
+   "statement": "Work is on a new branch from main and everything committed.",
+   "probe": null,
+   "no_probe_reason": "Replays commit the patch on their own branch and the harness collects the diff; not evaluable without false alarms in validation"
+  }
+ ],
+ "regression": {
+  "script": "regression.sh",
+  "scope": "all existing go tests (go test ./...)",
+  "timeout_sec": 1200,
+  "expected_changes": []
+ },
+ "notes": "All probes use one Go driver (probes/gp/main.go) built in setup.sh into a scratch module that replaces github.com/d5/tengo/v2 with /app; no files are written to the repo. The text does not name any new API: Call on the existing *CompiledFunction (Object interface) is the entrypoint. R5 compares error first lines with the in-script error and requires a position line for body errors (moderate strictness). R11 includes immutable map/array forms. Source/destination instances in R10/R11 are compiled from identical scripts because cross-script global resolution is not specified."
+}

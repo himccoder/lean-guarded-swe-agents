@@ -1,0 +1,34 @@
+package participle_test
+
+import (
+	"fmt"
+	"strings"
+	"testing"
+
+	"github.com/alecthomas/participle/v2"
+)
+
+type ZgZGIDG struct {
+	A string `@Ident`
+}
+
+var (
+	_ participle.ConflictType
+	_ participle.Severity
+	_ participle.ConflictLocation
+	_ participle.Conflict
+	_ participle.AnalysisReport
+	_ = participle.ConflictFirstFirst
+	_ = participle.ConflictFirstFollow
+	_ = participle.ConflictUnreachable
+	_ = participle.SeverityWarning
+	_ = participle.SeverityError
+	_ = participle.SuppressConflictType
+)
+
+func zgZGID_methods(p *participle.Parser[ZgZGIDG]) {
+	_, _ = p.Analyze()
+	_, _ = p.AnalyzeWithOptions()
+}
+
+func TestZGZGID_R2(t *testing.T) {}

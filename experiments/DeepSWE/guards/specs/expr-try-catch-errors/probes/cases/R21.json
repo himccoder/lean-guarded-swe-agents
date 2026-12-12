@@ -1,0 +1,20 @@
+[
+ {
+  "desc": "finally runs once, after the retried body succeeds",
+  "expr": "try { flaky(\"a\", 3) } catch { retry } finally { bump(\"f\") }",
+  "want": 3,
+  "counts": {
+   "a": 3,
+   "f": 1
+  }
+ },
+ {
+  "desc": "finally runs once after retry exhaustion; the error still propagates",
+  "expr": "try { flaky(\"a\", 100) } catch { retry } finally { bump(\"f\") }",
+  "want_runtime_error": true,
+  "counts": {
+   "a": 4,
+   "f": 1
+  }
+ }
+]

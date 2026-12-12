@@ -1,0 +1,37 @@
+diff --git a/AgentSPEX/src/harness/execution/llm_executor.py b/AgentSPEX/src/harness/execution/llm_executor.py
+index b7ed069..b9f8e45 100644
+--- a/AgentSPEX/src/harness/execution/llm_executor.py
++++ b/AgentSPEX/src/harness/execution/llm_executor.py
+@@ -1421,6 +1421,20 @@ class LLMExecutor(TracingMixin, ShellUtilsMixin):
+                     max_imgs = context.get(ContextKeys.VISION_MAX_HISTORY, 4)
+                     _trim_som_elements(messages, max_keep=max_imgs)
+                 if history_messages is not None:
++                    # Every persisted `tool` result must follow an assistant message
++                    # that declares its tool_call_id. Rejected calls ("Tool is not
++                    # enabled for this step") get an error result but were never added
++                    # to tool_calls_for_history, leaving orphan `tool` messages that
++                    # strict APIs (e.g. DeepSeek) reject with HTTP 400 on every later
++                    # request. Declare all calls that received a result.
++                    result_ids = {
++                        r.get("tool_call_id") for r in tool_results_for_history
++                    }
++                    declared = {c["id"] for c in tool_calls_for_history}
++                    for c in tool_calls_msg[0]["tool_calls"] if tool_calls_msg else []:
++                        if c["id"] in result_ids and c["id"] not in declared:
++                            tool_calls_for_history.append(c)
++                            declared.add(c["id"])
+                     if tool_calls_for_history:
+                         history_messages.append(
+                             {
+@@ -1429,7 +1443,10 @@ class LLMExecutor(TracingMixin, ShellUtilsMixin):
+                                 "tool_calls": tool_calls_for_history,
+                             }
+                         )
+-                    history_messages.extend(tool_results_for_history)
++                    history_messages.extend(
++                        r for r in tool_results_for_history
++                        if r.get("tool_call_id") in declared
++                    )
+                 logger(f"  Tool calls performed:")
+                 logger.print_messages(tool_calls_msg, max_value_len=2000, num_indents=4)
+                 logger(f"  Tool calls result:")

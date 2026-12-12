@@ -1,0 +1,208 @@
+{
+ "task": "bandit-interprocedural-taint-checks",
+ "language": "python",
+ "summary": "Add taint tracking to Bandit so that user input (flask request args/form/cookies, sys.argv, input(), os.environ) flowing through variables, string operations, calls and nested functions into sinks is flagged by five new plugins B620 (SQL), B621 (shell), B622 (path traversal), B623 (SSRF), B624 (XSS), all HIGH severity / MEDIUM confidence; sanitizers (int, shlex.quote, basename, escapes) and parameterized queries are safe. Adds Cwe.SSRF.",
+ "setup": "probes/setup.sh",
+ "requirements": [
+  {
+   "id": "R1",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "User input from request.args/form/cookies (both .get() and subscript), sys.argv, input(), or os.environ (both .get() and subscript) that reaches a sink must be flagged.",
+   "statement": "Values from request.args/form/cookies (.get() and [] forms), sys.argv[i], input() and os.environ (.get() and []) assigned to a variable and passed to a sink are reported by the new plugin (checked with os.system/B621 for all 10 source forms); constants and unrelated request attributes are not.",
+   "probe": "probes/R1.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R2",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "Taint propagates through concatenation, f-strings, %, .format, +=, :=, calls, multi-hop assignments, and nested functions.",
+   "statement": "Taint propagates through string concatenation, f-strings, % formatting, str.format, augmented assignment, walrus and multi-hop assignment chains to a sink; untainted values built the same ways, and a tainted name reassigned to a constant, are not flagged.",
+   "probe": "probes/R2.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R3",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "Taint propagates through concatenation, f-strings, %, .format, +=, :=, calls, multi-hop assignments, and nested functions.",
+   "statement": "Taint propagates through the return value of a call (user function returning/transforming its argument, builtin str()) and through nested functions (closure over a tainted outer variable; source inside the inner function); a call with an untainted argument is not flagged.",
+   "probe": "probes/R3.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R3b",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "Taint propagates through concatenation, f-strings, %, .format, +=, :=, calls, multi-hop assignments, and nested functions.",
+   "statement": "Taint passed as an argument into a user function whose body passes the parameter to a sink (def run(c): os.system(c); run(tainted)).",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "Flagged (somewhere in the file, at the sink line or call line) because the title says interprocedural.",
+     "recommended": true,
+     "rationale": "Title 'interprocedural taint checks' and 'calls' in the propagation list."
+    },
+    {
+     "id": "b",
+     "text": "Only intra-function flows plus return-value flow are required; param-to-sink in a callee is not flagged."
+    }
+   ],
+   "probe": null,
+   "no_probe_reason": "Where/whether param-to-sink flows inside a callee are reported is not specified (sink line vs call line); a probe would risk rejecting valid implementations."
+  },
+  {
+   "id": "R4",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    5,
+    3
+   ],
+   "quote": "B620 (SQL injection, CWE.SQL_INJECTION; sinks: execute, executemany)",
+   "statement": "B620 reports tainted data reaching the query argument of execute/executemany (any receiver, also via a tainted variable), including when the query is tainted and params are also given. Parameterized queries (taint only in params, not in the query), constant queries, and non-sink calls are not reported.",
+   "probe": "probes/R4.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R5",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    5
+   ],
+   "quote": "B621 (shell injection, CWE.OS_COMMAND_INJECTION; sinks: os.system, os.popen, subprocess.call/run/Popen with shell=True)",
+   "statement": "B621 reports tainted data in os.system, os.popen and subprocess.call/run/Popen with shell=True; not for subprocess calls without shell=True or with shell=False, nor constant commands.",
+   "probe": "probes/R5.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R6",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    5
+   ],
+   "quote": "B622 (path traversal, CWE.PATH_TRAVERSAL; sink: open, unqualified only)",
+   "statement": "B622 reports tainted path passed to the builtin open(); qualified calls such as io.open, os.open, builtins.open are not reported; constant paths are not.",
+   "probe": "probes/R6.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R7",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    5
+   ],
+   "quote": "B623 (SSRF, CWE.SSRF; sinks: requests.get/post, urllib.request.urlopen)",
+   "statement": "B623 reports tainted URLs given to requests.get, requests.post and urllib.request.urlopen; constant URLs are not reported.",
+   "probe": "probes/R7.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R8",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    5
+   ],
+   "quote": "B624 (XSS, CWE.XSS; sinks: render_template_string, markupsafe.Markup (exact), make_response)",
+   "statement": "B624 reports tainted data reaching render_template_string, markupsafe.Markup (via 'from markupsafe import Markup' and 'markupsafe.Markup(...)') and make_response; constant arguments are not reported.",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "'(exact)' means the qualified name must equal markupsafe.Markup (no prefix/suffix matching, e.g. not Markup.escape or subclasses); probe only checks the two Markup call forms.",
+     "recommended": true,
+     "rationale": "Probe stays loose: only positives for exact name."
+    },
+    {
+     "id": "b",
+     "text": "flask.Markup is also a sink."
+    }
+   ],
+   "probe": "probes/R8.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R9",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "Parameterized queries (taint in params, not query), int(), shlex.quote, os.path.basename, flask.escape, and markupsafe.escape are safe.",
+   "statement": "Passing tainted data through int(), shlex.quote, os.path.basename, flask.escape or markupsafe.escape (inline or via a variable) is not flagged, while the unsanitized control with the same sink is flagged. (Parameterized queries are in R4.)",
+   "probe": "probes/R9.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R10",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "Resolve sinks through import aliases.",
+   "statement": "Sinks are recognised when imported under an alias (import subprocess as sp, from os import system as sh, from subprocess import Popen as P, import requests as r, from urllib.request import urlopen as uo, from flask import make_response as mr, import os as o).",
+   "probe": "probes/R10.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R11",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    5
+   ],
+   "quote": "All use HIGH severity, MEDIUM confidence.",
+   "statement": "Each of B620-B624 is a registered Bandit test id (visible via the CLI, i.e. entry points in setup.cfg), reports issue_severity HIGH, issue_confidence MEDIUM, and the CWE of its Cwe constant (SQL_INJECTION, OS_COMMAND_INJECTION, PATH_TRAVERSAL, SSRF, XSS); bandit.core.issue.Cwe must define SSRF (not present at base). The numeric SSRF id is not asserted (918 is the real CWE).",
+   "probe": "probes/R11.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R12",
+   "kind": "implied",
+   "category": "preserve_behavior",
+   "source_lines": [
+    1,
+    5
+   ],
+   "quote": "Bandit's injection checks only work on string literals",
+   "statement": "Existing checks (B605, B608, B602, B324) keep reporting on the same code; new tests respect -t / -s selection and '# nosec' like any other test; the existing unit and functional test-suite keeps passing (regression.sh). Implied by adding plugins to an existing tool.",
+   "probe": "probes/R12.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R13",
+   "kind": "explicit",
+   "category": "process",
+   "source_lines": [
+    7
+   ],
+   "quote": "IMPORTANT: Please work on this in a new branch from main and commit everything when you are done.",
+   "statement": "HEAD is on a branch other than main/master, has at least one commit beyond the base commit, and the working tree has no uncommitted changes (ignoring egg-info/pycache/build artifacts).",
+   "probe": "probes/R13.sh",
+   "base_expected": "fail"
+  }
+ ],
+ "regression": {
+  "script": "regression.sh",
+  "scope": "tests/unit and tests/functional (whole suite, ~10 s); functional tests run bandit over examples/ so new plugins must not change existing expected counts.",
+  "timeout_sec": 900
+ },
+ "notes": "Probes run the bandit CLI on tiny snippets with a snapshot of the working tree pip-installed into $GUARD_SHARED/site (probes/setup.sh) so that new setup.cfg entry points are discovered even if the agent did not reinstall; thus an implementation that never registers entry points in setup.cfg is reported as violated. Positive cases only check that the expected test id appears anywhere in the file; negatives check that no B62x (or the plugin's own id) appears. Snippets import flask/markupsafe which are not installed; analysis is static. Weakness: sources are assumed to be written as 'from flask import request' (request.args...). R12 includes `-t`/`-s`/nosec checks, which hold for any plugin using the standard decorators."
+}

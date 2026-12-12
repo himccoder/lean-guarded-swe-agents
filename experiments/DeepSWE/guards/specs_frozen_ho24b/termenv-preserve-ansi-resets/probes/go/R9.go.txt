@@ -1,0 +1,55 @@
+package main
+
+import (
+	"bytes"
+
+	"github.com/muesli/termenv"
+)
+
+func main() {
+	guarded(func() {
+		in := "\x1b[1mab\x1b[0mcdefgh"
+		mk := func(p termenv.Profile, def bool) *termenv.Output {
+			var buf bytes.Buffer
+			return termenv.NewOutput(&buf, termenv.WithProfile(p), termenv.WithPreserveResets(def))
+		}
+		profiles := []termenv.Profile{termenv.ANSI, termenv.ANSI256, termenv.TrueColor}
+		for _, p := range profiles {
+			for _, def := range []bool{false, true} {
+				for _, opt := range []bool{false, true} {
+					o := mk(p, def)
+					label := "Output(" + p.Name() + ", default preserve=" + map[bool]string{true: "true", false: "false"}[def] + ").Truncate(in, 6, {Tail:\".\", PreserveResets:" + map[bool]string{true: "true", false: "false"}[opt] + "})"
+					out := o.Truncate(in, 6, termenv.TruncateOptions{Tail: ".", PreserveResets: opt})
+					e := Emulate(out)
+					if e.Broken || e.Text() != "abcde." {
+						note("%s on %q = %q: visible text %q, expected \"abcde.\"", label, in, out, e.Text())
+						continue
+					}
+					if !e.End.Default() {
+						note("%s = %q: styles still active at the end [%s]", label, out, e.End)
+					}
+					if def || opt {
+						checkAllCells(label+" on "+termenvQ(in), out, func(c Cell) bool { return c.S.Bold }, "bold (preserve-resets is enabled when the Output default or the option is true)")
+					} else if len(e.Cells) != 6 || !e.Cells[0].S.Bold || !e.Cells[1].S.Bold || e.Cells[2].S.Bold || e.Cells[3].S.Bold || e.Cells[4].S.Bold {
+						note("%s = %q: preserve-resets is off, so c,d,e must not be bold (reset honored) while a,b are", label, out)
+					}
+				}
+			}
+		}
+		// Ascii: text with tail, no ANSI emitted
+		for _, def := range []bool{false, true} {
+			for _, opt := range []bool{false, true} {
+				got := mk(termenv.Ascii, def).Truncate("hello world", 8, termenv.TruncateOptions{Tail: "...", PreserveResets: opt})
+				if got != "hello..." {
+					note("Ascii Output(default preserve=%v).Truncate(%q, 8, {Tail:\"...\", PreserveResets:%v}) = %q, expected %q", def, "hello world", opt, got, "hello...")
+				}
+			}
+		}
+		// plain text equals the package-level function
+		o := mk(termenv.TrueColor, false)
+		if got, want := o.Truncate("hello world", 8, termenv.TruncateOptions{Tail: "..."}), termenv.TruncateANSI("hello world", 8, termenv.TruncateOptions{Tail: "..."}); got != want {
+			note("Output.Truncate plain = %q but termenv.TruncateANSI = %q", got, want)
+		}
+	})
+	finish()
+}

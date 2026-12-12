@@ -1,0 +1,102 @@
+{
+ "container_rc": 0,
+ "setup": null,
+ "probes": {
+  "R0": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "could not import default export from src/rules/auto-toc.ts: Cannot find module '../src/rules/auto-toc' from '__tests__/zz_guard_R0.test.ts'\n"
+  },
+  "R1": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "could not import default export from src/rules/auto-toc.ts: Cannot find module '../src/rules/auto-toc' from '__tests__/zz_guard_R1.test.ts'\n"
+  },
+  "R2": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "could not import default export from src/rules/auto-toc.ts: Cannot find module '../src/rules/auto-toc' from '__tests__/zz_guard_R2.test.ts'\n"
+  },
+  "R3": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "could not import default export from src/rules/auto-toc.ts: Cannot find module '../src/rules/auto-toc' from '__tests__/zz_guard_R3.test.ts'\n"
+  },
+  "R4": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "could not import default export from src/rules/auto-toc.ts: Cannot find module '../src/rules/auto-toc' from '__tests__/zz_guard_R4.test.ts'\n"
+  },
+  "R5": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "could not import default export from src/rules/auto-toc.ts: Cannot find module '../src/rules/auto-toc' from '__tests__/zz_guard_R5.test.ts'\n"
+  },
+  "R6": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "could not import default export from src/rules/auto-toc.ts: Cannot find module '../src/rules/auto-toc' from '__tests__/zz_guard_R6.test.ts'\n"
+  },
+  "R7": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "could not import default export from src/rules/auto-toc.ts: Cannot find module '../src/rules/auto-toc' from '__tests__/zz_guard_R7.test.ts'\n"
+  },
+  "R8": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "could not import default export from src/rules/auto-toc.ts: Cannot find module '../src/rules/auto-toc' from '__tests__/zz_guard_R8.test.ts'\n"
+  },
+  "R9": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "could not import default export from src/rules/auto-toc.ts: Cannot find module '../src/rules/auto-toc' from '__tests__/zz_guard_R9.test.ts'\n"
+  },
+  "R10": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "could not import default export from src/rules/auto-toc.ts: Cannot find module '../src/rules/auto-toc' from '__tests__/zz_guard_R10.test.ts'\n"
+  },
+  "R11": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "could not import default export from src/rules/auto-toc.ts: Cannot find module '../src/rules/auto-toc' from '__tests__/zz_guard_R11.test.ts'\n"
+  },
+  "R12": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "could not import default export from src/rules/auto-toc.ts: Cannot find module '../src/rules/auto-toc' from '__tests__/zz_guard_R12.test.ts'\n"
+  },
+  "R13": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "could not import default export from src/rules/auto-toc.ts: Cannot find module '../src/rules/auto-toc' from '__tests__/zz_guard_R13.test.ts'\n"
+  },
+  "R14": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "could not import default export from src/rules/auto-toc.ts: Cannot find module '../src/rules/auto-toc' from '__tests__/zz_guard_R14.test.ts'\n"
+  }
+ },
+ "regression": {
+  "rc": 0,
+  "n_passed": 1135,
+  "log_tail": "1177 passing tests\n"
+ },
+ "repo_changed": false
+}

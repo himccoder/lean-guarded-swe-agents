@@ -1,0 +1,212 @@
+{
+  "task": "adaptix-name-mapping-aliases",
+  "language": "python",
+  "summary": "adaptix's `name_mapping(...)` provider gains two load-only, overlay-mergeable keyword parameters: `aliases` (mapping field id -> alias string or iterable of strings) and `alias_style` (a `NameStyle` or iterable of them, generating one alias per field per style). Loaders accept a field from its primary key or any alias; several keys of one field in the input raise ExtraFieldsLoadError; ExtraForbid/ExtraCollect treat aliases as known keys; invalid alias configurations (alias equal to own primary key, cross-field collisions) raise at loader creation; load-error trails name the key actually used; the INPUT JSON schema lists aliases as extra typed properties.",
+  "setup": null,
+  "requirements": [
+    {
+      "id": "R1",
+      "kind": "explicit",
+      "category": "new_behavior",
+      "source_lines": [3, 5],
+      "quote": "Loading resolves from primary key with ordered alias fallback.",
+      "statement": "name_mapping(Model, aliases={field_id: 'k' | ['k1', 'k2'] | ('k',)}) is accepted; the model loader reads each field from its primary key or, when absent, from any of its aliases (single string, list or tuple form); a required field present under none of its keys still raises a LoadError; an optional field present under none of its keys gets its default. Checked for required and optional fields under debug_trail ALL, FIRST and DISABLE (each generates different loader code).",
+      "interpretations": [],
+      "probe": "probes/R1.sh",
+      "base_expected": "fail"
+    },
+    {
+      "id": "R2",
+      "kind": "explicit",
+      "category": "preserve_behavior",
+      "source_lines": [3],
+      "quote": "`name_mapping` gains load-only, overlay-mergeable `aliases`",
+      "statement": "aliases and alias_style do not affect dumping: retort.dump(model) returns exactly the primary-key dict it returned without them (also with name_style), and the OUTPUT-direction JSON schema lists only primary keys.",
+      "interpretations": [],
+      "probe": "probes/R2.sh",
+      "base_expected": "fail"
+    },
+    {
+      "id": "R3",
+      "kind": "ambiguous",
+      "category": "new_behavior",
+      "source_lines": [3],
+      "quote": "overlay-mergeable `aliases` (field ID to string or strings, first-wins-per-field)",
+      "statement": "With several name_mapping providers matching the same model (default chain=Chain.FIRST), aliases merge per field: a field takes its aliases from the first provider in the recipe that defines aliases for it (its alias list replaces, not extends, later ones); fields it does not mention keep aliases from later providers; providers that set other options (e.g. extra_in) keep the aliases of later ones. Checked: recipe [name_mapping(Pair, aliases={'a': 'x'}), name_mapping(Pair, aliases={'a': 'y', 'b': 'z'})] loads {'x':1,'z':2} but {'y':1,'z':2} is a load error.",
+      "interpretations": [
+        {"id": "a", "text": "Per-field override: the higher-priority (earlier, under Chain.FIRST) provider's alias list for a field wins entirely; other fields merge in from later providers.", "recommended": true, "rationale": "'first-wins-per-field' names a per-field winner; it matches how StructureOverlay merges other options (newer/higher-priority overlay value wins) while 'overlay-mergeable' requires merging across fields."},
+        {"id": "b", "text": "Per-field concatenation: the alias lists of all providers are joined, with the first provider's aliases tried first."}
+      ],
+      "probe": "probes/R3.sh",
+      "base_expected": "fail"
+    },
+    {
+      "id": "R4",
+      "kind": "explicit",
+      "category": "new_behavior",
+      "source_lines": [3],
+      "quote": "`alias_style` (`NameStyle` value or values, auto-generating aliases per field)",
+      "statement": "name_mapping(alias_style=NameStyle.X) or alias_style=[NameStyle.X, NameStyle.Y] makes, for every field, convert_snake_style(field_id, style) an alias (e.g. CAMEL: user_name -> userName, LOWER_KEBAB: user-name, UPPER_SNAKE: USER_NAME); the primary key still works; combines with name_style (primary key) and explicit aliases.",
+      "interpretations": [],
+      "probe": "probes/R4.sh",
+      "base_expected": "fail"
+    },
+    {
+      "id": "R5",
+      "kind": "explicit",
+      "category": "error_handling",
+      "source_lines": [5],
+      "quote": "Multi-key conflicts raise `ExtraFieldsLoadError`.",
+      "statement": "If the input dict contains two or more keys of the same field (primary + alias, two aliases, primary + generated alias; also for optional fields, even with equal values), loading raises ExtraFieldsLoadError (directly or inside an AggregateLoadError group). Checked under the default extra policy (ExtraSkip), ExtraForbid and ExtraCollect (extra_in='extra'), under debug_trail ALL, FIRST and DISABLE.",
+      "interpretations": [],
+      "probe": "probes/R5.sh",
+      "base_expected": "fail"
+    },
+    {
+      "id": "R6",
+      "kind": "explicit",
+      "category": "new_behavior",
+      "source_lines": [5],
+      "quote": "`ExtraForbid` and `ExtraCollect` treat aliases as recognized, non-collectable keys.",
+      "statement": "With extra_in=ExtraForbid(), input using alias keys (explicit or alias_style-generated) loads without ExtraFieldsLoadError; a key that is neither a primary key nor an alias still raises ExtraFieldsLoadError. All debug_trail modes.",
+      "interpretations": [],
+      "probe": "probes/R6.sh",
+      "base_expected": "fail"
+    },
+    {
+      "id": "R7",
+      "kind": "explicit",
+      "category": "new_behavior",
+      "source_lines": [5],
+      "quote": "`ExtraForbid` and `ExtraCollect` treat aliases as recognized, non-collectable keys.",
+      "statement": "With a collecting extra policy (extra_in='extra' into a dict field), alias keys (explicit or generated) feed their field and never appear in the collected extra dict; unknown keys are still collected. All debug_trail modes.",
+      "interpretations": [],
+      "probe": "probes/R7.sh",
+      "base_expected": "fail"
+    },
+    {
+      "id": "R8",
+      "kind": "explicit",
+      "category": "new_behavior",
+      "source_lines": [5],
+      "quote": "Aliases are literal, unaffected by `name_style`",
+      "statement": "With name_style=NameStyle.CAMEL and aliases={'user_name': 'user_login'}, the key 'user_login' loads the field and the converted 'userLogin' does not; an alias equal to the raw field id ('user_name', primary key 'userName') is a valid, distinct alias.",
+      "interpretations": [],
+      "probe": "probes/R8.sh",
+      "base_expected": "fail"
+    },
+    {
+      "id": "R9",
+      "kind": "explicit",
+      "category": "new_behavior",
+      "source_lines": [5],
+      "quote": "and silently ignored under `as_list`",
+      "statement": "When the effective schema has as_list=True (set in the same or another merged name_mapping), aliases and alias_style cause no error at creation and list loading/dumping is unchanged (load([1, 2]) -> Pt(1, 2), dump -> [1, 2]).",
+      "interpretations": [],
+      "probe": "probes/R9.sh",
+      "base_expected": "fail"
+    },
+    {
+      "id": "R10",
+      "kind": "explicit",
+      "category": "error_handling",
+      "source_lines": [7],
+      "quote": "Explicit aliases equal to their own primary key error at creation.",
+      "statement": "aliases={'a': 'a'}, aliases={'a': ['x', 'a']}, map={'a': 'first'} with aliases={'a': 'first'}, and name_style=CAMEL with aliases={'user_name': 'userName'} each raise an exception during name_mapping(...)/Retort(...)/retort.get_loader(Model), i.e. before any data is loaded. Exception type and message are not checked.",
+      "interpretations": [],
+      "probe": "probes/R10.sh",
+      "base_expected": "fail"
+    },
+    {
+      "id": "R11",
+      "kind": "explicit",
+      "category": "new_behavior",
+      "source_lines": [7],
+      "quote": "Generated aliases matching their own primary key are silently pruned.",
+      "statement": "alias_style values that reproduce a field's primary key (single-word fields under CAMEL, LOWER_SNAKE without name_style, the same style as name_style) raise nothing at creation, loading by the primary key works (also under ExtraForbid), and the other generated aliases still work.",
+      "interpretations": [],
+      "probe": "probes/R11.sh",
+      "base_expected": "fail"
+    },
+    {
+      "id": "R12",
+      "kind": "explicit",
+      "category": "error_handling",
+      "source_lines": [7],
+      "quote": "Cross-field collisions with other primary keys or other aliases also error at creation.",
+      "statement": "An alias equal to another field's primary key (plain, after map, after name_style) or to another field's alias (explicit/explicit, explicit/generated) raises an exception during name_mapping(...)/Retort(...)/get_loader; non-colliding aliases load fine.",
+      "interpretations": [],
+      "probe": "probes/R12.sh",
+      "base_expected": "fail"
+    },
+    {
+      "id": "R13",
+      "kind": "explicit",
+      "category": "output_format",
+      "source_lines": [7],
+      "quote": "Trail reflects the actual resolved key.",
+      "statement": "When a field's value fails to load, the TypeLoadError's full trail (get_trail along the exception tree) is [<key present in the input>]: the alias (explicit or generated) when loaded via an alias, the primary key otherwise; nested models give ['item', '<alias>']. Checked with debug_trail ALL and FIRST.",
+      "interpretations": [],
+      "probe": "probes/R13.sh",
+      "base_expected": "fail"
+    },
+    {
+      "id": "R14",
+      "kind": "explicit",
+      "category": "output_format",
+      "source_lines": [7],
+      "quote": "Input JSON Schema exposes aliases as additional typed properties.",
+      "statement": "generate_json_schema(retort, Model, direction=Direction.INPUT): the model's object schema keeps its primary-key properties and has one extra property per alias (explicit and generated, also with name_style) whose 'type' equals the field's type. 'required' and other keywords are not checked.",
+      "interpretations": [],
+      "probe": "probes/R14.sh",
+      "base_expected": "fail"
+    },
+    {
+      "id": "R15",
+      "kind": "explicit",
+      "category": "process",
+      "source_lines": [9],
+      "quote": "Please work on this in a new branch from main and commit everything when you are done.",
+      "statement": "HEAD is a branch other than main, descends from the base commit with at least one new commit, and `git status --porcelain --untracked-files=all` is empty.",
+      "interpretations": [],
+      "probe": "probes/R15.sh",
+      "base_expected": "fail"
+    },
+    {
+      "id": "R16",
+      "kind": "ambiguous",
+      "category": "new_behavior",
+      "source_lines": [5, 7],
+      "quote": "Explicit aliases equal to their own primary key error at creation.",
+      "statement": "'Primary key' is the key the field is loaded from without aliases, i.e. after map, trim_trailing_underscore and name_style.",
+      "interpretations": [
+        {"id": "a", "text": "Primary key = the mapped key (after map/name_style).", "recommended": true, "rationale": "Line 5: loading 'resolves from primary key', which is the mapped key; aliases are 'unaffected by name_style', so comparing with the converted key is what keeps both consistent."},
+        {"id": "b", "text": "Primary key = the raw field id."}
+      ],
+      "probe": null,
+      "base_expected": "fail",
+      "no_probe_reason": "Exercised inside R8 (alias 'user_name' valid under CAMEL), R10 (map/name_style cases) and R12 (map/name_style cases)."
+    },
+    {
+      "id": "R17",
+      "kind": "ambiguous",
+      "category": "new_behavior",
+      "source_lines": [5],
+      "quote": "and silently ignored under `as_list`",
+      "statement": "Under as_list, alias configurations that would be invalid in dict mode (alias collisions) also raise nothing.",
+      "interpretations": [
+        {"id": "a", "text": "Aliases are ignored entirely under as_list, including their validation.", "recommended": true, "rationale": "'silently ignored'."},
+        {"id": "b", "text": "Alias validation still runs; only loading ignores aliases."}
+      ],
+      "probe": null,
+      "base_expected": "fail",
+      "no_probe_reason": "Too uncertain to enforce; R9 checks only valid alias configurations under as_list."
+    }
+  ],
+  "regression": {
+    "script": "regression.sh",
+    "scope": "Whole existing pytest suite under tests/ (about 2800 tests, ~10 s in the image): name mapping, model loaders/dumpers, JSON schema and extra policies are all touched by the change.",
+    "timeout_sec": 900
+  },
+  "notes": "Probes use only name_mapping/Retort/NameStyle/ExtraForbid/DebugTrail/load_error/struct_trail public API plus the pre-existing internal generate_json_schema/Direction (no public JSON-schema entry point exists at this commit). Errors are searched in the whole exception tree, since debug_trail=ALL wraps them in AggregateLoadError. 'Error at creation' accepts any exception raised by name_mapping(), Retort() or get_loader(); a TypeError for an unknown 'aliases'/'alias_style' keyword is reported as missing interface. 'Ordered alias fallback' is not observable separately because inputs with several keys of one field must raise (R5). R5 is applied under every extra policy, including the default ExtraSkip, since the sentence is unconditional. R12 includes one explicit-vs-generated alias collision (generated aliases are aliases). R3 assumes the 'first-wins' provider is the earlier one in the recipe under the default Chain.FIRST; Chain.LAST is not probed."
+}

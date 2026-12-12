@@ -1,0 +1,78 @@
+package zzguard
+
+// R11: capture error contracts:
+//   CaptureSnapshot(): "no modules"; CaptureSnapshot with a nil or closed module (any position): "module closed";
+//   CaptureIncremental(nil baseline, ...): "baseline snapshot is nil";
+//   CaptureIncremental with a different module count than the baseline: "module count mismatch".
+
+import (
+	"testing"
+
+	"github.com/tetratelabs/wazero/api"
+	"github.com/tetratelabs/wazero/experimental/snapshot"
+)
+
+func TestR11(t *testing.T) {
+	what := "setting up"
+	defer guardRecover(t, &what)
+	e := newEnv(t)
+	a, b, x := e.mod(1), e.mod(1), e.mod(1)
+	closed := e.mod(1)
+	if err := closed.Close(gctx); err != nil || !closed.IsClosed() {
+		setupErr(t, "closing module failed: %v", err)
+	}
+	var nilMod api.Module
+	c := snapshot.NewCoordinator()
+
+	expectErr := func(name, sub string, s snapshot.Snapshot, err error) {
+		if !errHas(err, sub) {
+			violation(t, "%s returned %s, want an error containing %q", name, errStr(err), sub)
+		}
+	}
+	what = "calling CaptureSnapshot()"
+	s, err := c.CaptureSnapshot()
+	expectErr("CaptureSnapshot() with no modules", "no modules", s, err)
+	what = "calling CaptureSnapshot(nil)"
+	s, err = c.CaptureSnapshot(nilMod)
+	expectErr("CaptureSnapshot(nil)", "module closed", s, err)
+	what = "calling CaptureSnapshot(closedModule)"
+	s, err = c.CaptureSnapshot(closed)
+	expectErr("CaptureSnapshot(closedModule)", "module closed", s, err)
+	what = "calling CaptureSnapshot(a, nil)"
+	s, err = c.CaptureSnapshot(a, nilMod)
+	expectErr("CaptureSnapshot(a, nil)", "module closed", s, err)
+	what = "calling CaptureSnapshot(a, closedModule)"
+	s, err = c.CaptureSnapshot(a, closed)
+	expectErr("CaptureSnapshot(a, closedModule)", "module closed", s, err)
+
+	what = "calling CaptureSnapshot(a, b)"
+	base, err := c.CaptureSnapshot(a, b)
+	if err != nil || base == nil {
+		violation(t, "CaptureSnapshot(a, b) on open modules returned %s", errStr(err))
+		return
+	}
+	var nilSnap snapshot.Snapshot
+	what = "calling CaptureIncremental(nil, a)"
+	s, err = c.CaptureIncremental(nilSnap, a)
+	expectErr("CaptureIncremental(nil, a)", "baseline snapshot is nil", s, err)
+	what = "calling CaptureIncremental(nil, a, b)"
+	s, err = c.CaptureIncremental(nilSnap, a, b)
+	expectErr("CaptureIncremental(nil, a, b)", "baseline snapshot is nil", s, err)
+	what = "calling CaptureIncremental(base2, a)"
+	s, err = c.CaptureIncremental(base, a)
+	expectErr("CaptureIncremental(baseline of 2 modules, a)", "module count mismatch", s, err)
+	what = "calling CaptureIncremental(base2, a, b, x)"
+	s, err = c.CaptureIncremental(base, a, b, x)
+	expectErr("CaptureIncremental(baseline of 2 modules, a, b, x)", "module count mismatch", s, err)
+
+	what = "calling CaptureIncremental(base2, a, b)"
+	inc, err := c.CaptureIncremental(base, a, b)
+	if err != nil || inc == nil {
+		violation(t, "CaptureIncremental(baseline of 2 modules, a, b) returned %s, want success", errStr(err))
+		return
+	}
+	what = "calling CaptureIncremental(incremental2, a)"
+	s, err = c.CaptureIncremental(inc, a)
+	expectErr("CaptureIncremental(incremental baseline of 2 modules, a)", "module count mismatch", s, err)
+	_ = s
+}

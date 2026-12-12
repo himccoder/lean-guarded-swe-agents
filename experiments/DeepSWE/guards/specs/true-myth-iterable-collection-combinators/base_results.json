@@ -1,0 +1,99 @@
+{
+ "container_rc": 0,
+ "setup": {
+  "rc": 0,
+  "log_tail": ""
+ },
+ "probes": {
+  "R0": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "new entry points exist: missing exports: maybe.sequence, maybe.traverse, maybe.zip, maybe.zipWith, maybe.compact, maybe.filterMap, maybe.firstJust, result.sequence, result.traverse, result.zip, result.zipWith, result.partition, task.sequence, task.traverse, task.zip, task.zipWith, task.traverseSerial, task.tap, task.tapRejected, task.retryN, toolbelt.sequenceMaybeAsResult, toolbelt.traverseMaybeAsResult, toolbelt.zipMaybeAsResult, Maybe[Symbol.iterator], Result[Symbol.iterator], Task[Symbol.asyncIterator]\nsimplest examples run: TypeError: maybe.sequence is not a function\n"
+  },
+  "R1": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "Just(5) is iterable: Just(5)[Symbol.iterator] is not a function (expected Maybe and Result to implement [Symbol.iterator])\nNothing is iterable: Nothing[Symbol.iterator] is not a function (expected Maybe and Result to implement [Symbol.iterator])\nOk(5) is iterable: Ok(5)[Symbol.iterator] is not a function (expected Maybe and Result to implement [Symbol.iterator])\nErr(\"e\") is iterable: Err(\"e\")[Symbol.iterator] is not a function (expected Maybe and Result to implement [Symbol.iterator])\n"
+  },
+  "R2": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "already resolved task yields exactly one Ok: Task[Symbol.asyncIterator] is not a function\nalready rejected task yields exactly one Err: Task[Symbol.asyncIterator] is not a function\npending task that later resolves yields exactly one Ok: Task[Symbol.asyncIterator] is not a function\npending task that later rejects yields exactly one Err: Task[Symbol.asyncIterator] is not a function\n"
+  },
+  "R3": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "maybe.sequence of empty array: all successes -> wrapped array in order: NOINFO: maybe.sequence is not exported as a function\nmaybe.sequence of array: all successes -> wrapped array in order: NOINFO: maybe.sequence is not exported as a function\nmaybe.sequence of Set: all successes -> wrapped array in order: NOINFO: maybe.sequence is not exported as a function\n"
+  },
+  "R4": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "maybe.sequence over custom iterator, failure at index 0: stops pulling right after it: NOINFO: maybe.sequence is not exported as a function\nmaybe.traverse(items, fn) over custom iterator, failure at index 0: stops pulling and stops calling fn: NOINFO: maybe.traverse is not exported as a function\nmaybe.traverse(fn)(items) over custom iterator, failure at index 0: stops pulling and stops calling fn: NOINFO: maybe.traverse is not exported as a function\n"
+  },
+  "R5": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "maybe.zip: NOINFO: maybe.zip is not exported as a function\nresult.zip: NOINFO: result.zip is not exported as a function\nmaybe.zipWith: data first, combiner last; combiner gets (a, b): NOINFO: maybe.zipWith is not exported as a function\n"
+  },
+  "R6": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "task.sequence: values in input order (even when resolution order differs), empty, rejection: NOINFO: task.sequence is not exported as a function\ntask.traverse(items, fn) and traverse(fn)(items): NOINFO: task.traverse is not exported as a function\ntask.zip: NOINFO: task.zip is not exported as a function\n"
+  },
+  "R7": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "traverseSerial runs one item at a time, in order: NOINFO: task.traverseSerial is not exported as a function\ntraverseSerial stops at the first rejection and does not start later items: NOINFO: task.traverseSerial is not exported as a function\ntraverseSerial of an empty array resolves to an empty array: NOINFO: task.traverseSerial is not exported as a function\n"
+  },
+  "R8": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "maybe.compact drops Nothings silently, keeps order: NOINFO: maybe.compact is not exported as a function\nmaybe.filterMap(items, fn) and filterMap(fn)(items): NOINFO: maybe.filterMap is not exported as a function\nmaybe.firstJust returns the first Just, else Nothing: NOINFO: maybe.firstJust is not exported as a function\n"
+  },
+  "R9": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "tap: side effect on the resolved value, value passes through unchanged: NOINFO: task.tap is not exported as a function\ntapRejected: side effect on the rejection reason, rejection passes through unchanged: NOINFO: task.tapRejected is not exported as a function\n"
+  },
+  "R10": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "retryN: succeeds first time: NOINFO: task.retryN is not exported as a function\nretryN: fails twice then succeeds, n=2: NOINFO: task.retryN is not exported as a function\nretryN: fails once then succeeds, n=1: NOINFO: task.retryN is not exported as a function\n"
+  },
+  "R11": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "toolbelt.sequenceMaybeAsResult with errValue 'E': NOINFO: toolbelt.sequenceMaybeAsResult is not exported as a function\ntoolbelt.traverseMaybeAsResult with errValue 'E': NOINFO: toolbelt.traverseMaybeAsResult is not exported as a function\ntoolbelt.zipMaybeAsResult with errValue 'E': NOINFO: toolbelt.zipMaybeAsResult is not exported as a function\n"
+  },
+  "R12": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": ""
+  },
+  "R13": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "currently on branch 'main'; expected the work on a new branch created from main (git switch -c <name>) and committed\n"
+  }
+ },
+ "regression": {
+  "rc": 0,
+  "n_passed": 561,
+  "log_tail": "passed tests: 564\n"
+ },
+ "repo_changed": false
+}

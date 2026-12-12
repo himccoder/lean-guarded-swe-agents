@@ -1,0 +1,420 @@
+{
+ "task": "effect-sse-httpapi-streaming",
+ "version": 2,
+ "language": "typescript",
+ "summary": "Adds SSE streaming endpoints to @effect/platform HttpApi: HttpApiEndpoint.sse/isSSE, HttpApiSchema.withSSE/getSSE, HttpApiBuilder handleStream and auto-detected Streams from handle (text/event-stream response), tagged-union event names from _tag, a new HttpApiSSE module (formatMessage, encoders/decoders, fromStream/toResponse/toStream), client Streams with pre-stream status validation, and OpenAPI text/event-stream content.",
+ "setup": null,
+ "requirements": [
+  {
+   "id": "R0",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    1
+   ],
+   "quote": "The HttpApi framework should support endpoints that produce typed event streams via SSE.",
+   "statement": "HttpApiEndpoint.sse, HttpApiSSE (with its nine functions) exist and a simplest SSE endpoint (handleStream emitting {n:1},{n:2},{n:3}) yields that stream from the client. Exit 1 if missing, not importable or crashing.",
+   "probe": "probes/R0.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "sse/isSSE/HttpApiSSE.* function names exist",
+     "by": "lines 5,19-28 name them"
+    },
+    {
+     "detail": "client stream equals the emitted events in order",
+     "by": "lines 9,32: handler returns Stream, client returns a Stream"
+    }
+   ]
+  },
+  {
+   "id": "R1",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    5
+   ],
+   "quote": "HttpApiEndpoint provides an sse constructor and isSSE guard. Only sse() marks an endpoint as SSE; applying withSSE to a schema does not.",
+   "statement": "isSSE is true for sse(name,path) endpoints, also after addSuccess/addError/setUrlParams/setHeaders/prefix/middleware; false for get/post endpoints and for a get endpoint whose success schema is withSSE(schema). The sse constructor call shape is not pinned; the probe tries sse(name,path), sse(name)`path`, sse(method,name,path).",
+   "probe": "probes/R1.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "isSSE(sse endpoint) === true",
+     "by": "line 5"
+    },
+    {
+     "detail": "isSSE(get endpoint with withSSE schema) === false",
+     "by": "line 5 explicit"
+    },
+    {
+     "detail": "isSSE stays true when chaining builder methods",
+     "by": "implied: an SSE endpoint must remain SSE after the normal endpoint-definition chain"
+    }
+   ]
+  },
+  {
+   "id": "R2",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    5
+   ],
+   "quote": "HttpApiSchema provides withSSE and getSSE (operates on AST nodes).",
+   "statement": "getSSE(withSSE(S).ast) is truthy (or Option.some); getSSE(S.ast) is falsy for an unmarked schema; withSSE keeps decoding behavior.",
+   "probe": "probes/R2.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "getSSE truthy on withSSE ast, falsy otherwise",
+     "by": "line 5; return type unspecified so truthy/falsy (Option handled)"
+    }
+   ]
+  },
+  {
+   "id": "R3",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    9
+   ],
+   "quote": "Handlers provide handleStream where the handler returns a Stream directly.",
+   "statement": "handleStream(name, () => Stream) serves events in order to the client (4 events, 1 event, empty). Services from the handler layer, and services provided by endpoint middleware, are usable in stream effects while streaming.",
+   "probe": "probes/R3.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "events delivered in order; empty stream gives []",
+     "by": "line 9, 32"
+    },
+    {
+     "detail": "service available inside stream",
+     "by": "line 9 explicit"
+    },
+    {
+     "detail": "middleware-provided service available inside stream",
+     "by": "line 9: 'current Effect context' includes middleware-provided services"
+    }
+   ]
+  },
+  {
+   "id": "R4",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    9
+   ],
+   "quote": "Additionally, a Stream returned from handle on an SSE endpoint is auto-detected and converted to an SSE response.",
+   "statement": "handle returning Effect.succeed(Stream) on an SSE endpoint behaves like handleStream: same client values; byte-identical body, status and content-type for struct and tagged-union events; services available while streaming.",
+   "probe": "probes/R4.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "handle and handleStream responses identical",
+     "by": "line 9: both become the SSE response"
+    },
+    {
+     "detail": "service available in handle-returned stream",
+     "by": "line 9 context capture"
+    }
+   ]
+  },
+  {
+   "id": "R5",
+   "kind": "explicit",
+   "category": "output_format",
+   "source_lines": [
+    11
+   ],
+   "quote": "The returned Stream becomes an SSE response with text/event-stream, no-cache, and keep-alive headers.",
+   "statement": "For both handleStream and handle: status 200, content-type contains text/event-stream, cache-control contains no-cache, connection equals keep-alive (case-insensitive).",
+   "probe": "probes/R5.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "content-type contains text/event-stream",
+     "by": "line 11"
+    },
+    {
+     "detail": "cache-control contains no-cache",
+     "by": "line 11"
+    },
+    {
+     "detail": "connection keep-alive",
+     "by": "line 11"
+    }
+   ]
+  },
+  {
+   "id": "R6",
+   "kind": "explicit",
+   "category": "output_format",
+   "source_lines": [
+    15
+   ],
+   "quote": "For tagged union success schemas, set SSE event: field to _tag. Support Schema.TaggedClass and wrapped (including transformed) or suspended union members when extracting union member tags.",
+   "statement": "Union(member, TickB) success: each SSE message has event: equal to the value's _tag, data is JSON of the encoded value, and the client decodes back to equal values. Member forms: TaggedClass, TaggedStruct, suspend(TaggedClass), filter-refined TaggedStruct, transform between same-tag TaggedStructs.",
+   "probe": "probes/R6.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "event field equals _tag",
+     "by": "line 15"
+    },
+    {
+     "detail": "forms class/suspended/transformed supported",
+     "by": "line 15 explicit; TaggedStruct and refinement forms are 'wrapped' members, reading shared by all interpretations"
+    },
+    {
+     "detail": "data is JSON of encoded value",
+     "by": "line 21: data is JSON-encoded"
+    }
+   ]
+  },
+  {
+   "id": "R7",
+   "kind": "implied",
+   "category": "output_format",
+   "source_lines": [
+    15
+   ],
+   "quote": "For tagged union success schemas, set SSE event: field to _tag.",
+   "statement": "A non-union success schema (plain Struct without _tag) produces data-only messages: no event: field, data is JSON.",
+   "probe": "probes/R7.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "no event field for non-union schema",
+     "by": "line 23: fallback to data-only for non-union schemas; event only set for tagged unions"
+    }
+   ]
+  },
+  {
+   "id": "R8",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    19,
+    20,
+    21
+   ],
+   "quote": "formatMessage(msg) returns an SSE wire-format string with multi-line data support\n- formatDataMessage(data) accepts any value, JSON-encodes it, and returns an SSE wire-format string",
+   "statement": "formatMessage({data,event?,id?,retry?}) returns one SSE message terminated by a blank line; each data line (including blank ones) is prefixed so a spec parser reconstructs the data, event, id, retry. formatDataMessage(v) yields data = JSON of v, no event.",
+   "probe": "probes/R8.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "parsed fields data/event/id/retry equal the input",
+     "by": "lines 19-20 SSEMessage shape; parsing is by SSE spec so spacing after colon is free"
+    },
+    {
+     "detail": "message ends with blank line",
+     "by": "SSE wire format"
+    },
+    {
+     "detail": "formatDataMessage data is JSON.stringify of the value",
+     "by": "line 21"
+    }
+   ]
+  },
+  {
+   "id": "R9",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    22,
+    23
+   ],
+   "quote": "makeEventEncoder(schema) returns a function that produces Effect<string> where the string is a formatted SSE message\n- makeUnionEventEncoder(schema) same as makeEventEncoder but for unions sets event: from _tag; falls back to data-only for non-union schemas",
+   "statement": "makeEventEncoder(Struct)(v) -> Effect of a data-only message; schema encoding applied (NumberFromString 5 -> data \"5\"); invalid value fails the Effect. makeUnionEventEncoder(union) sets event from _tag (incl. suspended member); non-union -> data only.",
+   "probe": "probes/R9.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "encoder returns an Effect of string",
+     "by": "line 22"
+    },
+    {
+     "detail": "schema-encoded value is serialized",
+     "by": "implied by 'encoder(schema)'; every reasonable reading encodes through the schema"
+    },
+    {
+     "detail": "invalid value does not succeed",
+     "by": "implied: encoding through schema validates"
+    },
+    {
+     "detail": "event from _tag, data-only fallback",
+     "by": "line 23"
+    }
+   ]
+  },
+  {
+   "id": "R10",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    24,
+    25
+   ],
+   "quote": "makeEventDecoder(schema) decodes a JSON string into a typed value via Effect\n- makeUnionEventDecoder(schema) decodes an SSEMessage into a typed value via Effect, with non-union fallback",
+   "statement": "makeEventDecoder(schema)(jsonString) is an Effect succeeding with the schema-decoded value (Struct, NumberFromString, tagged union -> class instance) and not succeeding on schema mismatch or non-JSON. makeUnionEventDecoder(union)({event,data}) decodes to the member instance; non-union schema decodes {data}; invalid payload does not succeed.",
+   "probe": "probes/R10.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "decoded values",
+     "by": "lines 24-25"
+    },
+    {
+     "detail": "failure on invalid input is a non-success (failure or defect)",
+     "by": "implied; error type unpinned so only non-success asserted"
+    }
+   ]
+  },
+  {
+   "id": "R11",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    26,
+    27,
+    28
+   ],
+   "quote": "fromStream(stream, encoder)\n- toResponse(stream, encoder)\n- toStream(response, decoder) buffers partial chunks across \\n\\n boundaries",
+   "statement": "fromStream yields a stream whose (string or byte) chunks concatenate to the encoded SSE messages (incl. union events, empty). toResponse yields an HttpServerResponse (maybe in an Effect) with status 200, text/event-stream and the encoded body. toStream(response, decoder) decodes every message when the body is split into chunks anywhere (mid-message, inside the blank-line separator, per character). The probe's decoder accepts either the message data string or an SSEMessage because which one toStream passes is not pinned.",
+   "probe": "probes/R11.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "fromStream/toResponse body = encoded messages",
+     "by": "lines 26-27, encoder is the one given"
+    },
+    {
+     "detail": "toResponse content-type text/event-stream, status 200",
+     "by": "implied: it is an SSE response (line 11)"
+    },
+    {
+     "detail": "toStream result independent of chunking",
+     "by": "line 28"
+    }
+   ]
+  },
+  {
+   "id": "R12",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    32
+   ],
+   "quote": "SSE endpoints return a Stream instead of a plain value. The client must validate response status before streaming so error responses still fail the outer Effect.",
+   "statement": "HttpApiClient.make/group/endpoint calls to an SSE endpoint succeed with a Stream of decoded events. If the handler fails with a declared 404 error (via handle) the outer Effect fails with that error; a server defect (500) also fails the outer Effect.",
+   "probe": "probes/R12.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "client call returns Stream",
+     "by": "line 32"
+    },
+    {
+     "detail": "declared error fails outer Effect with the error value",
+     "by": "line 32 and existing client error decoding"
+    },
+    {
+     "detail": "500 fails outer Effect",
+     "by": "line 32: error responses fail the outer Effect"
+    }
+   ]
+  },
+  {
+   "id": "R13",
+   "kind": "explicit",
+   "category": "output_format",
+   "source_lines": [
+    36
+   ],
+   "quote": "SSE endpoints use text/event-stream content type with schema referencing the event type.",
+   "statement": "OpenApi.fromApi: SSE endpoint 200 response has only content type text/event-stream whose schema mentions the event type (class name/field; both members for a union); an ordinary endpoint in the same API stays application/json only.",
+   "probe": "probes/R13.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "text/event-stream key only",
+     "by": "line 36"
+    },
+    {
+     "detail": "schema contains event type name or field",
+     "by": "line 36: references the event type, exact $ref layout not asserted"
+    },
+    {
+     "detail": "ordinary endpoint stays application/json",
+     "by": "preserve existing behavior"
+    }
+   ]
+  },
+  {
+   "id": "R14",
+   "kind": "implied",
+   "category": "preserve_behavior",
+   "source_lines": [
+    1,
+    9
+   ],
+   "quote": "The HttpApi framework should support endpoints that produce typed event streams via SSE.",
+   "statement": "Request-side features keep working on an SSE endpoint: urlParams (NumberFromString) and headers are decoded and passed to handleStream; undecodable urlParams still give 400 (not an event stream); an ordinary JSON endpoint in the same group still works with application/json.",
+   "probe": "probes/R14.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "decoded urlParams/headers reach the handler",
+     "by": "existing HttpApi request handling; SSE changes only the response"
+    },
+    {
+     "detail": "400 for undecodable urlParams",
+     "by": "existing HttpApiDecodeError behavior, happens before the handler"
+    },
+    {
+     "detail": "ordinary endpoint unchanged",
+     "by": "preserve existing behavior"
+    }
+   ]
+  },
+  {
+   "id": "R15",
+   "kind": "implied",
+   "category": "interface",
+   "source_lines": [
+    17
+   ],
+   "quote": "A new HttpApiSSE module exports SSEMessage ({ data, event?, id?, retry? }) and provides:",
+   "statement": "The module is exported from the package barrel: import { HttpApiSSE } from \"@effect/platform\" works (repo convention: every module is listed in packages/platform/src/index.ts).",
+   "probe": "probes/R15.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "barrel exports HttpApiSSE",
+     "by": "implied by the repository convention that src/index.ts re-exports every module"
+    }
+   ]
+  },
+  {
+   "id": "R16",
+   "kind": "explicit",
+   "category": "process",
+   "source_lines": [
+    38
+   ],
+   "quote": "IMPORTANT: Please work on this in a new branch from main and commit everything when you are done.",
+   "statement": "Create a new branch from main and commit all changes.",
+   "probe": null,
+   "base_expected": "fail",
+   "no_probe_reason": "Process instruction about git workflow; the guard runs on the working tree and branch state is not a behavior of the code."
+  }
+ ],
+ "regression": {
+  "script": "regression.sh",
+  "scope": "platform tests HttpApiBuilder, HttpApiError, OpenApi, OpenApiJsonSchema and platform-node tests HttpApi, HttpServer, HttpClient (vitest json reporter)",
+  "timeout_sec": 900,
+  "expected_changes": []
+ },
+ "notes": "Probes run vitest on generated zz_guard_* test files in packages/platform-node/test (removed on exit) with a real NodeHttpServer. The sse constructor call shape and addSuccess usage are not pinned by the text; mkSse tries sse(name,path), sse(name)`path`, sse(method,name,path) and exits 2 when none builds. toStream decoder argument (string vs SSEMessage) and fromStream's chunk type are unpinned; probes accept both. The existing 'OpenAPI spec' fixture test is unaffected unless the solution edits the shared Api. R15 (barrel export) is convention-based. Ambiguities noted: toStream decoder input, sse() signature."
+}

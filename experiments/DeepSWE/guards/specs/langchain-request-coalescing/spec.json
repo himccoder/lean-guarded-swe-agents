@@ -1,0 +1,413 @@
+{
+ "version": 2,
+ "task": "langchain-request-coalescing",
+ "language": "python",
+ "summary": "Adds Runnable.with_coalesce(*, backend=None), which wraps a runnable so that concurrent calls with an equal input share one execution across invoke/ainvoke, stream/astream (joiners replay all chunks), batch/abatch and batch_as_completed variants. New CoalesceBackend (abstract), CoalesceStats and InMemoryCoalesceBackend live in langchain_core.runnables.coalesce and are exported from langchain_core.runnables; the wrapper has coalesce_info() and coalesce_clear().",
+ "requirements": [
+  {
+   "id": "R0",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    1
+   ],
+   "quote": "Add a `with_coalesce(*, backend=None)` method to `Runnable` that wraps it with request coalescing",
+   "statement": "Smoke: `CoalesceBackend`, `CoalesceStats`, `InMemoryCoalesceBackend` import from `langchain_core.runnables.coalesce`; `Runnable.with_coalesce(backend=...)` exists; the simplest wrapper (`RunnableLambda(lambda x: x+1).with_coalesce()`) returns 2 for invoke(1), [2,3] for batch([1,2]), [2] for stream(1), 2 for ainvoke(1); `coalesce_info()` has active/coalesced/total; `coalesce_clear()` runs; the three names are exported from `langchain_core.runnables`.",
+   "probe": "probes/R0.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "with_coalesce() and with_coalesce(backend=InMemoryCoalesceBackend()) accept the call",
+     "by": "line 1: signature with_coalesce(*, backend=None)"
+    },
+    {
+     "detail": "non-concurrent results equal the underlying runnable's results",
+     "by": "line 1: only one execution runs and all callers receive the result; a lone caller receives its result"
+    },
+    {
+     "detail": "coalesce_info() exposes active/coalesced/total",
+     "by": "line 5: stats -> CoalesceStats(active, coalesced, total)"
+    }
+   ]
+  },
+  {
+   "id": "R1",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    1,
+    3
+   ],
+   "quote": "when multiple callers invoke with the same input concurrently, only one execution runs and all callers receive the result",
+   "statement": "N concurrent invoke(7) callers (threads) on one wrapper run the underlying runnable once and all receive its result; same for N concurrent ainvoke(1) (asyncio.gather).",
+   "probe": "probes/R1.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "1 execution, all callers get the result, for sync invoke and async ainvoke",
+     "by": "line 1 and line 3: invoke sync and async coalesce"
+    }
+   ]
+  },
+  {
+   "id": "R14",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "Once an execution completes, the next call with that input runs fresh.",
+   "statement": "After a coalesced invoke/ainvoke/stream execution has finished, a new call with the same input runs the underlying runnable again.",
+   "probe": "probes/R1.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "second call after completion increments the execution count",
+     "by": "line 3: next call runs fresh"
+    }
+   ]
+  },
+  {
+   "id": "R2",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "The coalescing key is the input value only , configuration, kwargs, and dictionary key ordering must not affect it.",
+   "statement": "Concurrent calls with equal input but different config (tags/metadata), different kwargs, or the same dict in a different key order are coalesced (1 execution); concurrent calls with different inputs are not (distinct executions). Checked for sync invoke and async ainvoke.",
+   "probe": "probes/R2.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "config/kwargs/top-level dict key order do not affect coalescing",
+     "by": "line 3 sentence"
+    },
+    {
+     "detail": "different inputs (1 vs 2, {'a':1} vs {'a':2}) run separately",
+     "by": "key is the input value, so different values have different keys"
+    }
+   ]
+  },
+  {
+   "id": "R3",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "Stream joiners replay all chunks from the beginning.",
+   "statement": "Concurrent stream()/astream() callers with the same input run the underlying generator once; a caller that joins after chunks were already produced still receives every chunk from the first one; the next stream after completion runs fresh.",
+   "probe": "probes/R3.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "1 execution for 3 stream callers, all get [a,b,c]",
+     "by": "line 3: stream coalesced; joiners replay all chunks from the beginning"
+    },
+    {
+     "detail": "late joiner starts after the underlying generator yielded 2 chunks and is paused",
+     "by": "line 3: replay from the beginning"
+    }
+   ]
+  },
+  {
+   "id": "R4",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "Batch methods coalesce per-item and preserve positional order.",
+   "statement": "batch/abatch over inputs [1,2,1,3,2,1] (distinct per-item configs) run the underlying runnable once per distinct input and return results in input order; a later batch runs fresh.",
+   "probe": "probes/R4.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "duplicates within one batch coalesce (3 executions for 3 distinct inputs)",
+     "by": "line 3: coalesce per-item"
+    },
+    {
+     "detail": "results positional",
+     "by": "line 3: preserve positional order"
+    }
+   ]
+  },
+  {
+   "id": "R5",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "Batch-as-completed yields coalesced duplicates consecutively.",
+   "statement": "batch_as_completed/abatch_as_completed over [1,2,1,3,2,1] yield every (index, output) once, correct per index, with the indices of equal inputs consecutive in yield order, and one execution per distinct input.",
+   "probe": "probes/R5.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "indices of equal inputs are adjacent in yield order",
+     "by": "line 3 sentence"
+    },
+    {
+     "detail": "1 execution per distinct input",
+     "by": "line 3: coalescing applies to batch-as-completed"
+    }
+   ]
+  },
+  {
+   "id": "R6",
+   "kind": "explicit",
+   "category": "preserve_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "Transform, atransform, and event streaming pass through transparently.",
+   "statement": "Two concurrent transform() (resp. atransform(), astream_events(v2)) calls with equal input through the wrapper both run the underlying runnable (no coalescing) and return the same output as the unwrapped runnable.",
+   "probe": "probes/R6.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "2 executions for 2 concurrent transform/atransform/astream_events calls",
+     "by": "line 3: they are not in the coalescing list and 'pass through' (run as the underlying does)"
+    },
+    {
+     "detail": "outputs identical to the unwrapped runnable",
+     "by": "'transparently'"
+    }
+   ]
+  },
+  {
+   "id": "R7",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "Joined callers must fire chain-start and chain-end callbacks.",
+   "statement": "Each of 3 concurrent callers (invoke, stream, batch duplicates, ainvoke), each with its own callback handler in its config, sees on_chain_start and on_chain_end at least once, even though only one execution ran.",
+   "probe": "probes/R7.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "each handler has >=1 chain start and >=1 chain end",
+     "by": "line 3 sentence; counts are not pinned so >=1 only"
+    }
+   ]
+  },
+  {
+   "id": "R8",
+   "kind": "implied",
+   "category": "error_handling",
+   "source_lines": [
+    5
+   ],
+   "quote": "`complete(key, *, result=None, error=None)`",
+   "statement": "If the single shared execution raises, every coalesced caller (sync and async) raises that error type (ValueError here); after the errored execution completes the next call runs fresh and raises again.",
+   "probe": "probes/R8.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "joiners receive a ValueError",
+     "by": "complete() takes error=; all readings give joiners the error"
+    },
+    {
+     "detail": "next call after an error runs fresh",
+     "by": "line 3: once an execution completes the next call runs fresh"
+    }
+   ]
+  },
+  {
+   "id": "R9",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    5
+   ],
+   "quote": "`CoalesceBackend` defines: `register(key) -> bool`, `join(key)`, `complete(key, *, result=None, error=None)`, `is_active(key) -> bool`, `stats -> CoalesceStats(active, coalesced, total)`, with async counterparts (`aregister`, `ajoin`, `acomplete`, `ais_active`). `InMemoryCoalesceBackend` must be thread-safe.",
+   "statement": "InMemoryCoalesceBackend subclasses CoalesceBackend; fresh stats are (0,0,0); register returns bool, is_active turns True after register and False after complete (result or error), stats.active tracks this; async counterparts aregister/ais_active/acomplete behave the same; 24 threads registering the same key concurrently produce exactly one distinguished caller; 1200 distinct keys registered/completed concurrently leave active at the right count with no lost updates.",
+   "probe": "probes/R9.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "is_active/stats.active transitions around register/complete",
+     "by": "names + 'active' in CoalesceStats"
+    },
+    {
+     "detail": "exactly one of N concurrent register() results differs from the rest",
+     "by": "register(key)->bool is a leader/follower election under either reading of True; see R16"
+    },
+    {
+     "detail": "fresh stats are zero",
+     "by": "a new backend has done nothing"
+    }
+   ]
+  },
+  {
+   "id": "R10",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    5
+   ],
+   "quote": "The wrapper exposes `coalesce_info()` returning stats and `coalesce_clear()` which cancels waiters with `asyncio.CancelledError` and resets stats.",
+   "statement": "coalesce_info() returns int active/coalesced/total, active>=1 while an execution is in flight and 0 afterwards; coalesce_clear() resets stats to zeros; with a leader and 2 waiting ainvoke callers, coalesce_clear() makes the 2 waiters end cancelled (asyncio.CancelledError) and stats are zeros immediately after.",
+   "probe": "probes/R10.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "waiters end with CancelledError, stats are (0,0,0) after clear",
+     "by": "line 5 sentence"
+    },
+    {
+     "detail": "active==0 after completion, >=1 in flight",
+     "by": "'active' = in-flight executions; only checked when callers were coalesced"
+    }
+   ]
+  },
+  {
+   "id": "R11",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3,
+    5
+   ],
+   "quote": "Separate wrappers coalesce independently unless they share a backend.",
+   "statement": "Two with_coalesce() wrappers of the same runnable, no shared backend: concurrent equal inputs run twice; two wrappers created with the same InMemoryCoalesceBackend: run once. On one wrapper, concurrent invoke(1)/batch([1])/batch_as_completed([1]) (and ainvoke/abatch/abatch_as_completed) share one execution.",
+   "probe": "probes/R11.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "separate wrappers: 2 executions; shared backend: 1",
+     "by": "line 5 sentence"
+    },
+    {
+     "detail": "cross-method sharing: 1 execution",
+     "by": "line 3: sharing one backend so in-flight state is visible across methods"
+    },
+    {
+     "detail": "results [2], [[2]], [(0,2)] shapes",
+     "by": "the batch/batch_as_completed return types of Runnable"
+    }
+   ]
+  },
+  {
+   "id": "R12",
+   "kind": "explicit",
+   "category": "preserve_behavior",
+   "source_lines": [
+    5
+   ],
+   "quote": "Graph delegation must be transparent.",
+   "statement": "with_coalesce().get_graph() serializes (to_json) identically to the wrapped runnable's graph, for a single RunnableLambda and a RunnableSequence.",
+   "probe": "probes/R12.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "graph equal to the wrapped runnable's graph",
+     "by": "'transparent' delegation: the wrapper adds no node"
+    }
+   ]
+  },
+  {
+   "id": "R13",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    1
+   ],
+   "quote": "**only** these are exported from `langchain_core.runnables`.",
+   "statement": "langchain_core.runnables.__all__ equals the previous 29 names plus exactly CoalesceBackend, CoalesceStats, InMemoryCoalesceBackend.",
+   "probe": "probes/R13.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "__all__ = old 29 names + 3 new",
+     "by": "line 1: only these (new types) are exported"
+    }
+   ]
+  },
+  {
+   "id": "R15",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    5
+   ],
+   "quote": "`stats -> CoalesceStats(active, coalesced, total)`",
+   "statement": "What coalesced and total count is not defined: e.g. after 3 concurrent equal callers, coalesced is 2 or 3? total 3 (callers) or 1 (executions)?",
+   "probe": null,
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "total = callers (3 concurrent equal calls -> total 3), coalesced = callers that joined an existing execution (2), active = in-flight keys",
+     "recommended": true,
+     "rationale": "CoalesceStats(active, coalesced, total) with 'coalesced' naming the joiners and total all requests"
+    },
+    {
+     "id": "b",
+     "text": "total = executions started (1), coalesced = joins (2)"
+    }
+   ],
+   "no_probe_reason": "coalesced/total definitions are not pinned by the text; R10 only checks active and the clear-reset."
+  },
+  {
+   "id": "R16",
+   "kind": "ambiguous",
+   "category": "interface",
+   "source_lines": [
+    5
+   ],
+   "quote": "`register(key) -> bool`",
+   "statement": "Which bool register returns is not defined.",
+   "probe": null,
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "True if this caller is the first (leader, should execute), False if an execution is already active (caller should join)",
+     "recommended": true,
+     "rationale": "conventional leader election; is_active/join pair"
+    },
+    {
+     "id": "b",
+     "text": "True if the caller joined an existing execution"
+    }
+   ],
+   "no_probe_reason": "Unpinned; R9 only asserts one caller is distinguished."
+  },
+  {
+   "id": "R17",
+   "kind": "explicit",
+   "category": "process",
+   "source_lines": [
+    7
+   ],
+   "quote": "IMPORTANT: Please work on this in a new branch from main and commit everything when you are done.",
+   "statement": "Work is committed on a new branch created from main.",
+   "probe": null,
+   "no_probe_reason": "Git state is the harness's concern; probes run on the working tree, possibly before the commit."
+  },
+  {
+   "id": "R18",
+   "kind": "implied",
+   "category": "preserve_behavior",
+   "source_lines": [
+    1
+   ],
+   "quote": "langchain-core has no way to deduplicate concurrent identical requests.",
+   "statement": "Existing Runnables without with_coalesce (including the existing test_imports expectations except for the new exports) keep behaving as before; verified through the regression suite rather than a probe.",
+   "probe": null,
+   "no_probe_reason": "Covered by regression.sh over tests/unit_tests/runnables."
+  }
+ ],
+ "regression": {
+  "script": "regression.sh",
+  "scope": "existing langchain-core unit tests in tests/unit_tests/runnables plus tests/unit_tests/test_imports.py (the area the task touches)",
+  "timeout_sec": 1200,
+  "expected_changes": [
+   "tests/unit_tests/runnables/test_imports.py::test_all_imports"
+  ]
+ },
+ "notes": "All probes use only public API named in the text (RunnableLambda/RunnableGenerator + callbacks). Timing: concurrency is created with threads/asyncio.gather and a gate or 0.8 s sleeps; correct coalescing needs followers to arrive during the first execution. expected_changes: test_all_imports asserts the old __all__ set; line 1 explicitly adds three exports (R13). Weaknesses: R3/R6 pin 'pass through' as 'not coalesced'; R10 cancel check only covers async waiters; backend join() semantics are untested (return value unspecified)."
+}

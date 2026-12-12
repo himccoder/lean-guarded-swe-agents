@@ -1,0 +1,88 @@
+package services_test
+
+import (
+	"github.com/getarcaneapp/arcane/backend/internal/models"
+	"reflect"
+	"testing"
+)
+
+func TestGuardR3(t *testing.T) {
+	ctx := gctx()
+	svc, _ := gnewSvc(t)
+	in := map[string]models.ContainerConfig{"web": gfull(), "db": gcfg("pg:15")}
+	b1, err := svc.CaptureBaselineFromConfigs(ctx, "e1", "base-1", "first", "user-1", in)
+	if err != nil || b1 == nil {
+		t.Fatalf("VIOLATION: CaptureBaselineFromConfigs(e1,...) returned (%v, %v)", b1, err)
+	}
+	if b1.ID == "" || b1.EnvironmentID != "e1" || b1.Name != "base-1" || b1.Description != "first" || b1.CreatedBy != "user-1" || b1.ContainerCount != 2 || !b1.IsActive || b1.CapturedAt.IsZero() {
+		t.Errorf("VIOLATION: captured baseline fields wrong: id=%q env=%q name=%q desc=%q createdBy=%q count=%d active=%v capturedAt zero=%v (want env e1, name base-1, desc first, createdBy user-1, containerCount 2, active, capturedAt set)", b1.ID, b1.EnvironmentID, b1.Name, b1.Description, b1.CreatedBy, b1.ContainerCount, b1.IsActive, b1.CapturedAt.IsZero())
+	}
+	got, err := svc.GetBaseline(ctx, b1.ID)
+	if err != nil || got == nil {
+		t.Fatalf("VIOLATION: GetBaseline(existing id) returned (%v, %v)", got, err)
+	}
+	cfgs, err := got.GetContainerConfigs()
+	if err != nil || !reflect.DeepEqual(cfgs, in) {
+		t.Errorf("VIOLATION: stored container configs differ from captured ones: %+v err=%v", cfgs, err)
+	}
+	if nb, err := svc.GetBaseline(ctx, "does-not-exist"); nb != nil || err != nil {
+		t.Errorf("VIOLATION: GetBaseline(unknown id) should return nil, nil; got (%v, %v)", nb, err)
+	}
+
+	b2, err := svc.CaptureBaselineFromConfigs(ctx, "e1", "base-2", "", "user-1", in)
+	if err != nil {
+		t.Fatalf("VIOLATION: second capture failed: %v", err)
+	}
+	other, err := svc.CaptureBaselineFromConfigs(ctx, "e2", "other-env", "", "user-2", in)
+	if err != nil {
+		t.Fatalf("VIOLATION: capture in env e2 failed: %v", err)
+	}
+	g1, _ := svc.GetBaseline(ctx, b1.ID)
+	g2, _ := svc.GetBaseline(ctx, b2.ID)
+	g3, _ := svc.GetBaseline(ctx, other.ID)
+	if g1 == nil || g2 == nil || g3 == nil {
+		t.Fatalf("VIOLATION: GetBaseline returned nil for a captured baseline")
+	}
+	if g1.IsActive || !g2.IsActive {
+		t.Errorf("VIOLATION: capturing a second baseline in env e1 must deactivate the prior active one: first.isActive=%v (want false), second.isActive=%v (want true)", g1.IsActive, g2.IsActive)
+	}
+	if !g3.IsActive {
+		t.Errorf("VIOLATION: capturing a baseline in env e2 must not deactivate env e1's or its own baseline: e2 baseline isActive=%v (want true); e1 second isActive=%v", g3.IsActive, g2.IsActive)
+	}
+
+	list, total, err := svc.ListBaselines(ctx, "e1", 10, 0)
+	if err != nil || total != 2 || len(list) != 2 {
+		t.Errorf("VIOLATION: ListBaselines(e1,10,0) returned len=%d total=%d err=%v; want 2 baselines, total 2", len(list), total, err)
+	}
+	p1, t1, _ := svc.ListBaselines(ctx, "e1", 1, 0)
+	p2, t2, _ := svc.ListBaselines(ctx, "e1", 1, 1)
+	if len(p1) != 1 || len(p2) != 1 || t1 != 2 || t2 != 2 || (len(p1) == 1 && len(p2) == 1 && p1[0].ID == p2[0].ID) {
+		t.Errorf("VIOLATION: ListBaselines(e1, limit 1, offset 0/1) should give two different single-item pages with total 2; got lens %d/%d totals %d/%d", len(p1), len(p2), t1, t2)
+	}
+	if _, t3, _ := svc.ListBaselines(ctx, "e2", 10, 0); t3 != 1 {
+		t.Errorf("VIOLATION: ListBaselines(e2,...) total = %d, want 1 (only baselines of that environment)", t3)
+	}
+
+	if err := svc.SetActiveBaseline(ctx, b1.ID); err != nil {
+		t.Fatalf("VIOLATION: SetActiveBaseline(existing) returned error: %v", err)
+	}
+	g1, _ = svc.GetBaseline(ctx, b1.ID)
+	g2, _ = svc.GetBaseline(ctx, b2.ID)
+	g3, _ = svc.GetBaseline(ctx, other.ID)
+	if !g1.IsActive || g2.IsActive {
+		t.Errorf("VIOLATION: after SetActiveBaseline(first) first.isActive=%v (want true), second.isActive=%v (want false)", g1.IsActive, g2.IsActive)
+	}
+	if !g3.IsActive {
+		t.Errorf("VIOLATION: SetActiveBaseline in env e1 must not change the active baseline of env e2")
+	}
+
+	if err := svc.DeleteBaseline(ctx, b2.ID); err != nil {
+		t.Errorf("VIOLATION: DeleteBaseline(existing) returned error: %v", err)
+	}
+	if gone, err := svc.GetBaseline(ctx, b2.ID); gone != nil || err != nil {
+		t.Errorf("VIOLATION: GetBaseline after DeleteBaseline should return nil, nil; got (%v, %v)", gone, err)
+	}
+	if _, tt, _ := svc.ListBaselines(ctx, "e1", 10, 0); tt != 1 {
+		t.Errorf("VIOLATION: ListBaselines total after delete = %d, want 1", tt)
+	}
+}

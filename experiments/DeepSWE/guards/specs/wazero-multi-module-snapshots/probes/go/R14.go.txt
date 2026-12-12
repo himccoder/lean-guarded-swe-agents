@@ -1,0 +1,96 @@
+package zzguard
+
+// R14: RestoreSnapshot with as many modules as captured: match by reference identity first
+// (order-independent), otherwise by position; works for incremental snapshots (fully reconstructed memory)
+// and for an identity-matched module whose memory grew since capture.
+
+import (
+	"testing"
+
+	"github.com/tetratelabs/wazero/api"
+	"github.com/tetratelabs/wazero/experimental/snapshot"
+)
+
+func TestR14(t *testing.T) {
+	what := "setting up"
+	defer guardRecover(t, &what)
+	e := newEnv(t)
+	a, b := e.mod(1), e.mod(2)
+	e.write(a, 0, pattern(5000, 11))
+	e.write(b, 66000, pattern(5000, 12))
+	memA, memB := memBytes(a), memBytes(b)
+	scramble := func(ms ...api.Module) {
+		for i, m := range ms {
+			e.write(m, 0, pattern(int(m.Memory().Size()), uint32(100+i)))
+		}
+	}
+	prefix := func(m api.Module, n int) []byte { return memBytes(m)[:n] }
+	c := snapshot.NewCoordinator()
+	what = "calling CaptureSnapshot(a, b)"
+	s, err := c.CaptureSnapshot(a, b)
+	if err != nil || s == nil {
+		violation(t, "CaptureSnapshot(a, b) returned %s", errStr(err))
+		return
+	}
+
+	// Identity match with the modules passed in reversed order.
+	scramble(a, b)
+	what = "calling RestoreSnapshot(snap(a,b), b, a)"
+	if err := c.RestoreSnapshot(s, b, a); err != nil {
+		violation(t, "RestoreSnapshot(snapshot of (a, b), b, a) returned %s, want nil", errStr(err))
+	} else {
+		if d := firstDiff(memBytes(a), memA); d != "" {
+			violation(t, "after RestoreSnapshot(snapshot of (a, b), b, a): a's memory %s (modules must be matched by reference identity before position)", d)
+		}
+		if d := firstDiff(memBytes(b), memB); d != "" {
+			violation(t, "after RestoreSnapshot(snapshot of (a, b), b, a): b's memory %s (modules must be matched by reference identity before position)", d)
+		}
+	}
+
+	// Positional fallback for modules that were not captured.
+	x, y := e.mod(1), e.mod(2)
+	what = "calling RestoreSnapshot(snap(a,b), x, y)"
+	if err := c.RestoreSnapshot(s, x, y); err != nil {
+		violation(t, "RestoreSnapshot(snapshot of (a, b), x, y) with uncaptured x, y of the same sizes returned %s, want nil", errStr(err))
+	} else {
+		if d := firstDiff(memBytes(x), memA); d != "" {
+			violation(t, "after RestoreSnapshot(snapshot of (a, b), x, y): x's memory %s (want a's captured memory, positional fallback)", d)
+		}
+		if d := firstDiff(memBytes(y), memB); d != "" {
+			violation(t, "after RestoreSnapshot(snapshot of (a, b), x, y): y's memory %s (want b's captured memory, positional fallback)", d)
+		}
+	}
+
+	// Incremental snapshot: restores the fully reconstructed memory.
+	e.write(a, 10, []byte{0xab, 0xcd})
+	e.write(b, 131000, []byte{0xef})
+	memA2, memB2 := memBytes(a), memBytes(b)
+	what = "calling CaptureIncremental(snap(a,b), a, b)"
+	inc, err := c.CaptureIncremental(s, a, b)
+	if err != nil || inc == nil {
+		violation(t, "CaptureIncremental(s, a, b) returned %s", errStr(err))
+		return
+	}
+	scramble(a, b)
+	what = "calling RestoreSnapshot(incremental, b, a)"
+	if err := c.RestoreSnapshot(inc, b, a); err != nil {
+		violation(t, "RestoreSnapshot(incremental of (a, b), b, a) returned %s, want nil", errStr(err))
+	} else {
+		if d := firstDiff(memBytes(a), memA2); d != "" {
+			violation(t, "after RestoreSnapshot(incremental of (a, b), b, a): a's memory %s (want the incremental's fully reconstructed memory)", d)
+		}
+		if d := firstDiff(memBytes(b), memB2); d != "" {
+			violation(t, "after RestoreSnapshot(incremental of (a, b), b, a): b's memory %s (want the incremental's fully reconstructed memory)", d)
+		}
+	}
+
+	// Identity-matched module whose memory grew after capture (target larger than captured data).
+	e.grow(a, 1)
+	scramble(a, b)
+	what = "calling RestoreSnapshot(snap(a,b), a, b) after a grew"
+	if err := c.RestoreSnapshot(s, a, b); err != nil {
+		violation(t, "RestoreSnapshot(snapshot of (a, b), a, b) after a.Memory().Grow(1) returned %s, want nil (target memory is larger, not insufficient)", errStr(err))
+	} else if d := firstDiff(prefix(a, len(memA)), memA); d != "" {
+		violation(t, "after RestoreSnapshot(snapshot of (a, b), a, b) with a grown to 2 pages: a's first 65536 bytes %s", d)
+	}
+}

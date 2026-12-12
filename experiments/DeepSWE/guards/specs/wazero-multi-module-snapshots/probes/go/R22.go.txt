@@ -1,0 +1,106 @@
+package zzguard
+
+// R22: MarshalSnapshot/UnmarshalSnapshot round-trip Data() (fully reconstructed), Version() and Tags();
+// decoding yields a full snapshot (CompressedData = gzip of concatenated Data()); invalid input errors.
+
+import (
+	"bytes"
+	"fmt"
+	"testing"
+
+	"github.com/tetratelabs/wazero/experimental/snapshot"
+)
+
+func tagsEqual(a, b map[string]string) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for k, v := range a {
+		if w, ok := b[k]; !ok || w != v {
+			return false
+		}
+	}
+	return true
+}
+
+func roundTrip(t *testing.T, name string, s snapshot.Snapshot, what *string) snapshot.Snapshot {
+	*what = "calling MarshalSnapshot(" + name + ")"
+	data, err := snapshot.MarshalSnapshot(s)
+	if err != nil || len(data) == 0 {
+		violation(t, "MarshalSnapshot(%s) returned %d bytes and %s", name, len(data), errStr(err))
+		return nil
+	}
+	*what = "calling UnmarshalSnapshot(MarshalSnapshot(" + name + "))"
+	d, err := snapshot.UnmarshalSnapshot(data)
+	if err != nil || d == nil {
+		violation(t, "UnmarshalSnapshot(MarshalSnapshot(%s)) returned %s", name, errStr(err))
+		return nil
+	}
+	if diff := dataDiff(d.Data(), s.Data()); diff != "" {
+		violation(t, "UnmarshalSnapshot(MarshalSnapshot(%s)).Data() %s (want the original's fully reconstructed Data())", name, diff)
+	}
+	if d.Version() != s.Version() {
+		violation(t, "UnmarshalSnapshot(MarshalSnapshot(%s)).Version() = %d, want %d", name, d.Version(), s.Version())
+	}
+	if !tagsEqual(d.Tags(), s.Tags()) {
+		violation(t, "UnmarshalSnapshot(MarshalSnapshot(%s)).Tags() = %v, want %v", name, d.Tags(), s.Tags())
+	}
+	*what = "checking the decoded snapshot is a full snapshot"
+	raw, gerr := gunzip(d.CompressedData())
+	if gerr != nil || !bytes.Equal(raw, concat(d.Data())) {
+		violation(t, "decoded snapshot of %s is not a full snapshot: gunzip(CompressedData()) is not Data() concatenated (gzip err: %v)", name, gerr)
+	}
+	return d
+}
+
+func TestR22(t *testing.T) {
+	what := "setting up"
+	defer guardRecover(t, &what)
+	e := newEnv(t)
+	a, b := e.mod(1), e.mod(2)
+	e.write(a, 0, pattern(3000, 61))
+	e.write(b, 100000, pattern(3000, 62))
+	c := snapshot.NewCoordinator()
+	what = "capturing"
+	full, err := c.CaptureSnapshot(a, b)
+	if err != nil || full == nil {
+		violation(t, "CaptureSnapshot(a, b) returned %s", errStr(err))
+		return
+	}
+	full.SetTag("env", "test")
+	full.SetTag("note", "unicode é / spaces")
+	roundTrip(t, "fullSnapshot with 2 tags", full, &what)
+
+	e.write(a, 50, []byte{0xaa})
+	e.write(b, 131071, []byte{0xbb})
+	inc, err := c.CaptureIncremental(full, a, b)
+	if err != nil || inc == nil {
+		violation(t, "CaptureIncremental(full, a, b) returned %s", errStr(err))
+		return
+	}
+	inc.SetTag("kind", "inc")
+	d := roundTrip(t, "incrementalSnapshot", inc, &what)
+	if d != nil {
+		what = "calling Compare on the decoded incremental"
+		if diffs := d.Compare(inc); len(diffs) != 0 {
+			violation(t, "decoded(incremental).Compare(incremental) has %d entries, want 0", len(diffs))
+		}
+	}
+	untagged, err := c.CaptureSnapshot(b)
+	if err != nil || untagged == nil {
+		violation(t, "CaptureSnapshot(b) returned %s", errStr(err))
+		return
+	}
+	roundTrip(t, "untagged single-module snapshot", untagged, &what)
+
+	good, _ := snapshot.MarshalSnapshot(full)
+	for _, bad := range []struct {
+		name string
+		data []byte
+	}{{"nil", nil}, {"empty", []byte{}}, {"\"not a snapshot\"", []byte("not a snapshot")}, {"a truncated encoding (first half)", good[:len(good)/2]}} {
+		what = "calling UnmarshalSnapshot(" + bad.name + ")"
+		if s, err := snapshot.UnmarshalSnapshot(bad.data); err == nil {
+			violation(t, "UnmarshalSnapshot(%s) returned no error (snapshot %v), want an error", bad.name, fmt.Sprintf("%T", s))
+		}
+	}
+}

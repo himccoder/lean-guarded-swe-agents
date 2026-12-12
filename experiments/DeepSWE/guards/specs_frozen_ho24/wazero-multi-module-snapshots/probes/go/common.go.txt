@@ -1,0 +1,143 @@
+package zzguard
+
+// Shared helpers for the guard probes (no reference to the package under test).
+
+import (
+	"bytes"
+	"compress/gzip"
+	"context"
+	"fmt"
+	"io"
+	"strings"
+	"testing"
+
+	"github.com/tetratelabs/wazero"
+	"github.com/tetratelabs/wazero/api"
+)
+
+var gctx = context.Background()
+
+// memWasm is a module binary that only defines and exports one memory ("memory") of `pages` 64 KiB pages.
+func memWasm(pages byte) []byte {
+	return []byte{0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00,
+		0x05, 0x03, 0x01, 0x00, pages,
+		0x07, 0x0a, 0x01, 0x06, 'm', 'e', 'm', 'o', 'r', 'y', 0x02, 0x00}
+}
+
+type env struct {
+	t  *testing.T
+	rt wazero.Runtime
+	n  int
+}
+
+func newEnv(t *testing.T) *env {
+	rt := wazero.NewRuntimeWithConfig(gctx, wazero.NewRuntimeConfigInterpreter())
+	t.Cleanup(func() { _ = rt.Close(gctx) })
+	return &env{t: t, rt: rt}
+}
+
+// mod instantiates a fresh module (zeroed memory of `pages` pages) via the real wazero runtime.
+func (e *env) mod(pages byte) api.Module {
+	e.n++
+	m, err := e.rt.InstantiateWithConfig(gctx, memWasm(pages), wazero.NewModuleConfig().WithName(fmt.Sprintf("guard_mod_%d", e.n)))
+	if err != nil || m == nil || m.Memory() == nil {
+		setupErr(e.t, "instantiate test module: %v", err)
+	}
+	return m
+}
+
+func (e *env) write(m api.Module, off uint32, b []byte) {
+	if !m.Memory().Write(off, b) {
+		setupErr(e.t, "memory write at %d len %d failed", off, len(b))
+	}
+}
+
+func (e *env) grow(m api.Module, pages uint32) {
+	if _, ok := m.Memory().Grow(pages); !ok {
+		setupErr(e.t, "memory grow failed")
+	}
+}
+
+// memBytes returns a copy of the module's whole memory.
+func memBytes(m api.Module) []byte {
+	b, _ := m.Memory().Read(0, m.Memory().Size())
+	return append([]byte(nil), b...)
+}
+
+// pattern returns n deterministic pseudo-random (poorly compressible) bytes.
+func pattern(n int, seed uint32) []byte {
+	out := make([]byte, n)
+	x := seed*2654435761 + 12345
+	for i := range out {
+		x ^= x << 13
+		x ^= x >> 17
+		x ^= x << 5
+		out[i] = byte(x >> 7)
+	}
+	return out
+}
+
+func setupErr(t *testing.T, format string, args ...any) {
+	fmt.Printf("GUARD_SETUP_ERROR: "+format+"\n", args...)
+	t.FailNow()
+}
+
+func violation(t *testing.T, format string, args ...any) {
+	fmt.Printf("VIOLATION: "+format+"\n", args...)
+	t.Fail()
+}
+
+// guardRecover turns a panic in the code under test into a reported violation.
+func guardRecover(t *testing.T, what *string) {
+	if r := recover(); r != nil {
+		violation(t, "panic while %s: %v", *what, r)
+	}
+}
+
+func errHas(err error, sub string) bool { return err != nil && strings.Contains(err.Error(), sub) }
+
+func errStr(err error) string {
+	if err == nil {
+		return "nil error"
+	}
+	return fmt.Sprintf("error %q", err.Error())
+}
+
+func concat(d [][]byte) []byte { return bytes.Join(d, nil) }
+
+func gunzip(b []byte) ([]byte, error) {
+	r, err := gzip.NewReader(bytes.NewReader(b))
+	if err != nil {
+		return nil, err
+	}
+	return io.ReadAll(r)
+}
+
+// firstDiff describes how got differs from want ("" if equal).
+func firstDiff(got, want []byte) string {
+	if bytes.Equal(got, want) {
+		return ""
+	}
+	if len(got) != len(want) {
+		return fmt.Sprintf("length %d, want %d", len(got), len(want))
+	}
+	for i := range got {
+		if got[i] != want[i] {
+			return fmt.Sprintf("differs at offset %d: got 0x%02x, want 0x%02x", i, got[i], want[i])
+		}
+	}
+	return ""
+}
+
+// dataDiff compares per-module memory images; returns "" if equal.
+func dataDiff(got, want [][]byte) string {
+	if len(got) != len(want) {
+		return fmt.Sprintf("has %d module entries, want %d", len(got), len(want))
+	}
+	for i := range want {
+		if d := firstDiff(got[i], want[i]); d != "" {
+			return fmt.Sprintf("module %d (capture order) %s", i, d)
+		}
+	}
+	return ""
+}

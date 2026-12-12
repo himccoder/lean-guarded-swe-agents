@@ -1,0 +1,96 @@
+{
+ "container_rc": 0,
+ "setup": null,
+ "probes": {
+  "R0": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "bandit rejects these documented options as unrecognized arguments: --incremental, --no-incremental, --cache-dir, --cache-size-limit, --clear-cache, --force-rescan, --cache-summary, --warm-cache, --export-cache, --import-cache, --list-cached-files, --prune-cache, --cache-stats\n"
+  },
+  "R1": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "could not evaluate: cold run: option not recognized (-r /tmp/guard/R1/work/src -f json --exit-zero --incremental --cache-dir /tmp/guard/R1/caches/c1): __main__.py: error: unrecognized arguments: --incremental --cache-dir /tmp/guard/R1/caches/c1\n"
+  },
+  "R2": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "could not evaluate: plain run with --cache-dir: option not recognized (-r /tmp/guard/R2/work/src -f json --exit-zero --cache-dir /tmp/guard/R2/caches/c1): __main__.py: error: unrecognized arguments: --cache-dir /tmp/guard/R2/caches/c1\n"
+  },
+  "R3": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "could not evaluate: cold run into a missing cache dir: option not recognized (-r /tmp/guard/R3/work/src -f json --exit-zero --incremental --cache-dir /tmp/guard/R3/parent/newcache): __main__.py: error: unrecognized arguments: --incremental --cache-dir /tmp/guard/R3/parent/newcache\n"
+  },
+  "R4": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "could not evaluate: -t changed (B602 -> B404): first run failed:  BASELINE]\n                   [--ini INI_PATH] [--exit-zero] [--version]\n                   [targets ...]\n__main__.py: error: unrecognized arguments: --incremental --cache-dir /tmp/guard/R4/caches/c1\n ; -t added: first run failed:  BASELINE]\n                   [--ini INI_PATH] [--exit-zero] [--version]\n                   [targets ...]\n__main__.py: error: unrecognized arguments: --incremental --cache-dir /tmp/guard/R4/caches/c2\n ; -s changed (B404 -> B602): first run failed:  BASELINE]\n                   [--ini INI_PATH] [--exit-zero] [--version]\n   \n"
+  },
+  "R5": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "could not evaluate: --clear-cache not recognized (R0)\n"
+  },
+  "R6": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "could not evaluate: populate: option not recognized (-r /tmp/guard/R6/work/src -f json --exit-zero --incremental --cache-dir /tmp/guard/R6/caches/c1): __main__.py: error: unrecognized arguments: --incremental --cache-dir /tmp/guard/R6/caches/c1\n"
+  },
+  "R7": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "could not evaluate: yaml expiry=0: run failed or no cache_info: gnore-nosec] [-x EXCLUDED_PATHS] [-b BASELINE]\n                   [--ini INI_PATH] [--exit-zero] [--version]\n                   [targets ...]\n__main__.py: error: unrecognized arguments: --incremental\n ; yaml expiry=30: run failed or no cache_info: gnore-nosec] [-x EXCLUDED_PATHS] [-b BASELINE]\n                   [--ini INI_PATH] [--exit-zero] [--version]\n                   [targets ...]\n__main__.py: error: unrecognized arguments: --incremental\n ; toml expiry=0: run failed or no cache_info: gnore-nosec] [-x EXCLUDED_PATHS] [-b BASELINE]\n              \n"
+  },
+  "R8": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "could not evaluate: populate: option not recognized (-r /tmp/guard/R8/work/src -f json --exit-zero --incremental --cache-dir /tmp/guard/R8/caches/c1): __main__.py: error: unrecognized arguments: --incremental --cache-dir /tmp/guard/R8/caches/c1\n"
+  },
+  "R9": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "could not evaluate: cold verbose run: option not recognized (-r /tmp/guard/R9/work/src -f json --exit-zero --incremental --cache-dir /tmp/guard/R9/caches/c1 -v): __main__.py: error: unrecognized arguments: --incremental --cache-dir /tmp/guard/R9/caches/c1\n"
+  },
+  "R10": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "could not evaluate: populate: option not recognized (-r /tmp/guard/R10/work/src -f json --exit-zero --incremental --cache-dir /tmp/guard/R10/caches/c1): __main__.py: error: unrecognized arguments: --incremental --cache-dir /tmp/guard/R10/caches/c1\n"
+  },
+  "R11": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "could not evaluate: --warm-cache not recognized (R0)\n"
+  },
+  "R12": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "could not evaluate: populate: option not recognized (-r /tmp/guard/R12/work/src -f json --exit-zero --incremental --cache-dir /tmp/guard/R12/caches/c1): __main__.py: error: unrecognized arguments: --incremental --cache-dir /tmp/guard/R12/caches/c1\n"
+  },
+  "R13": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": "ok\n"
+  }
+ },
+ "regression": {
+  "rc": 0,
+  "n_passed": 273,
+  "log_tail": ""
+ },
+ "repo_changed": false
+}

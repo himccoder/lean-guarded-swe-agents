@@ -1,0 +1,93 @@
+{
+ "container_rc": 0,
+ "setup": {
+  "rc": 0,
+  "log_tail": ""
+ },
+ "probes": {
+  "R0": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "add.Call(40, 2) on a function read from Compiled.Get after Run: Call returned a nil Object instead of the function's return value\n"
+  },
+  "R1": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "bump(10) after script ran bump(1): Call returned a nil Object instead of the function's return value\n"
+  },
+  "R2": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "abs(-7) via imported stdlib math: Call returned a nil Object instead of the function's return value\n"
+  },
+  "R3": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "c1() from Go after the script called it once: Call returned a nil Object instead of the function's return value\n"
+  },
+  "R4": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "w() with no arguments: Call returned a nil Object instead of the function's return value\n"
+  },
+  "R5": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "plus(1, \"x\") (invalid operation inside the body): expected an error like the in-script call (\"Runtime Error: invalid operation: int + string\"), Call returned no error\n"
+  },
+  "R6": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "global recursive fib(15): Call returned a nil Object instead of the function's return value\n"
+  },
+  "R7": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "make(): Call returned a nil Object instead of the function's return value\n"
+  },
+  "R8": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "script run failed when a Go callback calls a script function passed to it: Runtime Error: apply: callback Call returned nil\n\tat (main):4:8\n"
+  },
+  "R9": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "clone: bump() #1: Call returned a nil Object instead of the function's return value\n"
+  },
+  "R10": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "source cnt() #2: Call returned a nil Object instead of the function's return value\n"
+  },
+  "R11": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "[]interface{} holding the function: source cnt() #2 before transfer: Call returned a nil Object instead of the function's return value\n"
+  },
+  "R12": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": "ok\n"
+  }
+ },
+ "regression": {
+  "rc": 0,
+  "n_passed": 301,
+  "log_tail": ""
+ },
+ "repo_changed": false
+}

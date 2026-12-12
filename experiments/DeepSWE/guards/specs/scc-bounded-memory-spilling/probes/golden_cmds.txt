@@ -1,0 +1,22 @@
+# ID<TAB>MODE<TAB>scc arguments (shell words; run in a dir holding the flat fixture "fx" and an empty dir "empty",
+# always with --file-process-job-workers 1 --directory-walker-job-workers 1). MODE exact = byte compare,
+# stream = csv-stream data rows (lines containing ,"fx/) may come in any order: compare the multiset of lines,
+# the line numbers holding data rows, and all other lines in sequence. Golden outputs come from the unmodified repo.
+G01	exact	fx
+G02	exact	-f json fx
+G03	exact	-f json2 fx
+G04	exact	-f csv fx
+G05	exact	-f csv --by-file fx
+G06	exact	-f wide fx
+G07	exact	-f openmetrics fx
+G08	exact	--by-file fx
+G09	stream	-f csv-stream fx
+G10	exact	-f json --sort name fx
+G11	exact	-f csv --by-file --sort lines fx
+G12	exact	-f json -u fx
+M01	exact	--format-multi json:stdout,csv:stdout,json2:stdout,tabular:stdout fx
+M02	stream	--sort name --format-multi csv:stdout,csv-stream:stdout,json:stdout fx
+M03	exact	--by-file --format-multi csv:stdout,tabular:stdout,wide:stdout fx
+M04	exact	--format-multi json:out/a.json,csv:out/b.csv,tabular:stdout,json2:out/c.json fx
+M05	exact	--format-multi json:stdout,csv:stdout,json2:stdout empty
+M06	exact	--sort lines --format-multi json:stdout,csv:stdout fx

@@ -1,0 +1,56 @@
+//go:build analyze
+
+package participle_test
+
+import (
+	"fmt"
+	"strings"
+	"testing"
+
+	"github.com/alecthomas/participle/v2"
+)
+
+type ZgZGIDDup struct {
+	A string `@Ident | @Ident`
+}
+type ZgZGIDOpt struct {
+	A string `@Ident?`
+	B string `@Ident`
+}
+type ZgZGIDFFOnly struct {
+	A string `@Ident "a" | @Ident "b"`
+}
+type ZgZGIDStarC struct {
+	A []string `@Ident*`
+	B string   `@Ident`
+}
+type ZgZGIDClean struct {
+	A string `@Ident "a" | @Int`
+}
+
+func zgZGID_strict[G any](desc string, wantErr bool) {
+	p, err := participle.Build[G](participle.StrictMode())
+	if wantErr {
+		if err == nil || p != nil {
+			zgZGID_v("Build(StrictMode()) of grammar %s should return (nil, error), got parser=%v err=%v", desc, p != nil, err)
+			return
+		}
+		if !strings.Contains(strings.ToLower(err.Error()), "conflict") {
+			zgZGID_v("Build(StrictMode()) error for grammar %s should contain \"conflict\", got %q", desc, err.Error())
+		}
+		return
+	}
+	if err != nil || p == nil {
+		zgZGID_v("Build(StrictMode()) of conflict-free grammar %s should succeed, got (%v, %v)", desc, p != nil, err)
+	}
+}
+
+func TestZGZGID_R11b(t *testing.T) {
+	zgZGID_try("strict", func() {
+		zgZGID_strict[ZgZGIDDup]("`@Ident | @Ident` (first/first + unreachable)", true)
+		zgZGID_strict[ZgZGIDOpt]("`@Ident?` then `@Ident` (first/follow, a warning)", true)
+		zgZGID_strict[ZgZGIDFFOnly]("`@Ident \"a\" | @Ident \"b\"` (first/first, a warning)", true)
+		zgZGID_strict[ZgZGIDStarC]("`@Ident*` then `@Ident` (first/follow, a warning)", true)
+		zgZGID_strict[ZgZGIDClean]("`@Ident \"a\" | @Int` (no conflicts)", false)
+	})
+}

@@ -1,0 +1,45 @@
+package main
+
+import (
+	"fmt"
+	"os"
+	"reflect"
+	"time"
+
+	"github.com/mattn/anko/env"
+	"github.com/mattn/anko/vm"
+)
+
+// usage: driver typed|plain script1 [script2 ...]   (scripts run sequentially in one env)
+func main() {
+	mode := os.Args[1]
+	opts := &vm.Options{}
+	if mode == "typed" || mode == "typedopt" {
+		f := reflect.ValueOf(opts).Elem().FieldByName("TypedBindings")
+		if !f.IsValid() {
+			fmt.Println("NOFIELD")
+			os.Exit(0)
+		}
+		f.SetBool(true)
+	}
+	e := env.NewEnv()
+	e.DefineReflectType("Stringer", reflect.TypeOf((*fmt.Stringer)(nil)).Elem())
+	e.Define("dur", time.Second)
+	e.Define("goint", int(5))
+	e.Define("gorune", rune(120))
+	e.Define("gobyte", byte(7))
+	e.Define("gostr", "gs")
+	for _, p := range os.Args[2:] {
+		b, err := os.ReadFile(p)
+		if err != nil {
+			fmt.Println("DRIVERERR", err)
+			os.Exit(3)
+		}
+		v, err := vm.Execute(e, opts, string(b))
+		if err != nil {
+			fmt.Printf("ERR|%s\n", err.Error())
+		} else {
+			fmt.Printf("OK|%T|%v\n", v, v)
+		}
+	}
+}

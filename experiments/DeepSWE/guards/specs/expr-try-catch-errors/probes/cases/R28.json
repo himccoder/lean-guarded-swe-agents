@@ -1,0 +1,22 @@
+[
+ {
+  "desc": "throw of a string",
+  "expr": "try { throw(\"boom\") } catch e { errtype(e) }",
+  "want": "custom"
+ },
+ {
+  "desc": "throw of a number",
+  "expr": "try { throw(42) } catch e { errtype(e) }",
+  "want": "custom"
+ },
+ {
+  "desc": "throw of a map",
+  "expr": "try { throw({\"code\": 7}) } catch e { errtype(e) }",
+  "want": "custom"
+ },
+ {
+  "desc": "plain error returned by a Go function",
+  "expr": "try { fail(\"something broke\") } catch e { errtype(e) }",
+  "want": "custom"
+ }
+]

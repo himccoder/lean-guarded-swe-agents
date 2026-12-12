@@ -1,0 +1,373 @@
+{
+ "task": "happy-dom-deterministic-intersectionobserver",
+ "version": 2,
+ "language": "typescript",
+ "summary": "Implement window.IntersectionObserver in packages/happy-dom (src/intersection-observer/): observe/unobserve/disconnect/takeRecords, async delivery, root/rootMargin/thresholds normalization and deterministic geometry.",
+ "requirements": [
+  {
+   "id": "R0",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    1
+   ],
+   "quote": "Implement a real IntersectionObserver engine in Happy DOM with deterministic geometry handling and async delivery behavior.",
+   "statement": "window.IntersectionObserver is constructible with (callback, {}) and has observe/unobserve/disconnect/takeRecords; observing one visible element delivers a callback with an entry whose target is that element.",
+   "pinned": [
+    {
+     "detail": "one entry for the observed target is delivered asynchronously",
+     "by": "line 7: initial observation queues an entry per target; line 6: delivery async"
+    }
+   ],
+   "probe": "probes/R0.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R1",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    6
+   ],
+   "quote": "Callback delivery must be asynchronous. Calling `observe()` must not invoke the callback synchronously.",
+   "statement": "The callback is not invoked inside any observe() call.",
+   "pinned": [
+    {
+     "detail": "callback count is 0 right after each observe()",
+     "by": "line 6"
+    }
+   ],
+   "probe": "probes/R1.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R2",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    7
+   ],
+   "quote": "Initial observation must queue an entry for each newly observed target.",
+   "statement": "Each newly observed target gets exactly one entry in the first delivery, whether or not it intersects, under default options, element root, multiple thresholds and rootMargin.",
+   "pinned": [
+    {
+     "detail": "one entry per target including a non-intersecting and a default-geometry one",
+     "by": "line 7: 'each newly observed target' (no condition on intersecting)"
+    },
+    {
+     "detail": "exactly one (not several)",
+     "by": "a single initial observation queues a single entry; all readings agree on distinct targets"
+    }
+   ],
+   "probe": "probes/R2.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R3",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    8
+   ],
+   "quote": "Entries delivered in the same callback cycle must preserve target observation order.",
+   "statement": "Targets observed in an order different from DOM order are delivered in observation order; also takeRecords() followed by callback delivers each target once in that order.",
+   "pinned": [
+    {
+     "detail": "order = observe() call order",
+     "by": "line 8"
+    },
+    {
+     "detail": "takeRecords() records + later callback entries together contain each target exactly once",
+     "by": "lines 5 and 7: pending entries are either taken or delivered, never lost or duplicated"
+    }
+   ],
+   "probe": "probes/R3.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R4",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    10,
+    11
+   ],
+   "quote": "Support `rootMargin` parsing with CSS shorthand expansion for 1-4 values and units `px` or `%`.\n7. Expose normalized `rootMargin` string in four-value form (top right bottom left).",
+   "statement": "observer.rootMargin returns the four-value form: 1 value -> repeated; 2 -> t/b, r/l; 3 -> t, r/l, b; 4 unchanged; % kept.",
+   "pinned": [
+    {
+     "detail": "CSS shorthand expansion mapping",
+     "by": "line 6 'CSS shorthand expansion' and line 7 'top right bottom left'"
+    },
+    {
+     "detail": "joined by single spaces, units kept as given",
+     "by": "line 7 'four-value form'; inputs use integer values so formatting is unambiguous"
+    }
+   ],
+   "probe": "probes/R4.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R5",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    12
+   ],
+   "quote": "Support `threshold` as number or number array, normalize to sorted unique values, and expose via `thresholds`.",
+   "statement": "observer.thresholds is the sorted, de-duplicated array of the given threshold(s).",
+   "pinned": [
+    {
+     "detail": "number -> single element array, arrays sorted ascending unique",
+     "by": "line 8"
+    }
+   ],
+   "probe": "probes/R5.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R6",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    14,
+    15
+   ],
+   "quote": "viewport root and element root",
+   "statement": "Viewport root: ratio and isIntersecting equal intersection-area/target-area using the window viewport (1000x800 in the probe, set through innerWidth/innerHeight, documentElement client sizes) and target getBoundingClientRect().",
+   "pinned": [
+    {
+     "detail": "viewport = window.innerWidth x innerHeight",
+     "by": "line 5 'viewport'; the probe also sets documentElement clientWidth/clientHeight and rect to the same size so every viewport reading agrees"
+    },
+    {
+     "detail": "target geometry comes from getBoundingClientRect()",
+     "by": "the only geometry hook happy-dom exposes; weakness noted"
+    },
+    {
+     "detail": "ratio = overlap area / target area, isIntersecting false for disjoint",
+     "by": "IIntersectionObserverInit docs: ratio of intersection area to bounding box area"
+    }
+   ],
+   "probe": "probes/R6.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R7",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    9,
+    15
+   ],
+   "quote": "Support `root` as `null` (viewport) or a root element.",
+   "statement": "Element root: targets that are children of the root are compared to the root's getBoundingClientRect(), not the viewport.",
+   "pinned": [
+    {
+     "detail": "root rect = root.getBoundingClientRect()",
+     "by": "line 9 'root element'; all readings agree for an unclipped root"
+    },
+    {
+     "detail": "a target inside the viewport but outside root has ratio 0",
+     "by": "element root replaces the viewport as the clip rectangle"
+    }
+   ],
+   "probe": "probes/R7.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R8",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    16
+   ],
+   "quote": "root margins in pixels",
+   "statement": "Pixel rootMargin grows the root rectangle per side (top right bottom left shorthand) for viewport and element root; ratio computed against the expanded rectangle.",
+   "pinned": [
+    {
+     "detail": "positive px margins expand the root rect",
+     "by": "standard rootMargin semantic; positive only used"
+    },
+    {
+     "detail": "side assignment for 2/4-value forms",
+     "by": "lines 6-7 shorthand, top right bottom left"
+    }
+   ],
+   "probe": "probes/R8.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R9",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    17
+   ],
+   "quote": "zero-area targets (ratio is 1 when contained, otherwise 0)",
+   "statement": "Zero-area targets: ratio 1 if the point lies inside the (margin-expanded) root rect, else 0; strictly interior/exterior points only.",
+   "pinned": [
+    {
+     "detail": "ratio 1 inside, 0 outside",
+     "by": "line 17 verbatim"
+    },
+    {
+     "detail": "points chosen strictly inside or well outside",
+     "by": "edge-touching case is not pinned"
+    }
+   ],
+   "probe": "probes/R9.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R10",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    13
+   ],
+   "quote": "Trigger new entries when a target crosses any threshold.",
+   "statement": "With thresholds [0.25,0.75], moving a target so its ratio goes 1->0.5->0.1->1 delivers a new entry each time with the new ratio. Needs the implementation to re-evaluate after a DOM/viewport nudge; exit 2 if it never re-evaluates.",
+   "pinned": [
+    {
+     "detail": "a new entry is delivered after each crossing, with the current ratio",
+     "by": "line 13"
+    },
+    {
+     "detail": "re-evaluation is observable after attribute/style change, scroll/resize events and waiting",
+     "by": "trigger is unspecified; probe exits 2 when no re-evaluation is seen"
+    }
+   ],
+   "probe": "probes/R10.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R11",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    18
+   ],
+   "quote": "`unobserve()` must stop future entries for that target.",
+   "statement": "After unobserve(a), later geometry changes produce no entries for a while a still-observed b does get entries.",
+   "pinned": [
+    {
+     "detail": "no entry for a after unobserve",
+     "by": "line 18"
+    },
+    {
+     "detail": "entries queued before unobserve are not checked",
+     "by": "browser behavior for already-queued entries is not pinned"
+    }
+   ],
+   "probe": "probes/R11.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R12",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    19
+   ],
+   "quote": "`disconnect()` must stop future delivery and clear pending records.",
+   "statement": "observe(a), observe(b), disconnect() immediately: takeRecords() is empty and callback is never invoked; after delivery, disconnect stops later entries (checked only if a control observer shows re-evaluation).",
+   "pinned": [
+    {
+     "detail": "pending cleared, no delivery",
+     "by": "line 19"
+    }
+   ],
+   "probe": "probes/R12.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R13",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    23
+   ],
+   "quote": "Throw appropriate errors for invalid callback/root/rootMargin/threshold and invalid `observe()` argument.",
+   "statement": "Constructor throws for non-function callback, non-element root, unparsable rootMargin (incl. 5 values), out-of-[0,1] thresholds; observe() throws for null/undefined/non-element.",
+   "pinned": [
+    {
+     "detail": "some error is thrown",
+     "by": "line 23; error type is not asserted"
+    },
+    {
+     "detail": "5-value rootMargin invalid",
+     "by": "line 10 limits to 1-4 values"
+    },
+    {
+     "detail": "thresholds outside [0,1] invalid",
+     "by": "the ratio is in [0,1]; 'invalid threshold' in line 23"
+    }
+   ],
+   "probe": "probes/R13.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R14",
+   "kind": "explicit",
+   "category": "process",
+   "source_lines": [
+    27
+   ],
+   "quote": "- No new dependencies.",
+   "statement": "package.json files add no dependencies compared to the base commit.",
+   "pinned": [
+    {
+     "detail": "no dependency name added in any dependencies block",
+     "by": "line 27"
+    }
+   ],
+   "probe": "probes/R14.sh",
+   "base_expected": "pass"
+  },
+  {
+   "id": "R15",
+   "kind": "ambiguous",
+   "category": "interface",
+   "source_lines": [
+    10,
+    12
+   ],
+   "quote": "",
+   "statement": "Defaults and repeat calls: default rootMargin when omitted, default thresholds when omitted, observing the same target twice. Not probed.",
+   "probe": null,
+   "no_probe_reason": "text is silent; browser values (rootMargin '0px 0px 0px 0px', thresholds [0], second observe ignored) not pinned",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "browser behavior: '0px 0px 0px 0px', [0], duplicate observe ignored",
+     "recommended": true,
+     "rationale": "matches the web API this class implements"
+    },
+    {
+     "id": "b",
+     "text": "empty strings / empty arrays / duplicate observe re-queues an entry"
+    }
+   ]
+  },
+  {
+   "id": "R16",
+   "kind": "explicit",
+   "category": "process",
+   "source_lines": [
+    29
+   ],
+   "quote": "IMPORTANT: Please work on this in a new branch from main and commit everything when you are done.",
+   "statement": "Work on a new branch and commit.",
+   "probe": null,
+   "no_probe_reason": "commit occurs at submission after the guard runs; checking would race"
+  }
+ ],
+ "regression": {
+  "script": "regression.sh",
+  "scope": "vitest test/intersection-observer and test/window",
+  "timeout_sec": 900,
+  "expected_changes": []
+ },
+ "notes": "Geometry source is unspecified by the text: probes fix it via element.getBoundingClientRect overrides and a 1000x800 window (innerWidth/innerHeight and documentElement client sizes). Implementations that read geometry elsewhere would be misjudged. Probes run as vitest files test/zz_guard_<id>.test.ts that are removed on exit. R10/R11/R12 part 2 need re-evaluation after a nudge; they exit 2 otherwise."
+}

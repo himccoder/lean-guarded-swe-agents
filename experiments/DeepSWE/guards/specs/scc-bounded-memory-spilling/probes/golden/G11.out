@@ -1,0 +1,25 @@
+Language,Provider,Filename,Lines,Code,Comments,Blanks,Complexity,Bytes,ULOC
+Shell,fx/f24_sh.sh,f24_sh.sh,54,3,25,26,6,674,0
+Rust,fx/f23_rs.rs,f23_rs.rs,53,20,17,16,10,729,0
+C,fx/f22_c.c,f22_c.c,52,13,19,20,0,650,0
+JavaScript,fx/f21_js.js,f21_js.js,51,6,23,22,12,702,0
+Python,fx/f20_py.py,f20_py.py,50,23,13,14,1,628,0
+Go,fx/f19_go.go,f19_go.go,49,16,17,16,14,687,0
+Shell,fx/f18_sh.sh,f18_sh.sh,48,9,19,20,4,589,0
+Rust,fx/ünïcödé.rs,ünïcödé.rs,47,26,11,10,16,678,0
+C,fx/f16_c.c,f16_c.c,46,19,13,14,6,599,0
+JavaScript,fx/f15_js.js,f15_js.js,45,12,17,16,18,645,0
+Python,fx/f14_py.py,f14_py.py,44,5,19,20,4,555,0
+Go,fx/space name.go,space name.go,43,22,11,10,20,637,0
+Shell,fx/f12_sh.sh,f12_sh.sh,42,15,13,14,10,544,0
+Rust,fx/f11_rs.rs,f11_rs.rs,41,8,17,16,0,528,0
+C,fx/f10_c.c,f10_c.c,40,25,7,8,12,550,0
+JavaScript,fx/f09_js.js,f09_js.js,39,18,11,10,2,489,0
+Python,"fx/quote""d.py","quote""d.py",38,11,13,14,7,485,0
+Go,fx/f07_go.go,f07_go.go,37,4,17,16,4,475,0
+Shell,fx/f06_sh.sh,f06_sh.sh,36,21,7,8,16,481,0
+Rust,fx/f05_rs.rs,f05_rs.rs,35,14,11,10,6,453,0
+C,fx/f04_c.c,f04_c.c,34,7,13,14,14,450,0
+JavaScript,"fx/name,with,commas.js","name,with,commas.js",33,24,5,4,8,445,0
+Python,fx/f02_py.py,f02_py.py,32,17,7,8,10,446,0
+Go,fx/f01_go.go,f01_go.go,31,10,11,10,10,417,0

@@ -1,0 +1,12 @@
+[
+ {
+  "desc": "nil input",
+  "expr": "errtype(nil)",
+  "want": "none"
+ },
+ {
+  "desc": "nil input through a variable",
+  "expr": "let x = nil; errtype(x)",
+  "want": "none"
+ }
+]

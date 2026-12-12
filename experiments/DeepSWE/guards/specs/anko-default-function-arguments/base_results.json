@@ -1,0 +1,81 @@
+{
+ "container_rc": 0,
+ "setup": {
+  "rc": 0,
+  "log_tail": ""
+ },
+ "probes": {
+  "R0": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "ran: func f(a, b = 2) { return a + b }; f(1) and f(1, 5)\nexpected output:\n3\n6\nobserved output (exit 4):\nExecute error: syntax error\n"
+  },
+  "R1": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "could not evaluate: script was rejected at parse time (default-argument syntax unsupported?): Execute error: syntax error\n"
+  },
+  "R2": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "could not evaluate: script was rejected at parse time (default-argument syntax unsupported?): Execute error: syntax error\n"
+  },
+  "R3": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "could not evaluate: script was rejected at parse time (default-argument syntax unsupported?): Execute error: syntax error\n"
+  },
+  "R4": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "could not evaluate: script was rejected at parse time (default-argument syntax unsupported?): Execute error: syntax error\n"
+  },
+  "R5": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "could not evaluate: script was rejected at parse time (default-argument syntax unsupported?): Execute error: syntax error\n"
+  },
+  "R6": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": ""
+  },
+  "R7": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "could not evaluate: script was rejected at parse time (default-argument syntax unsupported?): Execute error: syntax error\n"
+  },
+  "R8": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "could not evaluate: script was rejected at parse time (default-argument syntax unsupported?): Execute error: syntax error\n"
+  },
+  "R9": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "could not evaluate: script was rejected at parse time (default-argument syntax unsupported?): Execute error: syntax error\n"
+  },
+  "R10": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "could not evaluate: script was rejected at parse time (default-argument syntax unsupported?): Execute error: syntax error\n"
+  }
+ },
+ "regression": {
+  "rc": 0,
+  "n_passed": 119,
+  "log_tail": ""
+ },
+ "repo_changed": false
+}

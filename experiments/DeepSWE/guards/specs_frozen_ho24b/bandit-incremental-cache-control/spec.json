@@ -1,0 +1,486 @@
+{
+ "version": 2,
+ "task": "bandit-incremental-cache-control",
+ "language": "python",
+ "summary": "Adds an optional incremental analysis cache to the Bandit CLI. New flags: --incremental/--no-incremental, --cache-dir, --cache-size-limit, --clear-cache, --force-rescan, --cache-summary, --cache-stats, --warm-cache, --export-cache, --import-cache, --list-cached-files, --prune-cache; config keys incremental_analysis.{enabled,cache_directory,cache_expiry_days}; JSON output gains cache_info and cache_hits/cache_misses in metrics; verbose prints 'Files cached: N, Files scanned: M'.",
+ "requirements": [
+  {
+   "id": "R0",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    3
+   ],
+   "quote": "CLI must support --incremental/--no-incremental, --cache-dir, --cache-size-limit.",
+   "statement": "Every cache option named in the text (--incremental, --no-incremental, --cache-dir, --cache-size-limit, --clear-cache, --force-rescan, --cache-summary, --warm-cache, --export-cache, --import-cache, --list-cached-files, --prune-cache, --cache-stats) is accepted by the bandit CLI (no 'unrecognized arguments'); and the simplest example works: `bandit -r SRC -f json --exit-zero --incremental --cache-dir D` run twice over 2 unchanged files prints JSON whose cache_info has total_files=2, cache_hits=2, cache_misses=0 on the second run.",
+   "probe": "probes/R0.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "each listed option name is accepted",
+     "by": "line 3, 11: 'CLI must support ...' lists the names"
+    },
+    {
+     "detail": "2nd run over 2 unchanged files: total_files 2, hits 2, misses 0",
+     "by": "line 1 'Unchanged files must return cached results'; line 7 names cache_info fields total_files, cache_hits, cache_misses"
+    }
+   ]
+  },
+  {
+   "id": "R1",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    1,
+    7
+   ],
+   "quote": "Unchanged files must return cached results.",
+   "statement": "With --incremental --cache-dir D: cold run -> cache_info total_files=2, cache_hits=0, cache_misses=2, invalidation_counts has the 4 named keys and not_cached=2, results equal a normal run. Rerun (without --exit-zero) -> hits=2, misses=0, same results, exit 1 (findings still counted). After changing one file: hits=1, misses=1, fresh results, invalidation_counts.file_changed=1.",
+   "probe": "probes/R1.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "cold run: hits 0, misses 2, not_cached 2",
+     "by": "line 7: invalidation reasons file_changed/config_changed/expired/not_cached; an entry that was never stored is 'not_cached'"
+    },
+    {
+     "detail": "cached rerun exit code 1 with findings",
+     "by": "existing behavior: bandit exits 1 when results are reported; cached results are results (line 1)"
+    },
+    {
+     "detail": "edited file -> file_changed=1, other file a hit",
+     "by": "line 7 names file_changed; line 1 unchanged files hit"
+    }
+   ]
+  },
+  {
+   "id": "R2",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "Incremental caching is disabled by default.",
+   "statement": "Without --incremental (even with --cache-dir) the second run reports no cache hits and nothing is written to the cache dir. Config file (yaml and toml) with incremental_analysis.enabled=true and cache_directory enables caching without the CLI flag. --no-incremental turns it off despite config enabled=true; --incremental turns it on despite config enabled=false (implied by the flag pair naming).",
+   "probe": "probes/R2.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "no cache writes/hits without --incremental",
+     "by": "line 3 'disabled by default'"
+    },
+    {
+     "detail": "config keys incremental_analysis.enabled / cache_directory (yaml and toml [tool.bandit])",
+     "by": "line 3 'Config file must support incremental_analysis.enabled, ...cache_directory'; bandit's existing config loaders are yaml and toml"
+    },
+    {
+     "detail": "CLI flag overrides config both ways",
+     "by": "implied: --incremental/--no-incremental are a flag pair; the command line is more specific than the config (existing -c/CLI precedence in bandit)"
+    }
+   ]
+  },
+  {
+   "id": "R3",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "Cache directory is auto-created if missing.",
+   "statement": "--incremental --cache-dir P/newcache where P exists but newcache does not: exit 0, directory created and holds stored entries, rerun hits both files; a different fresh --cache-dir starts empty (0 hits). --cache-size-limit 1000000 is accepted and does not stop caching of 2 tiny files.",
+   "probe": "probes/R3.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "single-level missing directory is created and populated",
+     "by": "line 3 'auto-created if missing'; --cache-dir is where the cache lives"
+    },
+    {
+     "detail": "--cache-size-limit 1000000 does not prevent caching",
+     "by": "a limit of 1,000,000 of any plausible unit (bytes, KB, MB, entries) exceeds two 3-line files; units are otherwise unpinned (see A1)"
+    }
+   ]
+  },
+  {
+   "id": "R4",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "Analysis options (-t/-s, -l, -i) are part of cache key. Profile name and content are part of cache key.",
+   "statement": "Cache entries written under one option set are not hit under a different one: -t B602 -> -t B404; none -> -t; -s B404 -> -s B602; none -> -s; none -> -ll; none -> -iii; profile p1 -> p2 (same content); profile p1 content changed. Each second run must show cache_hits=0 and results equal to a normal run with those options.",
+   "probe": "probes/R4.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "cache_hits=0 when the option set changes",
+     "by": "line 3: those options are part of the cache key"
+    },
+    {
+     "detail": "results equal a plain (non-cached) run with the same options",
+     "by": "existing behavior of bandit filtering; stale cached results would differ"
+    }
+   ]
+  },
+  {
+   "id": "R5",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    3
+   ],
+   "quote": "--clear-cache is no-op if directory missing.",
+   "statement": "--clear-cache --cache-dir <missing> exits 0 and does not create the directory. `--incremental --clear-cache` on a populated cache clears it before lookup (cache_hits=0).",
+   "probe": "probes/R5.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "missing dir stays missing, exit 0",
+     "by": "line 3 'no-op if directory missing'"
+    },
+    {
+     "detail": "--incremental --clear-cache: hits 0 in the same run",
+     "by": "implied: clearing is done before the scan's cache lookup; otherwise the flag has no observable purpose. If the run prints no JSON the check is skipped"
+    }
+   ]
+  },
+  {
+   "id": "R6",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "--force-rescan bypasses cache lookup but still store results. --force-rescan requires --incremental to be effective.",
+   "statement": "--incremental --force-rescan on a fully cached tree: hits=0, misses=2. A cold --incremental --force-rescan stores results (next --incremental run hits=2). --force-rescan alone stores nothing (later --incremental run hits=0).",
+   "probe": "probes/R6.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "hits 0 / misses 2 with force-rescan",
+     "by": "line 3 'bypasses cache lookup'"
+    },
+    {
+     "detail": "results stored by a force-rescan run",
+     "by": "line 3 'still store results'"
+    },
+    {
+     "detail": "force-rescan without --incremental stores nothing",
+     "by": "line 3 'requires --incremental to be effective'"
+    }
+   ]
+  },
+  {
+   "id": "R7",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "cache_expiry_days=0 expires all entries.",
+   "statement": "Config incremental_analysis.cache_expiry_days=0 (yaml and toml): the rerun has cache_hits=0, cache_misses=2 and correct results. cache_expiry_days=30: fresh entries are hits.",
+   "probe": "probes/R7.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "0 days -> no hits",
+     "by": "line 3 'cache_expiry_days=0 expires all entries'"
+    },
+    {
+     "detail": "30 days -> fresh entries still hit",
+     "by": "implied: only entries older than the expiry are expired"
+    }
+   ]
+  },
+  {
+   "id": "R8",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    3,
+    11
+   ],
+   "quote": "--cache-summary prints \"Cached files: N\".",
+   "statement": "On a cache holding 2 files (run with --incremental --cache-dir D plus the flag): --cache-summary output contains 'Cached files: 2'; --cache-stats output includes cache_file_size_bytes (>0 if numeric); --list-cached-files prints one path per line (a.py and b.py each exactly once, exit 0); --prune-cache 3650 exits 0 and keeps seconds-old entries.",
+   "probe": "probes/R8.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "'Cached files: 2'",
+     "by": "line 3 exact text 'Cached files: N'; N = number of cached files = 2 on either reading (summary before or after scanning the same 2 files)"
+    },
+    {
+     "detail": "cache_file_size_bytes present",
+     "by": "line 11 '--cache-stats must include cache_file_size_bytes'"
+    },
+    {
+     "detail": "one path per line; a.py and b.py each once",
+     "by": "line 11 '--list-cached-files (one path per line)'; paths matched by suffix because relative/absolute form is unpinned"
+    },
+    {
+     "detail": "prune 3650 exits 0 and keeps new entries",
+     "by": "line 11 '--prune-cache DAYS to remove entries older than N days (exit 0)'"
+    }
+   ]
+  },
+  {
+   "id": "R9",
+   "kind": "explicit",
+   "category": "output_format",
+   "source_lines": [
+    5
+   ],
+   "quote": "Verbose output must show \"Files cached: N, Files scanned: M\" and invalidation reasons.",
+   "statement": "-v --incremental output (stdout+stderr) contains 'Files cached: 0, Files scanned: 2' cold, 'Files cached: 2, Files scanned: 0' on rerun, 'Files cached: 1, Files scanned: 1' after editing one file, plus some invalidation-reason wording; JSON metrics contain integer cache_hits and cache_misses (at any nesting level).",
+   "probe": "probes/R9.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "exact verbose line format",
+     "by": "line 5 quotes it"
+    },
+    {
+     "detail": "N=hits, M=misses",
+     "by": "names: 'cached' = served from cache, 'scanned' = analysed"
+    },
+    {
+     "detail": "reason wording only loosely checked",
+     "by": "format of invalidation reasons is unpinned (A5); regex accepts invalidat/changed/modif/stale/reason/not cached/expired"
+    },
+    {
+     "detail": "cache_hits and cache_misses somewhere in metrics",
+     "by": "line 5 'JSON metrics output must include cache_hits and cache_misses'; exact location unpinned"
+    }
+   ]
+  },
+  {
+   "id": "R10",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    9
+   ],
+   "quote": "Cache must validate integrity on load and discard corrupted entries.",
+   "statement": "After overwriting every file in the cache dir with garbage / truncating it / emptying it, an --incremental run does not crash, reports results equal to a normal run, and cache_hits=0.",
+   "probe": "probes/R10.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "no crash, correct results, 0 hits",
+     "by": "line 9 'validate integrity on load and discard corrupted entries'; every stored file is corrupted so no entry can validate"
+    }
+   ]
+  },
+  {
+   "id": "R11",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    11
+   ],
+   "quote": "CLI must support --warm-cache to pre-populate cache without reporting issues (exit 0, results empty). --warm-cache implies --incremental mode.",
+   "statement": "--warm-cache --cache-dir D over files with findings (no --exit-zero, no --incremental): exit 0, JSON results empty; afterwards a normal --incremental run hits both files and reports the real findings.",
+   "probe": "probes/R11.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "exit 0 and results []",
+     "by": "line 11 '(exit 0, results empty)'"
+    },
+    {
+     "detail": "later --incremental run hits 2 with full results",
+     "by": "line 11 'pre-populate cache', 'implies --incremental mode'"
+    }
+   ]
+  },
+  {
+   "id": "R12",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    11
+   ],
+   "quote": "CLI must support --export-cache FILE to export cache to a JSON file; output includes format_version. CLI must support --import-cache FILE to import and merge cache from a previously exported file; incompatible format_version or malformed input is discarded gracefully (exit 0).",
+   "statement": "--export-cache FILE writes valid JSON containing a format_version key. Importing it into a fresh cache dir (that already holds another file's entry) makes a later scan of a.py/b.py hit (2) and keeps the pre-existing entry (merge). Importing non-JSON, empty file, a JSON list, or an export whose format_version is 99999: exit 0 (clean target) and nothing is imported.",
+   "probe": "probes/R12.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "format_version key anywhere in the exported JSON",
+     "by": "line 11 'output includes format_version'; nesting unpinned"
+    },
+    {
+     "detail": "imported entries are usable on the same tree",
+     "by": "line 11 'import and merge cache from a previously exported file'; same files, same options, same paths"
+    },
+    {
+     "detail": "bad inputs: exit 0, nothing imported",
+     "by": "line 11 'discarded gracefully (exit 0)'; 99999 is incompatible under any version scheme"
+    }
+   ]
+  },
+  {
+   "id": "R13",
+   "kind": "explicit",
+   "category": "preserve_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "Incremental caching is disabled by default.",
+   "statement": "Without cache options bandit behaves as before: JSON has results/errors/metrics(_totals.loc)/generated_at, exit 1 with findings, exit 0 on a clean tree, txt format lists findings.",
+   "probe": "probes/R13.sh",
+   "base_expected": "pass",
+   "pinned": [
+    {
+     "detail": "existing exit codes and JSON keys",
+     "by": "existing bandit behavior on the base repo; the task adds options and sections only"
+    }
+   ]
+  },
+  {
+   "id": "R14",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    1
+   ],
+   "quote": "Circular imports must not cause infinite loops.",
+   "statement": "Files that import each other (and one importing itself) are analysed with --incremental without hanging; second run hits all 4 files.",
+   "probe": null,
+   "no_probe_reason": "Checked as the last stage of probes/R1.sh (a hang >150 s is reported there as a violation)."
+  },
+  {
+   "id": "A1",
+   "kind": "ambiguous",
+   "category": "interface",
+   "source_lines": [
+    3
+   ],
+   "quote": "--cache-size-limit",
+   "statement": "What --cache-size-limit means: unit and eviction behavior are not stated.",
+   "probe": null,
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "Maximum cache size in MB; oldest entries evicted when exceeded",
+     "recommended": true,
+     "rationale": "typical meaning of such flag; unprobeable without a unit"
+    },
+    {
+     "id": "b",
+     "text": "Maximum bytes"
+    },
+    {
+     "id": "c",
+     "text": "Maximum number of entries"
+    }
+   ],
+   "no_probe_reason": "Unit/eviction semantics are not stated; only acceptance is probed in R3."
+  },
+  {
+   "id": "A2",
+   "kind": "ambiguous",
+   "category": "output_format",
+   "source_lines": [
+    7
+   ],
+   "quote": "invalidation_counts (file_changed, config_changed, expired, not_cached)",
+   "statement": "Which event is counted under config_changed (analysis options vs profile vs config file) and under expired (cache_expiry_days=0) is not stated.",
+   "probe": null,
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "config_changed counts entries whose key differs only in options/profile/config; expired counts entries older than expiry",
+     "recommended": true,
+     "rationale": "names"
+    },
+    {
+     "id": "b",
+     "text": "option changes are plain not_cached misses (different keys)"
+    }
+   ],
+   "no_probe_reason": "Not pinned; R1 only checks not_cached (cold) and file_changed (edited file)."
+  },
+  {
+   "id": "A3",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    11
+   ],
+   "quote": "--prune-cache DAYS to remove entries older than N days (exit 0).",
+   "statement": "Whether --prune-cache 0 removes entries only seconds old.",
+   "probe": null,
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "yes, anything older than now is removed",
+     "recommended": true,
+     "rationale": "analogous to cache_expiry_days=0 expiring all entries"
+    },
+    {
+     "id": "b",
+     "text": "no: age is compared in whole days"
+    }
+   ],
+   "no_probe_reason": "Entry ages cannot be forged through the CLI; 0-day boundary unpinned."
+  },
+  {
+   "id": "A4",
+   "kind": "ambiguous",
+   "category": "interface",
+   "source_lines": [
+    3,
+    11
+   ],
+   "quote": "--cache-summary prints \"Cached files: N\".",
+   "statement": "Whether the maintenance flags (--cache-summary, --cache-stats, --list-cached-files, --prune-cache, --clear-cache, --export/--import-cache) also perform the scan of the targets or exit early, and whether they need --incremental.",
+   "probe": null,
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "They run alongside the normal scan, probes pass targets and --incremental",
+     "recommended": true,
+     "rationale": "targets are required by the existing parser (usage error otherwise)"
+    },
+    {
+     "id": "b",
+     "text": "They act and exit before scanning"
+    }
+   ],
+   "no_probe_reason": "Probes pass targets and --incremental and look only at the flag's own output."
+  },
+  {
+   "id": "A5",
+   "kind": "ambiguous",
+   "category": "output_format",
+   "source_lines": [
+    5
+   ],
+   "quote": "invalidation reasons",
+   "statement": "Exact wording/format of verbose invalidation reasons.",
+   "probe": null,
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "Per-file line naming the reason (file_changed, ...)",
+     "recommended": true,
+     "rationale": "matches cache_info names"
+    },
+    {
+     "id": "b",
+     "text": "Aggregate counts only"
+    }
+   ],
+   "no_probe_reason": "Only loosely checked in R9."
+  }
+ ],
+ "regression": {
+  "script": "regression.sh",
+  "scope": "all of tests/ (unit + functional) with pytest; Bandit's existing behavior must not change when no cache option is given",
+  "timeout_sec": 900,
+  "expected_changes": []
+ },
+ "notes": "All probes are black-box through the CLI (python3 -m bandit) on tiny generated fixtures (a.py, b.py with findings, z.py clean). The text pins very little (no cache layout, no units, no default cache dir), so probes only use outcomes visible through cache_info (hits/misses, which the text names), results equality with a plain run, exit codes and the few quoted strings. Probes always pass --cache-dir. Risks: (1) R1 asserts not_cached=2 on a cold run and file_changed=1 after an edit; (2) R2 assumes CLI flags override config both ways; (3) R5 stage 2 and R12 assume the flag runs still print JSON/scan; (4) R8 matches paths by suffix. Missing flags are reported by R0 only; other probes exit 2 on 'unrecognized arguments'."
+}

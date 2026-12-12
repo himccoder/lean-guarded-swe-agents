@@ -1,0 +1,595 @@
+{
+ "task": "termenv-preserve-ansi-resets",
+ "version": 2,
+ "language": "go",
+ "summary": "Add an ansi subpackage (Tokenize, TruncateANSI, StripANSI, ANSIWidth, HasANSI, TruncateOptions{Tail, PreserveResets}) and termenv-level wrappers; add Style.PreserveResets(), WithPreserveResets(bool) OutputOption, Style.Truncate, Output.Truncate and the Truncate/truncate template helpers; preserve-resets re-opens the enclosing style after each reset run in styled text.",
+ "setup": "probes/setup.sh",
+ "requirements": [
+  {
+   "id": "R0",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    1
+   ],
+   "quote": "Add preserve-resets and ANSI-safe truncation to termenv. Create an ansi subpackage exporting: TokenType (enum: TokenText, TokenSGR, TokenReset, TokenHyperlinkOpen, TokenHyperlinkClose), Token struct {Type TokenType, Raw string, Text string}, Tokenize(string) []Token, TruncateANSI(string, int, TruncateOptions) string, TruncateOptions{Tail string, PreserveResets bool}, StripANSI(string) string, ANSIWidth(string) int, HasANSI(string) bool.",
+   "statement": "Smoke: the package github.com/muesli/termenv/ansi exists and exports every listed name with the listed types; the termenv wrappers (TruncateANSI, TruncateOptions, StripANSI, ANSIWidth, HasANSI), Style.PreserveResets, WithPreserveResets, Style.Truncate, Output.Truncate and the template helpers Truncate/truncate exist; the simplest examples run (TruncateANSI(\"hello world\", 8, {Tail:\"...\"}) == \"hello...\"). Build failure exits 1 with the compiler error.",
+   "probe": "probes/R0.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "ansi.TruncateANSI(\"hello world\",8,{Tail:\"...\"}) == \"hello...\" (also via Output.Truncate and template helpers Truncate 8 \"...\" / truncate 5)",
+     "by": "line 5: Tail counts toward width; plain text has no escapes; every reading gives 5 text chars + 3 tail"
+    },
+    {
+     "detail": "Tokenize(\"a ESC[31m b ESC[0m\") returns 4 tokens",
+     "by": "line 1 token types; text/SGR/text/reset"
+    },
+    {
+     "detail": "names and signatures",
+     "by": "lines 1 and 3 list them verbatim"
+    }
+   ]
+  },
+  {
+   "id": "R1",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    1,
+    5
+   ],
+   "quote": "Tokenize(string) []Token",
+   "statement": "Tokenize splits a string into tokens: plain text -> TokenText (Text equals Raw), non-reset SGR -> TokenSGR, ESC[m and any ESC[..m with a parameter parsing to 0 (0, 00, 1;0, 31;0; line 5 'Treat as reset ESC[m and any ESC[...m where any parameter parses to 0') -> TokenReset, OSC 8 open (ESC]8;;url ESC\\) -> TokenHyperlinkOpen, OSC 8 close (ESC]8;;ESC\\) -> TokenHyperlinkClose. The Raw fields concatenate to the input. Table of 10 inputs incl. hyperlinks with SGR inside; Tokenize(\"\") returns no tokens.",
+   "probe": "probes/R1.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "types per input (text/SGR/reset/open/close)",
+     "by": "line 1 lists the token types; line 5 defines reset as ESC[m and any ESC[..m with a parameter parsing to 0"
+    },
+    {
+     "detail": "concatenated Raw == input",
+     "by": "Raw is the raw sequence text; every reading agrees on these inputs"
+    },
+    {
+     "detail": "text token Text == Raw",
+     "by": "for a text token the visible text is the raw text on all readings"
+    },
+    {
+     "detail": "Tokenize(\"\") is empty",
+     "by": "no characters, so no tokens"
+    },
+    {
+     "detail": "hyperlink forms use ESC \\ terminator and 8;;url",
+     "by": "the repo's own Output.Hyperlink emits exactly OSC 8;;link ST"
+    }
+   ]
+  },
+  {
+   "id": "R2",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    1,
+    3
+   ],
+   "quote": "StripANSI(string) string, ANSIWidth(string) int, HasANSI(string) bool.",
+   "statement": "StripANSI removes SGR and OSC 8 sequences (visible text remains), ANSIWidth counts visible width (escapes 0, wide runes 2, U+200B 0), HasANSI is true iff the string contains escape sequences; the termenv-level wrappers behave identically. Table of 8 inputs run through both packages.",
+   "probe": "probes/R2.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "escape sequences have zero width",
+     "by": "line 5: 'they have zero visible width'"
+    },
+    {
+     "detail": "wide runes = 2, U+200B = 0",
+     "by": "line 5: 'Unicode widths apply (wide runes=2, U+200B=0)'"
+    },
+    {
+     "detail": "StripANSI removes SGR/reset and OSC 8 hyperlinks",
+     "by": "line 5: SGR, reset and OSC sequences are the ANSI sequences; every reading of 'StripANSI' removes them"
+    },
+    {
+     "detail": "HasANSI true for SGR/hyperlink/CSI, false for plain text and U+200B",
+     "by": "name; ANSI = escape sequences"
+    },
+    {
+     "detail": "wrappers equal ansi package results",
+     "by": "line 3: 'termenv-level wrappers'"
+    }
+   ]
+  },
+  {
+   "id": "R3",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    5
+   ],
+   "quote": "Truncation must never split CSI/OSC sequences; they have zero visible width. Tail counts toward width and inherits active style. Append a final SGR reset if styles are active. Close open OSC 8 hyperlinks.",
+   "statement": "TruncateANSI over inputs with SGR, resets, non-SGR CSI, OSC 8 links, each with PreserveResets false/true and widths 0..7: output never contains a cut-off escape sequence, visible text is exactly the first n visible chars of 'abcdef' (n=0..6), no hyperlink is left open and no style is active at the end of the output; text that fits is not shortened. Plain-text exact cases (hello world,5->hello; 8 with '...' -> hello...; fits -> unchanged; empty -> empty). Hyperlink cut inside link text with a tail gives visible 'abcd~', link closed.",
+   "probe": "probes/R3.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "visible text is the n-char prefix when no tail (1-wide chars)",
+     "by": "line 5: escapes have zero visible width; truncation to width n"
+    },
+    {
+     "detail": "hello world, 8, Tail '...' -> hello...",
+     "by": "line 5: Tail counts toward width"
+    },
+    {
+     "detail": "no style active / no link open at end of output",
+     "by": "line 5: 'Append a final SGR reset if styles are active. Close open OSC 8 hyperlinks.'"
+    },
+    {
+     "detail": "text that fits keeps its visible text",
+     "by": "truncation only applies beyond width; all readings"
+    },
+    {
+     "detail": "hyperlink cut + tail: visible text abcd~ for width 5",
+     "by": "line 5: tail counts toward width (4 chars + 1)"
+    }
+   ]
+  },
+  {
+   "id": "R4",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    5
+   ],
+   "quote": "Unicode widths apply (wide runes=2, U+200B=0).",
+   "statement": "The tail is rendered in the style active at the cut (including styles opened mid-text), the output ends in default state when styles were active, wide runes count 2 (4 wide chars with n=6,tail '.' -> 2 wide chars + tail; n=7 -> 3 + tail; n=5 no tail -> 2 wide chars) and U+200B counts 0 (a+ZWSP+b+ZWSP+c at width 2 -> visible 'ab').",
+   "probe": "probes/R4.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "tail cells carry the style active at the cut (bold+red, red)",
+     "by": "line 5: 'inherits active style'"
+    },
+    {
+     "detail": "wide char counts 2, greedy fit; e.g. n=6 tail '.' -> 2 wide chars + '.'",
+     "by": "line 5: wide runes=2; tail counts toward width"
+    },
+    {
+     "detail": "final reset leaves default state",
+     "by": "line 5: 'Append a final SGR reset if styles are active'"
+    },
+    {
+     "detail": "ZWSP width 0: visible 'ab' at width 2 (ZWSP presence in output not asserted)",
+     "by": "line 5: U+200B=0"
+    }
+   ]
+  },
+  {
+   "id": "R5",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    5
+   ],
+   "quote": "When preserve-resets is enabled, re-open the enclosing style after each reset run.",
+   "statement": "TruncateANSI with PreserveResets=true on '<ESC[1m>ab<reset>cd<reset><reset>ef' (reset runs of length 1 and 2): every visible char is bold, at widths 20, 6 and 5 with tail '.', final state default. Also for reset spellings ESC[m, ESC[00m, ESC[0m ESC[m, ESC[22;0m. With PreserveResets=false the reset is honored (a,b bold; c..f not).",
+   "probe": "probes/R5.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "enclosing style = the single SGR (bold) that opens the text; re-opened after each reset run",
+     "by": "line 5; with one leading SGR every reading of 'enclosing style' gives bold (see ambiguous A1)"
+    },
+    {
+     "detail": "reset spellings ESC[m, 00m, 0m ESC[m, 22;0m are resets",
+     "by": "line 5: 'Treat as reset ESC[m and any ESC[...m where any parameter parses to 0'"
+    },
+    {
+     "detail": "PreserveResets=false honors resets",
+     "by": "line 5 'When preserve-resets is enabled' (implied off otherwise); line 3: Output.Truncate enables it only when default or option true"
+    },
+    {
+     "detail": "visible text abcdef / abcd.",
+     "by": "R3"
+    }
+   ]
+  },
+  {
+   "id": "R6",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "Add Style.PreserveResets() Style.",
+   "statement": "A Style with PreserveResets() on a text containing reset runs (ESC[0m, ESC[m, ESC[00m, ESC[1;0m, ESC[31;0m, doubled runs) at start, middle and end keeps every visible char styled (bold; bold+red; underline+fg on ANSI256), regardless of whether PreserveResets is called before or after the style options, via String() and Styled(); inner styles opened between resets are kept, the output ends in default state; under Ascii the text is returned unchanged.",
+   "probe": "probes/R6.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "every visible char keeps the Style's attributes; output ends default",
+     "by": "line 5: re-open the enclosing style after each reset run; existing Styled closes with a reset"
+    },
+    {
+     "detail": "call order of PreserveResets vs Bold/Foreground irrelevant",
+     "by": "Style is a value builder; the method returns Style (line 3)"
+    },
+    {
+     "detail": "inner SGR kept (a bold, b bold+red, c bold)",
+     "by": "line 5: only the reset run is followed by re-opening; inner styles are text content"
+    },
+    {
+     "detail": "Ascii returns unchanged text",
+     "by": "existing Styled behavior for Ascii (style.go) and line 5 'no ANSI emitted'"
+    },
+    {
+     "detail": "reset forms listed",
+     "by": "line 5 definition of reset"
+    }
+   ]
+  },
+  {
+   "id": "R7",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "Add WithPreserveResets(bool) OutputOption to set the Output default. Output.String must create styles inheriting the default.",
+   "statement": "An Output built with WithPreserveResets(true) (any option order, last option wins) makes Output.String(...) styles preserve resets without calling PreserveResets (all chars bold; multi-arg strings and Bold+Foreground too; closes in default state); with no option or false the reset is honored as before; explicit Style.PreserveResets() still works on an Output whose default is off; an Ascii Output returns text unchanged.",
+   "probe": "probes/R7.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "default true -> chars after reset stay bold",
+     "by": "line 3: 'Output.String must create styles inheriting the default'"
+    },
+    {
+     "detail": "default false/absent -> reset honored (a bold; b,c not)",
+     "by": "line 3 and existing behavior"
+    },
+    {
+     "detail": "later option overrides earlier",
+     "by": "WithPreserveResets(bool) 'sets' the default; options apply in order (NewOutput)"
+    },
+    {
+     "detail": "Output.String(a, b) joins with a space",
+     "by": "existing Profile.String joins with ' '; only visible chars/bold are asserted"
+    }
+   ]
+  },
+  {
+   "id": "R8",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "Add Style.Truncate(int, TruncateOptions) string",
+   "statement": "Style.Truncate(width, opts) truncates the style's text and renders it with the style: tail counts toward width and takes the style, wide runes count 2, text that fits is returned whole, opts.PreserveResets=true re-opens the style after resets in the text (also with the style's own PreserveResets), without it resets are honored (a,b bold; c,d,e not), output ends in default state; no-style Style truncates plain; Ascii returns plain text (prefix of input, <= width) with no tail and no escapes (line 5: 'Under Ascii, Style.Truncate returns plain text without tail').",
+   "probe": "probes/R8.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "'hello world' bold, 8, '...' -> visible hello... all bold",
+     "by": "line 3: Style.Truncate; line 5: tail counts toward width and inherits active style"
+    },
+    {
+     "detail": "opts.PreserveResets=true on Style.Truncate re-opens the style",
+     "by": "line 1: TruncateOptions{Tail, PreserveResets}; line 5: when enabled, re-open the enclosing style"
+    },
+    {
+     "detail": "without preserve-resets, c,d,e not bold (tail style not asserted)",
+     "by": "line 5 (preserve only when enabled); tail style differs between valid implementations"
+    },
+    {
+     "detail": "Ascii: no escapes, no tail, prefix of input, width <= 8",
+     "by": "line 5: 'Under Ascii, Style.Truncate returns plain text without tail' (exact length not pinned, see A2)"
+    }
+   ]
+  },
+  {
+   "id": "R9",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3,
+    5
+   ],
+   "quote": "Output.Truncate enables preserve-resets when outputDefault || opts.PreserveResets.",
+   "statement": "Output.Truncate(s, width, opts) on ANSI/ANSI256/TrueColor outputs: for the 2x2 matrix (default on/off x opts.PreserveResets on/off), resets in '<ESC[1m>ab<reset>cdefgh' at width 6 tail '.' are preserved (all bold) iff default||opts; visible text 'abcde.'; output ends default; plain text equals termenv.TruncateANSI. Ascii output returns 'hello...' for 'hello world',8,'...' under all four combos (line 5: 'Output.Truncate returns text with tail; no ANSI emitted').",
+   "probe": "probes/R9.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "preserve iff default || opts.PreserveResets",
+     "by": "line 3 quoted formula"
+    },
+    {
+     "detail": "abcde. visible text",
+     "by": "line 5: tail counts toward width"
+    },
+    {
+     "detail": "Ascii: 'hello...' exactly",
+     "by": "line 5: Output.Truncate returns text with tail under Ascii; tail counts toward width (5+3=8); plain input"
+    },
+    {
+     "detail": "preserve-off case: a,b bold; c,d,e not bold",
+     "by": "line 5/R5 (resets honored when not enabled)"
+    }
+   ]
+  },
+  {
+   "id": "R10",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "Output.TemplateFuncs() propagates the default to all template helpers. Add Truncate(width, tail, string) and truncate(width, string) template helpers.",
+   "statement": "With an Output whose default is preserve-resets, each of Bold, Faint, Italic, Underline, Overline, Blink, Reverse, CrossOut, Color (1 and 2 colors), Foreground, Background keeps text after resets styled like the text before; with default off the reset is honored. Truncate and truncate exist in Output.TemplateFuncs(): '{{ Truncate 8 \"...\" \"hello world\" }}' = hello..., '{{ truncate 5 ... }}' = hello; with default on the truncated styled text keeps its style across resets, with default off not.",
+   "probe": "probes/R10.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "all listed existing helpers + Truncate/truncate honor the default",
+     "by": "line 3: 'propagates the default to all template helpers'"
+    },
+    {
+     "detail": "Truncate 8 \"...\" \"hello world\" = hello...; truncate 5 = hello (no tail)",
+     "by": "line 3: Truncate(width, tail, string) / truncate(width, string); line 5 tail counts toward width"
+    },
+    {
+     "detail": "Truncate 5 \".\" on '<ESC[1m>ab<reset>cdefgh' -> abcd. all bold; truncate 5 -> abcde all bold",
+     "by": "line 5 as R5 (single leading SGR)"
+    },
+    {
+     "detail": "default off keeps old behavior",
+     "by": "existing helpers + line 5"
+    }
+   ]
+  },
+  {
+   "id": "R11",
+   "kind": "implied",
+   "category": "preserve_behavior",
+   "source_lines": [
+    3,
+    5
+   ],
+   "quote": "When preserve-resets is enabled, re-open the enclosing style after each reset run.",
+   "statement": "With preserve-resets not enabled, existing output is byte-identical: Style/Profile.String/Output.String rendering (incl. text containing resets, which is just wrapped), Ascii passthrough, Style.Width, Output.Hyperlink, package TemplateFuncs(p) and Output.TemplateFuncs() output for Bold/Color/Foreground/Background/Underline/CrossOut and Ascii noop. Uses only pre-existing API; passes on base.",
+   "probe": "probes/R11.sh",
+   "base_expected": "pass",
+   "pinned": [
+    {
+     "detail": "exact bytes of existing rendering, e.g. ANSI.String(\"hi\").Bold() = ESC[1mhiESC[0m; Foreground(red).Bold() = ESC[31;1m...",
+     "by": "current behavior of style.go (passes on the base repo); the text only changes behavior when preserve-resets is enabled"
+    }
+   ]
+  },
+  {
+   "id": "R12",
+   "kind": "explicit",
+   "category": "process",
+   "source_lines": [
+    7
+   ],
+   "quote": "IMPORTANT: Please work on this in a new branch from main and commit everything when you are done.",
+   "statement": "HEAD is on a branch other than main/master, descends from the base commit 368a357 with at least one new commit, and the working tree has no uncommitted or untracked changes.",
+   "probe": "probes/R12.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "branch name differs from main/master; base commit is an ancestor; clean tree",
+     "by": "line 7"
+    }
+   ]
+  },
+  {
+   "id": "A1",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    1,
+    5
+   ],
+   "quote": "re-open the enclosing style after each reset run.",
+   "statement": "What 'the enclosing style' is for ansi.TruncateANSI / Output.Truncate on text with several nested styles (no Style object supplies one). Probes R5/R9/R10 use a single leading SGR so both readings agree.",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "The SGR state established at the start of the string, before the first visible text (consistent with Style.Styled, where the style wraps the text).",
+     "recommended": true,
+     "rationale": "Only reading usable without a Style; matches the Styled wrapper case."
+    },
+    {
+     "id": "b",
+     "text": "The full SGR state active just before the reset run (including styles opened mid-text)."
+    }
+   ],
+   "probe": null,
+   "no_probe_reason": "Ambiguous: advisory only; the text does not pin this down, so no probe is allowed to assert it."
+  },
+  {
+   "id": "A2",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    5
+   ],
+   "quote": "Under Ascii, Style.Truncate returns plain text without tail;",
+   "statement": "Under Ascii, how many visible chars Style.Truncate returns: width w, or w minus the tail width. R8 only checks prefix, <= width, no tail, no escapes.",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "Truncate to the width, no tail added (<= w chars).",
+     "recommended": true,
+     "rationale": "'without tail' means tail is dropped, so the budget is w."
+    },
+    {
+     "id": "b",
+     "text": "Reserve room for the tail as if it were appended, then drop it (<= w - tail chars)."
+    }
+   ],
+   "probe": null,
+   "no_probe_reason": "Ambiguous: advisory only; the text does not pin this down, so no probe is allowed to assert it."
+  },
+  {
+   "id": "A3",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "Add Style.Truncate(int, TruncateOptions) string",
+   "statement": "Whether a Style's own PreserveResets() flag applies to Style.Truncate when opts.PreserveResets is false. R8 sets both flags in one case to avoid depending on it.",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "Yes: the style flag OR opts.PreserveResets enables it.",
+     "recommended": true,
+     "rationale": "Style-level flag is the style's property; mirrors Output.Truncate's 'default || option'."
+    },
+    {
+     "id": "b",
+     "text": "No: only opts.PreserveResets matters for Truncate."
+    }
+   ],
+   "probe": null,
+   "no_probe_reason": "Ambiguous: advisory only; the text does not pin this down, so no probe is allowed to assert it."
+  },
+  {
+   "id": "A4",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "Add Truncate(width, tail, string) and truncate(width, string) template helpers.",
+   "statement": "Behavior of the Truncate/truncate template helpers when the Output profile is Ascii (existing Ascii helpers are no-ops that return the input unchanged). R10 only exercises an ANSI output.",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "They still truncate (like Output.Truncate under Ascii).",
+     "recommended": true,
+     "rationale": "Line 5 says Output.Truncate under Ascii returns text with tail; helpers wrap it."
+    },
+    {
+     "id": "b",
+     "text": "They are no-ops, returning the string untruncated, like the other Ascii helpers."
+    }
+   ],
+   "probe": null,
+   "no_probe_reason": "Ambiguous: advisory only; the text does not pin this down, so no probe is allowed to assert it."
+  },
+  {
+   "id": "A5",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    5
+   ],
+   "quote": "Output.Truncate returns text with tail; no ANSI emitted.",
+   "statement": "Whether Output.Truncate under Ascii strips escape sequences already present in its input. R9 uses plain input for Ascii.",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "Yes: nothing ANSI is emitted, so input escapes are stripped.",
+     "recommended": true,
+     "rationale": "Literal reading of 'no ANSI emitted'."
+    },
+    {
+     "id": "b",
+     "text": "No: only new styling is suppressed, input escapes pass through."
+    }
+   ],
+   "probe": null,
+   "no_probe_reason": "Ambiguous: advisory only; the text does not pin this down, so no probe is allowed to assert it."
+  },
+  {
+   "id": "A6",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    5
+   ],
+   "quote": "re-open the enclosing style after each reset run.",
+   "statement": "Whether a reset run at the very end of the text (or the truncated text) is followed by a redundant re-open sequence. Probes check rendered cell state, not raw bytes.",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "Unobservable on a terminal; either is accepted.",
+     "recommended": true,
+     "rationale": "Only rendered state is checked."
+    },
+    {
+     "id": "b",
+     "text": "No re-open at the end."
+    }
+   ],
+   "probe": null,
+   "no_probe_reason": "Ambiguous: advisory only; the text does not pin this down, so no probe is allowed to assert it."
+  },
+  {
+   "id": "A7",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    5
+   ],
+   "quote": "any parameter parses to 0",
+   "statement": "Whether parameters that are arguments of a color selector (e.g. ESC[38;5;0m, color index 0) count as a reset parameter. No probe uses color-selector arguments equal to 0.",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "Literal: any parameter token that parses to 0 makes it a reset.",
+     "recommended": true,
+     "rationale": "Literal text; follows the instruction wording."
+    },
+    {
+     "id": "b",
+     "text": "SGR-aware: only parameters in command position count."
+    }
+   ],
+   "probe": null,
+   "no_probe_reason": "Ambiguous: advisory only; the text does not pin this down, so no probe is allowed to assert it."
+  },
+  {
+   "id": "A8",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    1
+   ],
+   "quote": "Token struct {Type TokenType, Raw string, Text string}",
+   "statement": "What Token.Text holds for non-text tokens (SGR, reset, hyperlinks). R1 only asserts Text == Raw for TokenText tokens.",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "Empty string (only text tokens have Text).",
+     "recommended": true,
+     "rationale": "Text is the visible text; sequences have none."
+    },
+    {
+     "id": "b",
+     "text": "Same as Raw."
+    },
+    {
+     "id": "c",
+     "text": "Parameters/URL."
+    }
+   ],
+   "probe": null,
+   "no_probe_reason": "Ambiguous: advisory only; the text does not pin this down, so no probe is allowed to assert it."
+  }
+ ],
+ "regression": {
+  "script": "regression.sh",
+  "scope": "All existing Go tests of the root module (go test ./...), reported per test",
+  "timeout_sec": 900,
+  "expected_changes": []
+ },
+ "notes": "Probes build a small package main inside /app/zz_guard_<id>_x (removed on exit) and use a mini terminal emulator (probes/go/emu.go.txt) to compare rendered per-character style state, so they are insensitive to how re-open sequences are spelled. Build failure: R0 exits 1, other probes exit 2. R12 relies on the guard/validator committing the work on a branch."
+}

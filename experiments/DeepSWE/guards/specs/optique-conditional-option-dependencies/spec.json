@@ -1,0 +1,451 @@
+{
+ "task": "optique-conditional-option-dependencies",
+ "version": 2,
+ "language": "typescript",
+ "summary": "Adds a dependsOn option to option() (single {option,value?,required?} or compound {anyOf,allOf}) so an option is satisfied/unsatisfied depending on sibling options in object(); unsatisfied+required gives a 'requires option' error, unsatisfied+not required hides the option from help and suggestions but still parses. Adds requiredWhen, optionalWhen, conditionalOption helpers exported from @optique/core/primitives.",
+ "setup": "probes/setup.sh",
+ "requirements": [
+  {
+   "id": "R0",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    1,
+    36
+   ],
+   "quote": "Add support for **conditional option dependencies** so an option can become depending on the presence or value of other options.",
+   "statement": "The build of packages/core succeeds; option(..., {dependsOn}) works inside object(); requiredWhen, optionalWhen, conditionalOption are exported from @optique/core/primitives; the simplest example (flag --verbose, dependent --out with dependsOn {option:'verbose', required:true}) parses ['--verbose','--out','f'] and rejects ['--out','f'] with a 'requires option' error.",
+   "probe": "probes/R0.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "requiredWhen/optionalWhen/conditionalOption exported from primitives",
+     "by": "line 36"
+    },
+    {
+     "detail": "option accepts dependsOn {option, required} in its options object",
+     "by": "line 5, line 8: option(flagSpec, valueParser, { dependsOn: { ..., required? } })"
+    },
+    {
+     "detail": "error contains 'requires option' and '--verbose' when required dependency unsatisfied",
+     "by": "line 15"
+    }
+   ]
+  },
+  {
+   "id": "R1",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    12,
+    15
+   ],
+   "quote": "If `value` is present, the dependency is satisfied only when the referenced option **equals** that value.",
+   "statement": "With dependsOn {option:'mode', value:V, required:true}: --mode V satisfies (any arg order); any other mode value makes parse fail with an error containing 'requires option', the flag '--mode' and the expected value V.",
+   "probe": "probes/R1.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "equal value satisfies, different value does not",
+     "by": "line 12"
+    },
+    {
+     "detail": "error contains 'requires option', '--mode' and V",
+     "by": "line 15: literal 'requires option', user-facing flag name, expected value"
+    },
+    {
+     "detail": "both '--mode x' and '--mode=x' forms",
+     "by": "existing option() syntax"
+    }
+   ]
+  },
+  {
+   "id": "R2",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    13,
+    15
+   ],
+   "quote": "If `value` is omitted, the dependency is satisfied only when the referenced option is **truthy**.",
+   "statement": "With dependsOn {option, required:true} and no value: a boolean flag that is present, or a non-empty string value, satisfies; an absent dependee does not (error with 'requires option' and dependee flag name).",
+   "probe": "probes/R2.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "present boolean flag is truthy, absent one falsy",
+     "by": "line 13 plus option() without value parser yields false when absent"
+    },
+    {
+     "detail": "non-empty string value truthy",
+     "by": "JS truthiness of 'abc'"
+    },
+    {
+     "detail": "absent value option is not satisfied",
+     "by": "line 13: satisfied only when truthy; absent is undefined"
+    }
+   ]
+  },
+  {
+   "id": "R3",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    7
+   ],
+   "quote": "`dependsOn.option` may refer either to the *object key* produced by `object({...})` **or** the CLI flag string. If a CLI flag string is used it must be mapped internally to the parser object key. Ensure this mapping survives wrappers (e.g. `withDefault`)",
+   "statement": "dependsOn.option works both as object key (key differs from flag name) and as CLI flag string such as '--severity', also when dependee and/or dependent are wrapped in withDefault.",
+   "probe": "probes/R3.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "flag string and key are equivalent references",
+     "by": "line 7"
+    },
+    {
+     "detail": "works with withDefault around dependee or dependent",
+     "by": "line 7 'survives wrappers (e.g. withDefault)'"
+    },
+    {
+     "detail": "explicitly provided dependee value compared to value",
+     "by": "line 12"
+    }
+   ]
+  },
+  {
+   "id": "R4",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    20
+   ],
+   "quote": "If `dependsOn.option` names a key or flag that does not exist in the parser object, treat that as an **unsatisfied dependency**.",
+   "statement": "Unknown key and unknown flag string: with required:true the dependent option gives a 'requires option' error; with required false it still parses and is hidden from help. No crash.",
+   "probe": "probes/R4.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "unsatisfied -> required error",
+     "by": "line 20 + line 15"
+    },
+    {
+     "detail": "not required -> parses",
+     "by": "line 26"
+    },
+    {
+     "detail": "hidden from help",
+     "by": "line 24"
+    }
+   ]
+  },
+  {
+   "id": "R5",
+   "kind": "implied",
+   "category": "new_behavior",
+   "source_lines": [
+    6
+   ],
+   "quote": "**Compound:** `dependsOn { anyOf, allOf }`.",
+   "statement": "anyOf: array of single conditions ({option, value?}); satisfied when at least one is. allOf: satisfied when all are. Mixed value and truthy conditions work. Probed with anyOf and allOf used separately (never both in one dependsOn).",
+   "probe": "probes/R5.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "anyOf = at least one condition holds; allOf = all hold",
+     "by": "names; line 31 treats empty arrays by those semantics"
+    },
+    {
+     "detail": "array elements are {option, value?} objects",
+     "by": "line 5 single shape reused in compound"
+    }
+   ]
+  },
+  {
+   "id": "R6",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    31
+   ],
+   "quote": "Empty `allOf` arrays are treated as satisfied; empty `anyOf` arrays are treated as unsatisfied.",
+   "statement": "allOf: [] required -> parses; anyOf: [] required -> 'requires option' error; when not required, empty allOf option is listed in help, empty anyOf option is hidden.",
+   "probe": "probes/R6.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "empty allOf satisfied / empty anyOf unsatisfied",
+     "by": "line 31"
+    },
+    {
+     "detail": "satisfied not-required option is listed in help",
+     "by": "line 24 hides only when unsatisfied (implied)"
+    }
+   ]
+  },
+  {
+   "id": "R7",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    24,
+    25
+   ],
+   "quote": "When a dependency is unsatisfied **and not required**, the dependent option must be **hidden** from generated help and completion suggestions.",
+   "statement": "getDocPage entries omit the dependent option when its dependency (truthy, value, flag-string) is unsatisfied and not required, also with withDefault around the dependent; unrelated options stay; it is listed when the dependency is satisfied.",
+   "probe": "probes/R7.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "hidden in doc entries when unsatisfied",
+     "by": "line 24"
+    },
+    {
+     "detail": "wrapped (withDefault) dependents stay correct",
+     "by": "line 25"
+    },
+    {
+     "detail": "listed when satisfied",
+     "by": "implied by line 24 (only unsatisfied is hidden)"
+    }
+   ]
+  },
+  {
+   "id": "R8",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    24
+   ],
+   "quote": "must be **hidden** from generated help and completion suggestions.",
+   "statement": "suggest() omits the dependent option name when unsatisfied and not required (also withDefault-wrapped); offers it when satisfied.",
+   "probe": "probes/R8.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "hidden from suggestions when unsatisfied",
+     "by": "line 24"
+    },
+    {
+     "detail": "offered when satisfied",
+     "by": "implied by line 24"
+    }
+   ]
+  },
+  {
+   "id": "R9",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    26
+   ],
+   "quote": "Even when hidden, parsing must **succeed** if the user explicitly provides the dependent option while the dependency is unsatisfied and not required.",
+   "statement": "Dependent supplied, dependee absent or holding a non-matching (non-falsy) value, required not true: parse succeeds with the dependent's value. Includes explicit required:false, anyOf unsatisfied, withDefault-wrapped dependent.",
+   "probe": "probes/R9.sh",
+   "base_expected": "pass",
+   "pinned": [
+    {
+     "detail": "parse succeeds, value returned",
+     "by": "line 26"
+    },
+    {
+     "detail": "mismatching value 'm2' is non-falsy so line 27 does not apply",
+     "by": "line 27 concerns falsy dependee only"
+    }
+   ]
+  },
+  {
+   "id": "R10",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    27,
+    15
+   ],
+   "quote": "If the dependee is explicitly provided with a **falsy** value (e.g. `--flag=false`), that counts as an unsatisfied dependency and supplying the dependent option **must fail**.",
+   "statement": "With required:true: dependee given as --level=0 / --level 0 (integer) or --feat=false (custom boolean value parser) counts as unsatisfied; supplying the dependent fails with 'requires option' + dependee flag. Truthy counterparts succeed. Tested with key and flag-string refs and either argument order.",
+   "probe": "probes/R10.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "falsy explicit dependee -> unsatisfied -> failure",
+     "by": "line 27"
+    },
+    {
+     "detail": "error contains 'requires option' and flag name",
+     "by": "line 15 (required:true)"
+    },
+    {
+     "detail": "required:true used so line 26 vs 27 conflict does not matter",
+     "by": "see ambiguous R16"
+    }
+   ]
+  },
+  {
+   "id": "R11",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    32
+   ],
+   "quote": "Dependencies may chain transitively - if option A depends on B and B depends on C, each link is evaluated independently.",
+   "statement": "A requires B (truthy), B depends on C: B supplied without C -> A's link is satisfied (B truthy) and parse succeeds when B's link is not required; A without B fails mentioning '--bb'; if B's link is required and C absent, parse fails mentioning '--cc'.",
+   "probe": "probes/R11.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "A's satisfaction is judged by B's own value, not by B's dependency",
+     "by": "line 32 'each link is evaluated independently'"
+    }
+   ]
+  },
+  {
+   "id": "R12",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    8,
+    36,
+    38,
+    40
+   ],
+   "quote": "**Helpers:** `requiredWhen`, `optionalWhen`, and `conditionalOption` accept `(condition, flagSpec, valueParser?)` and return an option equivalent to `option(flagSpec, valueParser, { dependsOn: { ..., required? } })`.",
+   "statement": "requiredWhen = dependsOn required true; optionalWhen = not required (parses, hidden when unsatisfied); conditionalOption = required only if given in a full dependsOn config. Conditions: string, {option,value}, {anyOf}, full dependsOn config. valueParser optional (boolean flag).",
+   "probe": "probes/R12.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "requiredWhen yields required:true behavior",
+     "by": "name; line 38-40 'requiredWhen accepts string- or object-based conditions' with equivalence to option(..., {dependsOn:{required?}})"
+    },
+    {
+     "detail": "optionalWhen never errors",
+     "by": "name; the dependsOn.required flag semantics line 15"
+    },
+    {
+     "detail": "conditionalOption(string) not required",
+     "by": "line 8: equivalent to option with required? omitted"
+    },
+    {
+     "detail": "flagSpec given as a single string '--out'",
+     "by": "line 8 (flagSpec); most common reading"
+    }
+   ]
+  },
+  {
+   "id": "R13",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    15
+   ],
+   "quote": "the parser must throw a validation error that includes the literal substring `\"requires option\"` **and** the user-facing CLI flag name of the dependee. When a value constraint is used the error must also state the expected value.",
+   "statement": "Error text format for required+unsatisfied.",
+   "probe": "",
+   "no_probe_reason": "verified inside the R0, R1, R2, R10 and R12 probes (they assert the literal, flag name and expected value)."
+  },
+  {
+   "id": "R14",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    14
+   ],
+   "quote": "Dependency checks must handle both wrapped parser states and plain state objects.",
+   "statement": "Internal state shapes.",
+   "probe": null,
+   "no_probe_reason": "internal state representation; observable behavior with wrappers covered by R3, R7."
+  },
+  {
+   "id": "R15",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    16
+   ],
+   "quote": "Dependency evaluation must not invoke completion on undefined parsers; guards must prevent calling `complete` (or similar) with `undefined` state.",
+   "statement": "No TypeError from missing keys/absent state.",
+   "probe": null,
+   "no_probe_reason": "internal; the observable case (missing key, absent dependee) is covered by R4, R9."
+  },
+  {
+   "id": "R16",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    26,
+    27
+   ],
+   "quote": "Even when hidden, parsing must **succeed** if the user explicitly provides the dependent option while the dependency is unsatisfied and not required.",
+   "statement": "Case: dependee explicitly falsy, dependent supplied, required NOT true. Line 26 says succeed; line 27 says fail.",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "Line 27 is the specific rule: explicit falsy dependee makes supplying dependent fail regardless of required.",
+     "recommended": true,
+     "rationale": "line 27 has no 'required' qualifier and names this exact case"
+    },
+    {
+     "id": "b",
+     "text": "Line 27 only applies when required:true; not-required always succeeds (line 26).",
+     "rationale": "line 26 literally covers any unsatisfied not-required"
+    }
+   ],
+   "probe": null,
+   "no_probe_reason": "two literal sentences conflict; probes avoid this case (R9 uses non-falsy values, R10 uses required:true)."
+  },
+  {
+   "id": "R17",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    6
+   ],
+   "quote": "**Compound:** `dependsOn { anyOf, allOf }`.",
+   "statement": "When both anyOf and allOf appear in the same dependsOn, how they combine.",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "Both must hold (AND of the two groups).",
+     "recommended": true,
+     "rationale": "each group is a condition; absence of 'or' wording; empty allOf satisfied is the neutral element for AND"
+    },
+    {
+     "id": "b",
+     "text": "Either group suffices."
+    }
+   ],
+   "probe": null,
+   "no_probe_reason": "not pinned by the text; probes never use both in one dependsOn."
+  },
+  {
+   "id": "R18",
+   "kind": "implied",
+   "category": "preserve_behavior",
+   "source_lines": [],
+   "quote": "",
+   "statement": "Options without dependsOn, and all existing parsers, behave exactly as before (existing test suite keeps passing).",
+   "probe": null,
+   "no_probe_reason": "covered by regression.sh."
+  },
+  {
+   "id": "R19",
+   "kind": "explicit",
+   "category": "process",
+   "source_lines": [
+    42
+   ],
+   "quote": "IMPORTANT: Please work on this in a new branch from main and commit everything when you are done.",
+   "statement": "Work on a new branch and commit.",
+   "probe": null,
+   "no_probe_reason": "the guard runs before the agent commits; process requirement."
+  }
+ ],
+ "regression": {
+  "script": "regression.sh",
+  "scope": "Whole @optique/core node:test suite (packages/core/src/*.test.ts) after a tsdown build into packages/core/dist (gitignored); test ids are junit classname::name.",
+  "timeout_sec": 900,
+  "expected_changes": [],
+  "notes": "No existing test asserts behavior the text changes."
+ },
+ "notes": "Probes build core into $GUARD_SHARED/dist (setup.sh) and import from there; repo untouched. All dependsOn scenarios use object() siblings and the public parse/getDocPage/suggest. Error text is read from the Result error via formatMessage (or thrown message). Not probed: absent dependent with satisfied/unsatisfied dependency (text silent on whether the option then becomes optional), usage-term metadata field names, async parsers, run()/facade."
+}

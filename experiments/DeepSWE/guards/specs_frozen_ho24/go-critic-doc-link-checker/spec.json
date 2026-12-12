@@ -1,0 +1,223 @@
+{
+ "task": "go-critic-doc-link-checker",
+ "language": "go",
+ "summary": "Add a `brokenDocLink` diagnostic checker to go-critic that parses doc comments with go/doc/comment, finds [Symbol]/[pkg.Symbol]/[Type.Member] links, validates them against types.Info (local scope, imports incl. renamed/dot, embedded members, builtins) and reports at the declaration node with `[ref]: reason` messages. Adds astwalk.DocLinkVisitor with a walker and registers the checker.",
+ "setup": "probes/setup.sh",
+ "requirements": [
+  {
+   "id": "R1",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    3
+   ],
+   "quote": "Add a new diagnostic checker named `brokenDocLink` that validates doc comment symbol references.",
+   "statement": "A checker named brokenDocLink exists and can be enabled via `go-critic check -enable brokenDocLink`; on a package with unresolvable doc links it produces brokenDocLink diagnostics.",
+   "probe": "probes/R1.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R2",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    3
+   ],
+   "quote": "Extend the `astwalk` package with a `DocLinkVisitor` interface and corresponding walker",
+   "statement": "checkers/internal/astwalk declares `type DocLinkVisitor interface`. (The walker's name/visit method signature is not given, so only the interface name is checked.)",
+   "probe": "probes/R2.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R3",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    3,
+    5,
+    9
+   ],
+   "quote": "For local references, look up the symbol in the current package scope.",
+   "statement": "A doc link `[X]` whose X is not a package-scope symbol (nor builtin, nor dot-imported) is reported as `[X]: unknown symbol \"X\" in current package`, at the declaration node line, for docs on func, method, type, struct field, var and const declarations.",
+   "probe": "probes/R3.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R4",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    3,
+    9
+   ],
+   "quote": "For qualified references, resolve the package from the file's imports and look up the symbol in that package's scope.",
+   "statement": "`[strings.Nope]` (imported, symbol missing) -> `\"Nope\" not found in package \"strings\"`; with renamed import `bb \"bytes\"`, `[bb.Nope]` -> `\"Nope\" not found in package \"bb\"` (local alias in message).",
+   "probe": "probes/R4.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R5",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    3,
+    9
+   ],
+   "quote": "Verify both type and member exist for method/field references",
+   "statement": "`[Local.Nope]` -> `type \"Local\" has no method or field \"Nope\"`; `[Nope.M]` -> `type \"Nope\" not found in current package`; `[other.T.Nope]` -> `type \"T\" has no method or field \"Nope\"`; `[other.Nope.M]` -> `type \"Nope\" not found in package \"other\"`; interface methods count as members.",
+   "probe": "probes/R5.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R6",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "including members accessible through embedded fields",
+   "statement": "Valid members reachable through embedded fields (struct embedding of local and imported types, pointer embedding) are not reported; a missing member on a type that embeds others is still reported. The probe uses plain ident links and no behavior on base is expected beyond no diagnostics, so the positive part makes it fail on base.",
+   "probe": "probes/R6.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R7",
+   "kind": "explicit",
+   "category": "preserve_behavior",
+   "source_lines": [
+    5
+   ],
+   "quote": "References to Go builtins must not be flagged.",
+   "statement": "Links to `[len]`, `[string]`, `[error]`, `[nil]`, `[any]`, `[int]`, `[append]`, `[true]` produce no diagnostic.",
+   "probe": "probes/R7.sh",
+   "base_expected": "pass"
+  },
+  {
+   "id": "R8",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    5
+   ],
+   "quote": "Handle renamed imports and dot imports (dot-imported symbols count as local).",
+   "statement": "Valid links through a renamed import (`[bb.Buffer]`), dot import (`[Ints]` from `. \"sort\"`), plain imports and plain local symbols are not reported.",
+   "probe": "probes/R8.sh",
+   "base_expected": "pass"
+  },
+  {
+   "id": "R9",
+   "kind": "explicit",
+   "category": "preserve_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "Ensure bracket content containing spaces or non-identifier characters is not treated as a valid link.",
+   "statement": "Bracket content like `[some text]`, `[a b]`, `[x-y]`, `[1]`, `[]`, `[a,b]`, `[Missing text]`, defined-link references `[link text]: url`, and brackets inside code blocks produce no diagnostic.",
+   "probe": "probes/R9.sh",
+   "base_expected": "pass"
+  },
+  {
+   "id": "R10",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    5,
+    9
+   ],
+   "quote": "When a non-type symbol is used as a receiver in a method reference, report it.",
+   "statement": "`[Helper.M]` (func), `[Var.M]` (var), `[other.F.M]` (imported func) -> `\"X\" is not a type`.",
+   "probe": "probes/R10.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R11",
+   "kind": "ambiguous",
+   "category": "error_handling",
+   "source_lines": [
+    9
+   ],
+   "quote": "`package \"pkg\" is not imported`",
+   "statement": "`[fmt.Println]` in a file that does not import fmt (fmt is a stdlib package, so comment.Parser's default package lookup yields an import path for it) -> `package \"fmt\" is not imported`. Imports are per file.",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "A package-qualified link `[pkg.Sym]` whose pkg is not imported in this file reports `package \"pkg\" is not imported` (probed with stdlib fmt, where comment.Parser itself recognizes pkg.Sym).",
+     "recommended": true,
+     "rationale": "Message wording 'package \"pkg\" is not imported' and 'resolve the package from the file's imports'. Parser only produces a package-qualified link for names it recognizes as packages."
+    },
+    {
+     "id": "b",
+     "text": "Any dotted link whose first segment is neither a local type nor an imported package (e.g. `[nopkg.T.M]`) reports not imported; not probed (parser-dependent)."
+    }
+   ],
+   "probe": "probes/R11.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R12",
+   "kind": "explicit",
+   "category": "output_format",
+   "source_lines": [
+    9
+   ],
+   "quote": "All diagnostics use format `[<ref>]: <reason>` where `<ref>` is the link text as written.",
+   "statement": "Each bad link in a doc comment yields its own diagnostic (two bad links in one comment -> two diagnostics) with `[<ref>]: <reason>`; valid methods/types docs are not reported.",
+   "probe": "probes/R12.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R13",
+   "kind": "implied",
+   "category": "preserve_behavior",
+   "source_lines": [
+    7
+   ],
+   "quote": "Register the checker in the `checkers` package following the pattern used by existing checkers.",
+   "statement": "The registered checker satisfies the repo conventions (e.g. exactly one category tag from the allowed set), checked by existing TestTags.",
+   "probe": "probes/R13.sh",
+   "base_expected": "pass"
+  },
+  {
+   "id": "R14",
+   "kind": "implied",
+   "category": "preserve_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "Extend the `astwalk` package ... following the pattern of existing visitors like `DocCommentVisitor`.",
+   "statement": "Existing DocCommentVisitor users (deprecatedComment) keep working.",
+   "probe": "probes/R14.sh",
+   "base_expected": "pass"
+  },
+  {
+   "id": "R15",
+   "kind": "explicit",
+   "category": "output_format",
+   "source_lines": [
+    9
+   ],
+   "quote": "Emit each diagnostic at the position of the documented declaration node, not at the comment text itself.",
+   "statement": "Diagnostics are on the line of the declaration (func/type/var/const/field), not the comment line. Verified inside R3-R12 (every expect checks the declaration line).",
+   "probe": null,
+   "no_probe_reason": "covered by the line check in R3-R12"
+  },
+  {
+   "id": "R16",
+   "kind": "explicit",
+   "category": "process",
+   "source_lines": [
+    11
+   ],
+   "quote": "IMPORTANT: Please work on this in a new branch from main and commit everything when you are done.",
+   "statement": "Work on a new branch and commit all changes.",
+   "probe": null,
+   "no_probe_reason": "process requirement; checked by the harness, not probed"
+  }
+ ],
+ "regression": {
+  "script": "regression.sh",
+  "scope": "go test of ./checkers/... ./linter/... ./cmd/... (existing checker testdata tests, tag test, linter tests)",
+  "timeout_sec": 1200
+ },
+ "notes": "Probes run the go-critic CLI (go build ./cmd/go-critic) with `check -enable brokenDocLink` on a fixture module (probes/fixture), matching diagnostics by line and the substring `[ref]: reason`; output prefix format is not asserted. The visitor method/walker names are unspecified so not probed."
+}

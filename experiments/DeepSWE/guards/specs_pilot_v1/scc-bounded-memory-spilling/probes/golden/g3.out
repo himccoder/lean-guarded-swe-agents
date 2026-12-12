@@ -1,0 +1,21 @@
+Language,Provider,Filename,Lines,Code,Comments,Blanks,Complexity,Bytes,Uloc
+Go,"fd/a01.go","fd/a01.go",80,40,20,20,20,964,0
+Python,"fd/a02.py","fd/a02.py",76,38,19,19,19,800,0
+JavaScript,"fd/a03.js","fd/a03.js",72,36,18,18,18,864,0
+C,"fd/a04.c","fd/a04.c",68,34,17,17,17,814,0
+Java,"fd/a05.java","fd/a05.java",64,32,16,16,16,764,0
+Shell,"fd/a06.sh","fd/a06.sh",60,30,15,15,15,774,0
+Go,"fd/a07.go","fd/a07.go",56,28,14,14,14,664,0
+Python,"fd/a08.py","fd/a08.py",52,26,13,13,13,536,0
+JavaScript,"fd/a09.js","fd/a09.js",48,24,12,12,12,564,0
+C,"fd/a10.c","fd/a10.c",44,22,11,11,11,514,0
+Java,"fd/a11.java","fd/a11.java",40,20,10,10,10,464,0
+Shell,"fd/a12.sh","fd/a12.sh",36,18,9,9,9,450,0
+Go,"fd/a13.go","fd/a13.go",32,16,8,8,8,368,0
+Python,"fd/a14.py","fd/a14.py",28,14,7,7,7,280,0
+JavaScript,"fd/a15.js","fd/a15.js",24,12,6,6,6,276,0
+C,"fd/a16.c","fd/a16.c",20,10,5,5,5,230,0
+Java,"fd/a17.java","fd/a17.java",16,8,4,4,4,184,0
+Shell,"fd/a18.sh","fd/a18.sh",12,6,3,3,3,150,0
+Go,"fd/a19.go","fd/a19.go",8,4,2,2,2,92,0
+Python,"fd/a20 q""t.py","fd/a20 q""t.py",4,2,1,1,1,40,0

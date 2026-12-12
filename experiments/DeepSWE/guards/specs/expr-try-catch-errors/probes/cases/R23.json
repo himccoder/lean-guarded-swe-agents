@@ -1,0 +1,22 @@
+[
+ {
+  "desc": "array index out of range",
+  "expr": "try { [1, 2, 3][5] } catch e { errtype(e) }",
+  "want": "index"
+ },
+ {
+  "desc": "negative array index out of range",
+  "expr": "try { [1, 2, 3][-5] } catch e { errtype(e) }",
+  "want": "index"
+ },
+ {
+  "desc": "index out of range on a dynamic array",
+  "expr": "try { fromJSON(\"[1]\")[3] } catch e { errtype(e) }",
+  "want": "index"
+ },
+ {
+  "desc": "Go runtime index-out-of-range panic",
+  "expr": "try { goIndex(5) } catch e { errtype(e) }",
+  "want": "index"
+ }
+]

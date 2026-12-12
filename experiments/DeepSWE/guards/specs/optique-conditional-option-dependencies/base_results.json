@@ -1,0 +1,93 @@
+{
+ "container_rc": 0,
+ "setup": {
+  "rc": 0,
+  "log_tail": ""
+ },
+ "probes": {
+  "R0": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "@optique/core/primitives does not export requiredWhen, optionalWhen, conditionalOption\n"
+  },
+  "R1": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "value differs: parse([\"--mode\" \"other\" \"--out\" \"f\"]) should fail with a \"requires option\" error but succeeded (value {\"mode\":\"other\",\"out\":\"f\"})\nvalue differs, --opt=value form: parse([\"--mode=other\" \"--out=f\"]) should fail with a \"requires option\" error but succeeded (value {\"mode\":\"other\",\"out\":\"f\"})\n"
+  },
+  "R2": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "boolean flag absent is falsy: parse([\"--out\" \"f\"]) should fail with a \"requires option\" error but succeeded (value {\"verbose\":false,\"out\":\"f\"})\ndependee absent: parse([\"--out\" \"f\"]) should fail with a \"requires option\" error but succeeded (value {\"out\":\"f\"})\n"
+  },
+  "R3": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "ref=sev dependee dependent unsatisfied: parse([\"--severity\" \"low\" \"--out\" \"f\"]) should fail with a \"requires option\" error but succeeded (value {\"sev\":\"low\",\"out\":\"f\"})\nref=sev dependee dependent withDefault unsatisfied: parse([\"--severity\" \"low\" \"--out\" \"f\"]) should fail with a \"requires option\" error but succeeded (value {\"sev\":\"low\",\"out\":\"f\"})\nref=sev dependee withDefault dependent unsatisfied: parse([\"--severity\" \"low\" \"--out\" \"f\"]) should fail with a \"requires option\" error but succeeded (value {\"sev\":\"low\",\"out\":\"f\"})\nref=sev dependee withDefault dependent withDefault unsatisfied: parse([\"--severity\" \"low\" \"--out\" \"f\"]) should fail with a \"requires option\" error but succeeded (value {\"sev\":\"low\",\"out\":\"f\"})\n"
+  },
+  "R4": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "missing ref nosuchkey, required: parse([\"--verbose\" \"--out\" \"f\"]) should fail with a \"requires option\" error but succeeded (value {\"verbose\":true,\"out\":\"f\"})\nmissing ref nosuchkey, not required: --out should be hidden from help (unsatisfied dependency) but is listed\nmissing ref --no-such-flag, required: parse([\"--verbose\" \"--out\" \"f\"]) should fail with a \"requires option\" error but succeeded (value {\"verbose\":true,\"out\":\"f\"})\nmissing ref --no-such-flag, not required: --out should be hidden from help (unsatisfied dependency) but is listed\n"
+  },
+  "R5": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "allOf only first: parse([\"--aa\" \"--out\" \"f\"]) should fail with a \"requires option\" error but succeeded (value {\"a\":true,\"b\":false,\"out\":\"f\"})\nallOf only second: parse([\"--bb\" \"--out\" \"f\"]) should fail with a \"requires option\" error but succeeded (value {\"a\":false,\"b\":true,\"out\":\"f\"})\nallOf none: parse([\"--out\" \"f\"]) should fail with a \"requires option\" error but succeeded (value {\"a\":false,\"b\":false,\"out\":\"f\"})\nanyOf none: parse([\"--out\" \"f\"]) should fail with a \"requires option\" error but succeeded (value {\"a\":false,\"b\":false,\"out\":\"f\"})\n"
+  },
+  "R6": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "empty anyOf is unsatisfied (required): parse([\"--out\" \"f\"]) should fail with a \"requires option\" error but succeeded (value {\"a\":false,\"out\":\"f\"})\nempty anyOf is unsatisfied, so --out (not required) should be hidden from help, but it is listed\n"
+  },
+  "R7": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "truthy dep: help for args [] lists --out although its dependency is unsatisfied and not required\nvalue dep: help for args [\"--mode\",\"m2\"] lists --out although its dependency is unsatisfied and not required\nflag-string dep: help for args [] lists --out although its dependency is unsatisfied and not required\ntruthy dep (dependent wrapped in withDefault): help for args [] lists --out although its dependency is unsatisfied and not required\n"
+  },
+  "R8": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "truthy dep: suggest([\"--out\"]) offers --outfile although its dependency is unsatisfied and not required\nvalue dep: suggest([\"--mode\",\"m2\",\"--out\"]) offers --outfile although its dependency is unsatisfied and not required\ntruthy dep (dependent wrapped in withDefault): suggest([\"--out\"]) offers --outfile although its dependency is unsatisfied and not required\nvalue dep (dependent wrapped in withDefault): suggest([\"--mode\",\"m2\",\"--out\"]) offers --outfile although its dependency is unsatisfied and not required\n"
+  },
+  "R9": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": ""
+  },
+  "R10": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "--level=0 is falsy: parse([\"--level=0\" \"--out\" \"f\"]) should fail with a \"requires option\" error but succeeded (value {\"level\":0,\"out\":\"f\"})\n--level 0 is falsy (separate token): parse([\"--level\" \"0\" \"--out\" \"f\"]) should fail with a \"requires option\" error but succeeded (value {\"level\":0,\"out\":\"f\"})\n--feat=false is falsy: parse([\"--feat=false\" \"--out\" \"f\"]) should fail with a \"requires option\" error but succeeded (value {\"feat\":false,\"out\":\"f\"})\n--feat=false is falsy (flag-string reference): parse([\"--feat=false\" \"--out\" \"f\"]) should fail with a \"requires option\" error but succeeded (value {\"feat\":false,\"out\":\"f\"})\n"
+  },
+  "R11": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "A requires B, B absent: parse([\"--aa\" \"y\"]) should fail with a \"requires option\" error but succeeded (value {\"c\":false,\"a\":\"y\"})\nA requires B, B absent (C present): parse([\"--cc\" \"--aa\" \"y\"]) should fail with a \"requires option\" error but succeeded (value {\"c\":true,\"a\":\"y\"})\nB requires C, C absent: parse([\"--bb\" \"x\" \"--aa\" \"y\"]) should fail with a \"requires option\" error but succeeded (value {\"c\":false,\"b\":\"x\",\"a\":\"y\"})\n"
+  },
+  "R12": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "helper threw: M.requiredWhen is not a function\nhelper threw: M.requiredWhen is not a function\nhelper threw: M.requiredWhen is not a function\nhelper threw: M.requiredWhen is not a function\n"
+  }
+ },
+ "regression": {
+  "rc": 0,
+  "n_passed": 1991,
+  "log_tail": "1991 passing tests\n"
+ },
+ "repo_changed": false
+}

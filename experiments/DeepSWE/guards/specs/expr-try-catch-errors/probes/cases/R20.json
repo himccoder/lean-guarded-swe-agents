@@ -1,0 +1,26 @@
+[
+ {
+  "desc": "each try statement has its own 3-retry budget",
+  "expr": "let a = try { flaky(\"a\", 4) } catch { retry }; let b = try { flaky(\"b\", 4) } catch { retry }; [a, b]",
+  "want": [
+   4,
+   4
+  ],
+  "counts": {
+   "a": 4,
+   "b": 4
+  }
+ },
+ {
+  "desc": "each evaluation of a try statement gets a fresh 3-retry budget",
+  "expr": "map([1, 2], try { flaky(\"p\" + string(#), 4) } catch { retry })",
+  "want": [
+   4,
+   4
+  ],
+  "counts": {
+   "p1": 4,
+   "p2": 4
+  }
+ }
+]

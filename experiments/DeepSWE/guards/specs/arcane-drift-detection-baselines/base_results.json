@@ -1,0 +1,105 @@
+{
+ "container_rc": 0,
+ "setup": {
+  "rc": 0,
+  "log_tail": ""
+ },
+ "probes": {
+  "R1": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "interface mismatch (does not compile against the interface the task specifies):\n17:15: undefined: models.ContainerConfig\n32:20: undefined: models.EnvironmentBaseline\n35:20: undefined: models.DriftRecord\n38:20: undefined: models.ComplianceSnapshot\n"
+  },
+  "R2": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "interface mismatch (does not compile against the interface the task specifies):\n50:14: undefined: models.EnvironmentBaseline\n51:46: undefined: models.ContainerConfig\n55:14: undefined: models.DriftRecord\n59:14: undefined: models.ComplianceSnapshot\n"
+  },
+  "R3": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "interface mismatch (does not compile against the interface the task specifies):\n22:35: undefined: models.EnvironmentBaseline\n22:66: undefined: models.DriftRecord\n22:89: undefined: models.ComplianceSnapshot\n32:39: undefined: services.DriftDetectionService\n"
+  },
+  "R4": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "interface mismatch (does not compile against the interface the task specifies):\n22:35: undefined: models.EnvironmentBaseline\n22:66: undefined: models.DriftRecord\n22:89: undefined: models.ComplianceSnapshot\n32:39: undefined: services.DriftDetectionService\n"
+  },
+  "R5": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "interface mismatch (does not compile against the interface the task specifies):\n22:35: undefined: models.EnvironmentBaseline\n22:66: undefined: models.DriftRecord\n22:89: undefined: models.ComplianceSnapshot\n32:39: undefined: services.DriftDetectionService\n"
+  },
+  "R6": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "interface mismatch (does not compile against the interface the task specifies):\n22:35: undefined: models.EnvironmentBaseline\n22:66: undefined: models.DriftRecord\n22:89: undefined: models.ComplianceSnapshot\n32:39: undefined: services.DriftDetectionService\n"
+  },
+  "R7": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "interface mismatch (does not compile against the interface the task specifies):\n22:35: undefined: models.EnvironmentBaseline\n22:66: undefined: models.DriftRecord\n22:89: undefined: models.ComplianceSnapshot\n32:39: undefined: services.DriftDetectionService\n"
+  },
+  "R8": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "interface mismatch (does not compile against the interface the task specifies):\n22:35: undefined: models.EnvironmentBaseline\n22:66: undefined: models.DriftRecord\n22:89: undefined: models.ComplianceSnapshot\n32:39: undefined: services.DriftDetectionService\n"
+  },
+  "R9": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "interface mismatch (does not compile against the interface the task specifies):\n22:35: undefined: models.EnvironmentBaseline\n22:66: undefined: models.DriftRecord\n22:89: undefined: models.ComplianceSnapshot\n32:39: undefined: services.DriftDetectionService\n"
+  },
+  "R10": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "interface mismatch (does not compile against the interface the task specifies):\n22:35: undefined: models.EnvironmentBaseline\n22:66: undefined: models.DriftRecord\n22:89: undefined: models.ComplianceSnapshot\n32:39: undefined: services.DriftDetectionService\n"
+  },
+  "R11": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "interface mismatch (does not compile against the interface the task specifies):\n22:37: undefined: models.EnvironmentBaseline\n22:68: undefined: models.DriftRecord\n22:91: undefined: models.ComplianceSnapshot\n34:18: undefined: services.NewDriftDetectionService\n"
+  },
+  "R12": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "interface mismatch (does not compile against the interface the task specifies):\n34:35: undefined: models.EnvironmentBaseline\n34:66: undefined: models.DriftRecord\n34:89: undefined: models.ComplianceSnapshot\n37:18: undefined: services.NewDriftDetectionService\n"
+  },
+  "R13": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "interface mismatch (does not compile against the interface the task specifies):\n34:35: undefined: models.EnvironmentBaseline\n34:66: undefined: models.DriftRecord\n34:89: undefined: models.ComplianceSnapshot\n37:18: undefined: services.NewDriftDetectionService\n"
+  },
+  "R14": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "backend/internal/bootstrap/services_bootstrap.go does not call NewDriftDetectionService (service not initialized)\nbackend/internal/bootstrap/services_bootstrap.go has no DriftDetection field\nbackend/internal/bootstrap/jobs_bootstrap.go does not create/register NewDriftDetectionJob\nbackend/internal/bootstrap/router_bootstrap.go does not register the compliance routes (NewComplianceHandler/RegisterRoutes)\nbackend/internal/bootstrap/router_bootstrap.go does not pass DriftDetection into the huma Services\n"
+  },
+  "R15": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "current branch is 'main'; the task requires working on a new branch created from main\nno commit exists on top of the base commit; commit your work\n"
+  }
+ },
+ "regression": {
+  "rc": 0,
+  "n_passed": 533,
+  "log_tail": ""
+ },
+ "repo_changed": false
+}

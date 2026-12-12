@@ -1,0 +1,10 @@
+import { load, call, checkObj, finish, LONG } from './lib.mjs';
+const { lexer } = await load();
+const [st, va, we, sr, sz, lh, fa] = LONG.font;
+const ex = (v, want) => checkObj(`expandShorthand('font', '${v}')`, call(lexer, 'expandShorthand', 'font', v), want, true);
+ex('12px Arial', { [st]: 'normal', [va]: 'normal', [we]: 'normal', [sr]: 'normal', [sz]: '12px', [lh]: 'normal', [fa]: 'Arial' });
+ex('bold 16px/2 serif', { [st]: 'normal', [va]: 'normal', [we]: 'bold', [sr]: 'normal', [sz]: '16px', [lh]: '2', [fa]: 'serif' });
+ex('italic bold condensed 12px/1.5 Arial', { [st]: 'italic', [va]: 'normal', [we]: 'bold', [sr]: 'condensed', [sz]: '12px', [lh]: '1.5', [fa]: 'Arial' });
+ex('small-caps italic bold condensed 12px/20px Arial, sans-serif', { [st]: 'italic', [va]: 'small-caps', [we]: 'bold', [sr]: 'condensed', [sz]: '12px', [lh]: '20px', [fa]: 'Arial, sans-serif' });
+ex('bold italic 12px Arial', { [st]: 'italic', [va]: 'normal', [we]: 'bold', [sr]: 'normal', [sz]: '12px', [lh]: 'normal', [fa]: 'Arial' });
+finish();

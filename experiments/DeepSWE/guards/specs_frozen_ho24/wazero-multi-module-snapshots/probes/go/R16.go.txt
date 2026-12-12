@@ -1,0 +1,99 @@
+package zzguard
+
+// R16: all Coordinator methods are safe for concurrent use (run under -race when available):
+// concurrent CaptureSnapshot / CaptureIncremental / RestoreSnapshot on one Coordinator must not race and
+// must hand out unique versions without gaps.
+
+import (
+	"fmt"
+	"sort"
+	"sync"
+	"testing"
+
+	"github.com/tetratelabs/wazero/experimental/snapshot"
+	"github.com/tetratelabs/wazero/experimental/wazerotest"
+)
+
+func TestR16(t *testing.T) {
+	c := snapshot.NewCoordinator()
+	shared := wazerotest.NewModule(wazerotest.NewMemory(65536))
+	shared.Memory().Write(0, []byte("shared module contents"))
+	base, err := c.CaptureSnapshot(shared)
+	if err != nil || base == nil {
+		fmt.Printf("VIOLATION: CaptureSnapshot(m) returned %v\n", err)
+		t.FailNow()
+	}
+	const G, N = 8, 6
+	var mu sync.Mutex
+	versions := []uint64{base.Version()}
+	var problems []string
+	add := func(v uint64) { mu.Lock(); versions = append(versions, v); mu.Unlock() }
+	bad := func(s string) { mu.Lock(); problems = append(problems, s); mu.Unlock() }
+	var wg sync.WaitGroup
+	for g := 0; g < G; g++ {
+		wg.Add(1)
+		go func(g int) {
+			defer wg.Done()
+			step := "starting"
+			defer func() {
+				if r := recover(); r != nil {
+					bad(fmt.Sprintf("panic in %s during concurrent use: %v", step, r))
+				}
+			}()
+			m := wazerotest.NewModule(wazerotest.NewMemory(65536))
+			m.ModuleName = fmt.Sprintf("guard-%d", g)
+			m.Memory().Write(100, []byte(m.ModuleName))
+			for i := 0; i < N; i++ {
+				step = "CaptureSnapshot"
+				s, err := c.CaptureSnapshot(m)
+				if err != nil || s == nil {
+					bad(fmt.Sprintf("concurrent CaptureSnapshot(m) returned %v", err))
+					return
+				}
+				add(s.Version())
+				m.Memory().WriteByte(uint32(200+i), byte(g+1))
+				step = "CaptureIncremental"
+				inc, err := c.CaptureIncremental(s, m)
+				if err != nil || inc == nil {
+					bad(fmt.Sprintf("concurrent CaptureIncremental(s, m) returned %v", err))
+					return
+				}
+				add(inc.Version())
+				step = "CaptureIncremental on a shared baseline"
+				inc2, err := c.CaptureIncremental(base, shared)
+				if err != nil || inc2 == nil {
+					bad(fmt.Sprintf("concurrent CaptureIncremental(sharedBaseline, sharedModule) returned %v", err))
+					return
+				}
+				add(inc2.Version())
+				step = "RestoreSnapshot"
+				if err := c.RestoreSnapshot(s, m); err != nil {
+					bad(fmt.Sprintf("concurrent RestoreSnapshot(s, m) returned %v", err))
+					return
+				}
+				if err := c.RestoreSnapshot(inc, m); err != nil {
+					bad(fmt.Sprintf("concurrent RestoreSnapshot(inc, m) returned %v", err))
+					return
+				}
+				step = "Compare"
+				_ = s.Compare(inc)
+			}
+		}(g)
+	}
+	wg.Wait()
+	for i, p := range problems {
+		if i < 3 {
+			fmt.Printf("VIOLATION: %s\n", p)
+		}
+	}
+	if len(problems) > 0 {
+		t.FailNow()
+	}
+	sort.Slice(versions, func(i, j int) bool { return versions[i] < versions[j] })
+	for i, v := range versions {
+		if v != uint64(i+1) {
+			fmt.Printf("VIOLATION: %d concurrent captures on one Coordinator (8 goroutines) produced versions that are not exactly 1..%d (sorted position %d holds %d): versions must be unique and gap-free under concurrency\n", len(versions), len(versions), i, v)
+			t.FailNow()
+		}
+	}
+}

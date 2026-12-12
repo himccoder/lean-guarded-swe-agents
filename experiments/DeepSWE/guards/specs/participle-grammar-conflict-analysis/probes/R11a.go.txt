@@ -1,0 +1,28 @@
+package participle_test
+
+import (
+	"fmt"
+	"strings"
+	"testing"
+
+	"github.com/alecthomas/participle/v2"
+)
+
+type ZgZGIDClean struct {
+	A string `@Ident`
+}
+
+func TestZGZGID_R11a(t *testing.T) {
+	zgZGID_try("StrictMode without tag", func() {
+		var opt participle.Option = participle.StrictMode()
+		p, err := participle.Build[ZgZGIDClean](opt)
+		if err != nil || p == nil {
+			zgZGID_v("Build[struct{ A string `@Ident` }](StrictMode()) on a conflict-free grammar must succeed, got (%v, %v)", p, err)
+			return
+		}
+		v, err := p.ParseString("", "hello")
+		if err != nil || v == nil || v.A != "hello" {
+			zgZGID_v("parser built with StrictMode() failed to parse \"hello\": (%v, %v)", v, err)
+		}
+	})
+}

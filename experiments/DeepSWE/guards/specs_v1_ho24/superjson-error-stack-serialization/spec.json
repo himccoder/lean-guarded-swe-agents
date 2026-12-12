@@ -1,0 +1,325 @@
+{
+ "task": "superjson-error-stack-serialization",
+ "language": "typescript",
+ "summary": "Add an `errorStack` constructor option to SuperJSON (modes off/string/frames, newline/whitespace/line-limit/internal-frame/path-redaction options, cause inclusion, message sanitization, class filter), three Error annotations (Error, Error/stack, Error/frames), instance method registerErrorStackProcessor, and new modules src/error-stack, error-options, error-sanitizer, error-class-registry with named exports.",
+ "setup": null,
+ "requirements": [
+  {
+   "id": "R1",
+   "kind": "explicit",
+   "category": "preserve_behavior",
+   "source_lines": [
+    1
+   ],
+   "quote": "Omitting it leaves existing Error behavior unchanged.",
+   "statement": "A SuperJSON built with no options, {} or errorStack:undefined serializes an Error exactly as before: json {name,message}, annotation 'Error', allowed props (incl. 'stack') verbatim and round-tripped, causes (Error and non-Error) kept.",
+   "probe": "probes/R1.sh",
+   "base_expected": "pass"
+  },
+  {
+   "id": "R2",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    5,
+    11
+   ],
+   "quote": "`off` never serializes stack data, even if `allowErrorProps` includes `stack`. `string` serializes a processed stack string when `stack` is allowed. `frames` serializes `stackFrames` as an array of `{ raw: string }` objects when `stackFrames` is allowed. If `errorStack` is provided but `mode` is missing or invalid, treat it like `mode=off`.",
+   "statement": "With errorStack {mode:'off'}, {}, invalid mode, or maxStackLines 0/-1/non-integer (zero, negative, non-integer values make the config behave like mode=off; string and frames), neither stack nor stackFrames is serialized even when both are allowed; annotation 'Error'; name/message still round-trip. Covers the 'zero, negative, or non-integer maxStackLines -> off' rule from line 11.",
+   "probe": "probes/R2.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R3",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    5,
+    7,
+    9,
+    11
+   ],
+   "quote": "`string` serializes a processed stack string when `stack` is allowed.",
+   "statement": "String mode with 'stack' allowed: annotation 'Error/stack'; json.stack is the processed string with header kept and leading whitespace of non-header lines trimmed (default); round trip gives an Error with that stack; trimLeadingWhitespace:false preserves; stack absent when not allowed; normalizeNewlines:true converts CRLF and CR to LF (alone and with trimLeadingWhitespace:false).",
+   "probe": "probes/R3.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R4",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    5,
+    7,
+    23
+   ],
+   "quote": "Frame stacks use the header as the first `{ raw }` entry and round-trip through all SuperJSON-supported container types.",
+   "statement": "Frames mode with 'stackFrames' allowed: annotation 'Error/frames'; json.stackFrames = [{raw: header}, {raw: frame}, ...] derived from the error's stack (trim default true; false keeps indentation); absent if stackFrames not allowed; restored Error has the same stackFrames after round trip as bare value, in array, object, Map, Set and nested combinations.",
+   "probe": "probes/R4.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R5",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    7,
+    17
+   ],
+   "quote": "`classFilter` restricts stack processing and sanitization to errors with matching `.name`; omitted or empty means all errors.",
+   "statement": "classFilter (array of class names) in string and frames mode: matching .name -> annotation Error/stack or Error/frames, processed, sanitized; non-matching -> annotation 'Error', message unsanitized, stack unprocessed (raw or absent), no stackFrames; omitted or [] -> all errors processed; matches on the real .name of a TypeError instance; miss round-trips as plain Error.",
+   "probe": "probes/R5.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R6",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    9,
+    11
+   ],
+   "quote": "String-mode order: `normalizeNewlines -> trimLeadingWhitespace -> redactPaths -> maxStackLines -> stripInternalFrames`. Frames-mode order: `normalizeNewlines -> trimLeadingWhitespace -> stripInternalFrames -> redactPaths -> maxStackLines`.",
+   "statement": "maxStackLines counts the header line (string and frames). Observable order difference: with maxStackLines 3 and stripInternalFrames 'node', string mode truncates first then strips (header + 1 frame), frames mode strips first then truncates (header + 2 frames). normalizeNewlines applies before line-based steps (CRLF input with maxStackLines).",
+   "probe": "probes/R6.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R7",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    13
+   ],
+   "quote": "`stripInternalFrames` defaults to `none`. `node` strips `node:internal` frames. `superjson` strips frames containing `src/transformer.ts`, `src/plainer.ts`, or `src/index.ts`. `node_and_superjson` strips both. The header line is never removed. Unknown values fall back to `none`.",
+   "statement": "In string and frames mode: default/none/unknown keep all lines; node removes node:internal lines; superjson removes lines containing src/transformer.ts, src/plainer.ts, src/index.ts (not src/index.test.ts); node_and_superjson both; header never removed even if it contains a marker.",
+   "probe": "probes/R7.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R8",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    15
+   ],
+   "quote": "`redactPaths` defaults to `none`; `basename` keeps only the filename and `strip_cwd` removes the cwd prefix. Unknown values fall back to `none`.",
+   "statement": "In string and frames mode: default/none/unknown leave paths; basename keeps only the filename (with line:col) for parenthesized and bare paths; strip_cwd removes the process.cwd() prefix and leaves paths outside cwd alone.",
+   "probe": "probes/R8.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R9",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    17
+   ],
+   "quote": "`sanitizeMessage` defaults to false and replaces HTTP/HTTPS URLs, email addresses, and IPv4 addresses with `[redacted]`, applying to the error's own message and to every kept cause message.",
+   "statement": "sanitizeMessage:true replaces http/https URLs, emails and IPv4 addresses in message with [redacted]; default false leaves message; with includeCauses direct/deep every kept cause message (all levels for deep) is sanitized; in string and frames mode.",
+   "probe": "probes/R9.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R10",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    19
+   ],
+   "quote": "`includeCauses` defaults to `none`. `direct` keeps the immediate cause. `deep` keeps causes recursively up to `maxCauseDepth`; omitted defaults to `16`. If `maxCauseDepth` is present but not an integer, fall back to `includeCauses=none`. Non-Error causes are dropped.",
+   "statement": "When errorStack is provided: includeCauses omitted/none -> no cause serialized or restored; direct -> only the immediate cause; deep -> the chain up to maxCauseDepth (default 16; probe tolerates 15..16 for a 30-link chain, and 1..2 for maxCauseDepth 2); non-integer maxCauseDepth with deep -> no causes; non-Error causes (string, number, plain object) dropped.",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "With errorStack provided, 'none' means causes are NOT serialized at all (the cause key is dropped); omitting errorStack still keeps base behaviour.",
+     "recommended": true,
+     "rationale": "'direct keeps the immediate cause', 'fall back to includeCauses=none' only make sense if none drops causes; base behaviour is protected by line 1 only when errorStack is omitted."
+    },
+    {
+     "id": "b",
+     "text": "'none' means 'leave cause handling as in the base code' (cause is kept as before).",
+     "rationale": "Line 1 says existing Error behavior is unchanged, but only when errorStack is omitted."
+    }
+   ],
+   "probe": "probes/R10.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R11",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    19
+   ],
+   "quote": "For `AggregateError`, serialize `.errors` as-is and restore it on deserialization. Circular cause chains must stop cleanly; any finite truncation is acceptable.",
+   "statement": "With errorStack provided (and any includeCauses), an AggregateError's .errors array (Error entries) is in json and restored with the same messages after round trip; circular and self-referencing cause chains (direct/deep, maxCauseDepth default or 1000) serialize and parse without throwing or hanging.",
+   "probe": "probes/R11.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R12",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    21
+   ],
+   "quote": "`registerErrorStackProcessor(className, fn)` is an instance method that registers a post-serialization hook by error class name. The hook receives the complete serialized error plain object (at minimum `name` and `message`, plus any of `stack`, `stackFrames`, `cause`, `errors`) and returns the replacement object. The hook runs after all other error serialization steps: stack processing, path redaction, sanitization, and cause inclusion.",
+   "statement": "Instance method exists; the hook for class name 'Error' is called with an object containing name, sanitized message, processed stack/stackFrames (path-redacted) and the included cause; its return value replaces the serialized object (extra keys kept, removed keys stay removed) and round-trips; hooks are keyed by class name (a hook for TypeError does not touch RangeError) and per instance.",
+   "probe": "probes/R12.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R13",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    25
+   ],
+   "quote": "The following must be exported as named exports from specific modules (use `.js` extensions when importing, as the project uses ESM): `processStackString`, `processStackFrames`, `normalizeStackNewlines` from `error-stack.js`; `normalizeErrorStackOptions` from `error-options.js`; `sanitizeMessage` from `error-sanitizer.js`; `ErrorClassRegistry` from `error-class-registry.js`. `ErrorClassRegistry` must implement `register(name: string, fn: Processor): void`, `has(name: string): boolean`, and `getProcessor(name: string): Processor | undefined`. `normalizeErrorStackOptions` returns `undefined` for any non-object input (`null`, `undefined`, strings).",
+   "statement": "Modules src/error-stack, src/error-options, src/error-sanitizer, src/error-class-registry exist with the named exports; normalizeStackNewlines('a\\r\\nb\\rc\\nd') === 'a\\nb\\nc\\nd'; normalizeErrorStackOptions returns undefined for null/undefined/strings/numbers/booleans and an object for {mode:'string'}; ErrorClassRegistry register/has/getProcessor behave. Function signatures of processStackString/processStackFrames/sanitizeMessage are not specified, so only their existence is probed.",
+   "probe": "probes/R13.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R14",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "Normalize once at construction time.",
+   "statement": "Mutating the options object (mode, maxStackLines, sanitizeMessage, includeCauses, classFilter array) after constructing SuperJSON does not change behavior.",
+   "probe": "probes/R14.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R15",
+   "kind": "explicit",
+   "category": "process",
+   "source_lines": [
+    29
+   ],
+   "quote": "IMPORTANT: Please work on this in a new branch from main and commit everything when you are done.",
+   "statement": "HEAD is on a branch other than main/master with at least one commit beyond main and the working tree has no uncommitted or untracked (non-ignored) files.",
+   "probe": "probes/R15.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R16",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    3
+   ],
+   "quote": "The option shape is `{ mode?, normalizeNewlines?, trimLeadingWhitespace?, maxStackLines?, stripInternalFrames?, redactPaths?, includeCauses?, maxCauseDepth?, sanitizeMessage?, classFilter? }`.",
+   "statement": "SuperJSON constructor accepts an errorStack option object with these fields (exercised by R2-R12 probes, which pass them as constructor options).",
+   "probe": null,
+   "no_probe_reason": "covered jointly by the R2-R12 probes"
+  },
+  {
+   "id": "R17",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    7
+   ],
+   "quote": "Add three Error rules with annotations `Error`, `Error/stack`, and `Error/frames`. Use `Error` for off/default/classFilter miss, `Error/stack` for string mode with a matching class name, and `Error/frames` for frames mode with a matching class name.",
+   "statement": "Annotation per case; each verified inside R1 (default), R2 (off), R3 (string), R4 (frames), R5 (classFilter hit/miss). Deserialization must understand all three annotations (round trips in R3-R5).",
+   "probe": null,
+   "no_probe_reason": "covered jointly by R1-R5 probes"
+  },
+  {
+   "id": "R18",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    11
+   ],
+   "quote": "`normalizeNewlines` defaults to false and converts CRLF/CR to LF.",
+   "statement": "Default false: CRLF is left as-is. Only normalizeNewlines:true is probed (R3/R6).",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "When false, CR characters in the input stack survive (not converted); probe only checks the true case.",
+     "recommended": true,
+     "rationale": "loose text; a strict check could reject valid implementations that split on /\\r?\\n/."
+    },
+    {
+     "id": "b",
+     "text": "When false, output is byte-identical except trimming."
+    }
+   ],
+   "probe": null,
+   "no_probe_reason": "the default-false behavior cannot be probed reliably: line splitting during trim may legitimately rewrite \\r\\n; only the true case is probed in R3/R6"
+  },
+  {
+   "id": "R19",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    7,
+    17
+   ],
+   "quote": "`classFilter` restricts stack processing and sanitization to errors with matching `.name`",
+   "statement": "classFilter value type is not specified.",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "classFilter is string[] of class names; a non-matching error is serialized as a plain 'Error' (raw allowed props, no processing/sanitization).",
+     "recommended": true,
+     "rationale": "'omitted or empty means all' and 'matching class name'."
+    },
+    {
+     "id": "b",
+     "text": "classFilter is a predicate/Set/RegExp."
+    }
+   ],
+   "probe": null,
+   "no_probe_reason": "type of classFilter not stated; probe R5 uses an array of name strings (the 'omitted or empty' wording suggests an array); what a non-matching error's stack looks like (raw vs absent) is left loose"
+  },
+  {
+   "id": "R20",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    5,
+    23
+   ],
+   "quote": "`frames` serializes `stackFrames` as an array of `{ raw: string }` objects when `stackFrames` is allowed.",
+   "statement": "Where the frames come from and what the deserialized Error exposes is not stated. Probed reading: frames are derived from error.stack; deserialization sets err.stackFrames to the same array.",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "Frames derive from error.stack lines; restored Error carries .stackFrames equal to the serialized array.",
+     "recommended": true,
+     "rationale": "allowErrorProps mechanism restores allowed props as properties."
+    },
+    {
+     "id": "b",
+     "text": "Restored Error also rebuilds .stack from frames."
+    }
+   ],
+   "probe": null,
+   "no_probe_reason": "covered by R4 under the recommended reading"
+  },
+  {
+   "id": "R21",
+   "kind": "implied",
+   "category": "process",
+   "source_lines": [
+    27
+   ],
+   "quote": "Before writing, read through the existing error serialization logic and the `allowedErrorProps` mechanism.",
+   "statement": "Process instruction on how to work.",
+   "probe": null,
+   "no_probe_reason": "process instruction; not observable in the final repo state"
+  }
+ ],
+ "regression": {
+  "script": "regression.sh",
+  "scope": "the repo's whole vitest suite (src/*.test.ts, src/*.spec.ts), because the change touches the Error rule in transformer.ts and the SuperJSON class in index.ts",
+  "timeout_sec": 900
+ },
+ "notes": "All probes are vitest files copied to src/zz_guard_<id>.test.ts and removed on exit; they import SuperJSON from ./index.js and use only the constructor option errorStack, allowErrorProps, serialize/deserialize/stringify/parse and registerErrorStackProcessor. Known weaknesses: (1) classFilter is assumed to be string[]. (2) includeCauses none is read as 'drop causes' when errorStack is given (R10 a). (3) Depth counting for maxCauseDepth is probed loosely (default 16 -> 15..16 causes, 2 -> 1..2). (4) Probes assume frames are derived from error.stack and exposed as err.stackFrames after round trip. (5) strip_cwd probe uses process.cwd() (= /app) and only requires the cwd to disappear and the relative path to remain. (6) Probes for redactPaths 'basename' expect only 'file:line:col' to remain. (7) Whether sanitizeMessage/causes/AggregateError apply in mode off is not specified and not probed. (8) R15 requires the work to be committed, so it fails until the agent has committed."
+}

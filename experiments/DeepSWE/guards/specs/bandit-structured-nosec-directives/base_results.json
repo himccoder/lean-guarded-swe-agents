@@ -1,0 +1,102 @@
+{
+ "container_rc": 0,
+ "setup": null,
+ "probes": {
+  "R1": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "R1: '# nosec-begin' ... '# nosec-end' must suppress all findings on the lines in between and nothing outside\n[region] line 4 `subprocess.Popen('ls *', shell=True)`: B602 finding expected SUPPRESSED but was reported (closest nosec comment at/above: line 3 `# nosec-begin`)\n[region] line 4 `subprocess.Popen('ls *', shell=True)`: B607 finding expected SUPPRESSED but was reported (closest nosec comment at/above: line 3 `# nosec-begin`)\n[region] line 5 `x = eval('1')`: B307 finding expected SUPPRESSED but was reported (closest nosec comment at/above: line 3 `# nosec-begin`)\n[region] ... and 2 more mismatching findings\n"
+  },
+  "R2": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "R2: '# nosec-begin [SELECTOR]' must not suppress anything on its own line or on earlier lines; the region starts on the next line\n[begin-line] line 6 `subprocess.Popen('ls *', shell=True)`: B602 finding expected SUPPRESSED but was reported (closest nosec comment at/above: line 5 `# nosec-begin`)\n[begin-line] line 6 `subprocess.Popen('ls *', shell=True)`: B607 finding expected SUPPRESSED but was reported (closest nosec comment at/above: line 5 `# nosec-begin`)\n[begin-line] line 8 `subprocess.Popen('ls *', shell=True)  # nosec-begin`: B602 finding expected REPORTED but was suppressed (closest nosec comment at/above: line 8 `# nosec-begin`)\n[begin-line] ... and 2 more mismatching findings\n"
+  },
+  "R4": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "R4: an indented '# nosec-begin' without '# nosec-end' must end before the first later line with smaller indentation\n[auto-end] line 4 `subprocess.Popen('ls *', shell=True)`: B602 finding expected SUPPRESSED but was reported (closest nosec comment at/above: line 3 `# nosec-begin`)\n[auto-end] line 4 `subprocess.Popen('ls *', shell=True)`: B607 finding expected SUPPRESSED but was reported (closest nosec comment at/above: line 3 `# nosec-begin`)\n[auto-end] line 6 `subprocess.Popen('ls *', shell=True)`: B602 finding expected SUPPRESSED but was reported (closest nosec comment at/above: line 3 `# nosec-begin`)\n[auto-end] ... and 4 more mismatching findings\n"
+  },
+  "R5": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "R5: region auto-end compares with the leading whitespace of the directive's line (not the comment column); a region begun on an unindented line without '# nosec-end' runs to end of file\n[indent-of-line] line 4 `subprocess.Popen('ls *', shell=True)`: B602 finding expected SUPPRESSED but was reported (closest nosec comment at/above: line 3 `# nosec-begin`)\n[indent-of-line] line 4 `subprocess.Popen('ls *', shell=True)`: B607 finding expected SUPPRESSED but was reported (closest nosec comment at/above: line 3 `# nosec-begin`)\n[indent-of-line] line 6 `subprocess.Popen('ls *', shell=True)`: B602 finding expected SUPPRESSED but was reported (closest nosec comment at/above: line 3 `# nosec-begin`)\n[indent-of-line] ... and 3 more mismatching findings\n"
+  },
+  "R8": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "R8: '# nosec-end' must close the most recently started still-active region, effective before its own line; text after it is ignored; an unmatched end does nothing\n[most-recent-active] line 6 `subprocess.Popen('ls *', shell=True)`: B602 finding expected SUPPRESSED but was reported (closest nosec comment at/above: line 5 `# nosec-end`)\n[most-recent-active] line 13 `subprocess.Popen('ls *', shell=True)`: B602 finding expected SUPPRESSED but was reported (closest nosec comment at/above: line 11 `# nosec-begin B607`)\n[end-line/extra-text] line 3 `subprocess.Popen('ls *', shell=True)`: B602 finding expected SUPPRESSED but was reported (closest nosec comment at/above: line 2 `# nosec-begin`)\n[end-line/extra-text] line 3 `subprocess.Popen('ls *', shell=True)`: B607 finding expected SUPPRESSED but was reported (closest nosec comment at/above: line 2 `# nosec-begin`)\n"
+  },
+  "R11": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "R11: suppression is statement-wide: if any line of a multi-line statement is covered (region, even when '# nosec-end' falls inside the statement, or '# nosec-next-line'), all its findings for the selected tests are suppressed\n[region] line 3 `subprocess.Popen('ls *', shell=True)`: B602 finding expected SUPPRESSED but was reported (closest nosec comment at/above: line 2 `# nosec-begin`)\n[region] line 3 `subprocess.Popen('ls *', shell=True)`: B607 finding expected SUPPRESSED but was reported (closest nosec comment at/above: line 2 `# nosec-begin`)\n[region] line 9 `subprocess.Popen(`: B607 finding expected REPORTED but was suppressed (closest nosec comment at/above: line 8 `# nosec-begin B602`)\n[next-line] line 3 `subprocess.Popen('ls *',`: B607 finding expected SUPPRESSED but was reported (closest nosec comment at/above: line 2 `# nosec-next-line`)\n"
+  },
+  "R12": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "R12: '# nosec-next-line [SELECTOR]' must suppress the findings of the next statement only (not its own line, earlier or later statements) and be harmless at end of file\n[next-line] line 4 `subprocess.Popen('ls *', shell=True)`: B602 finding expected SUPPRESSED but was reported (closest nosec comment at/above: line 3 `# nosec-next-line`)\n[next-line] line 4 `subprocess.Popen('ls *', shell=True)`: B607 finding expected SUPPRESSED but was reported (closest nosec comment at/above: line 3 `# nosec-next-line`)\n[next-line] line 11 `subprocess.Popen('ls *', shell=True)`: B602 finding expected SUPPRESSED but was reported (closest nosec comment at/above: line 10 `# nosec-next-line B602`)\n[next-line] ... and 2 more mismatching findings\n"
+  },
+  "R13": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "R13: when locating the target of '# nosec-next-line', blank lines, comment-only lines and lines holding only ( ) [ ] { } or ... must be skipped\n[blank/comment] line 6 `subprocess.Popen('ls *', shell=True)`: B602 finding expected SUPPRESSED but was reported (closest nosec comment at/above: line 2 `# nosec-next-line`)\n[blank/comment] line 6 `subprocess.Popen('ls *', shell=True)`: B607 finding expected SUPPRESSED but was reported (closest nosec comment at/above: line 2 `# nosec-next-line`)\n[blank/comment] line 13 `subprocess.Popen('ls *', shell=True)`: B602 finding expected SUPPRESSED but was reported (closest nosec comment at/above: line 9 `# nosec-next-line B602`)\n[grouping/ellipsis] line 4 `subprocess.Popen('ls *', shell=True)`: B602 finding expected SUPPRESSED but was reported (closest nosec comment at/above: line 2 `# nosec-next-line`)\n"
+  },
+  "R14": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "R14: nosec-begin / nosec-end / nosec-next-line must be recognised in any letter case (e.g. '# NOSEC-BEGIN B602', '# NoSec-End')\n[case] line 3 `subprocess.Popen('ls *', shell=True)`: B602 finding expected SUPPRESSED but was reported (closest nosec comment at/above: line 2 `# NOSEC-BEGIN B602`)\n[case] line 7 `subprocess.Popen('ls *', shell=True)`: B602 finding expected SUPPRESSED but was reported (closest nosec comment at/above: line 6 `# NOSEC-NEXT-LINE`)\n[case] line 7 `subprocess.Popen('ls *', shell=True)`: B607 finding expected SUPPRESSED but was reported (closest nosec comment at/above: line 6 `# NOSEC-NEXT-LINE`)\n[case] ... and 3 more mismatching findings\n"
+  },
+  "R15": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "R15: a selector written right after the keyword selects test IDs (B602) or names (subprocess_popen_with_shell_equals_true); omitted/empty/'all' suppress every test; 'none' suppresses nothing\n[ids/names] line 3 `subprocess.Popen('ls *', shell=True, env=eval('{}'))`: B602 finding expected SUPPRESSED but was reported (closest nosec comment at/above: line 2 `# nosec-begin B602`)\n[ids/names] line 6 `subprocess.Popen('ls *', shell=True, env=eval('{}'))`: B307 finding expected SUPPRESSED but was reported (closest nosec comment at/above: line 5 `# nosec-next-line B307`)\n[ids/names] line 8 `subprocess.Popen('ls *', shell=True, env=eval('{}'))`: B602 finding expected SUPPRESSED but was reported (closest nosec comment at/above: line 7 `# nosec-next-line subprocess_popen_with_shell_equals_true`)\n[ids/names] ... and 1 more mismatching findings\n"
+  },
+  "R18": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "R18: selector expressions: 'B6*' matches IDs by prefix; space/comma lists and '|' union; '&' intersects; '-' subtracts; '!X' = all enabled tests except X; parentheses group; an unparseable selector (e.g. 'B602 & ( B307') = union of its tokens\n[glob/lists/|] line 3 `subprocess.Popen('ls *', shell=True, env=eval('{}'))`: B602 finding expected SUPPRESSED but was reported (closest nosec comment at/above: line 2 `# nosec-next-line B6*`)\n[glob/lists/|] line 3 `subprocess.Popen('ls *', shell=True, env=eval('{}'))`: B607 finding expected SUPPRESSED but was reported (closest nosec comment at/above: line 2 `# nosec-next-line B6*`)\n[glob/lists/|] line 5 `subprocess.Popen('ls *', shell=True, env=eval('{}'))`: B602 finding expected SUPPRESSED but was reported (closest nosec comment at/above: line 4 `# nosec-begin B60*`)\n[glob/lists/|] ... and 9 more mismatching findings\n"
+  },
+  "R24": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": ""
+  },
+  "R25": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "R25: a finding covered by several suppressions (regions, next-line, inline # nosec) is suppressed for the union of their selectors; if any is blanket, all its findings are suppressed and counted as 'nosec'\n[union] line 4 `subprocess.Popen('ls *', shell=True, env=eval('{}'))`: B602 finding expected SUPPRESSED but was reported (closest nosec comment at/above: line 3 `# nosec-next-line B607`)\n[union] line 4 `subprocess.Popen('ls *', shell=True, env=eval('{}'))`: B607 finding expected SUPPRESSED but was reported (closest nosec comment at/above: line 3 `# nosec-next-line B607`)\n[union] line 5 `subprocess.Popen('ls *', shell=True, env=eval('{}'))  # nosec B307`: B602 finding expected SUPPRESSED but was reported (closest nosec comment at/above: line 5 `# nosec B307`)\n[union] ... and 5 more mismatching findings\n"
+  },
+  "R27": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "R27: every finding suppressed by a blanket directive (no selector, 'all') adds 1 to metrics 'nosec'; by a selector resolving to a specific set (incl. '!B602', 'B6*'), 1 to 'skipped_tests'\n[blanket] line 3 `subprocess.Popen('ls *', shell=True)`: B602 finding expected SUPPRESSED but was reported (closest nosec comment at/above: line 2 `# nosec-begin`)\n[blanket] line 3 `subprocess.Popen('ls *', shell=True)`: B607 finding expected SUPPRESSED but was reported (closest nosec comment at/above: line 2 `# nosec-begin`)\n[blanket] line 6 `x = eval('1')`: B307 finding expected SUPPRESSED but was reported (closest nosec comment at/above: line 5 `# nosec-next-line`)\n[blanket] ... and 3 more mismatching findings\n"
+  },
+  "R28": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": ""
+  }
+ },
+ "regression": {
+  "rc": 0,
+  "n_passed": 273,
+  "log_tail": "regression: 273/273 tests passed\n"
+ },
+ "repo_changed": false
+}

@@ -1,0 +1,108 @@
+{
+ "container_rc": 0,
+ "setup": null,
+ "probes": {
+  "R1": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "expected exactly 1 initial entry for the inside target after observe(), got 0\nexpected exactly 1 initial entry for the outside (non-intersecting) target after observe(), got 0\nobserve(sameTarget) called twice should queue 1 initial entry, got 0\ntakeRecords() right after observe(d); observe(e) should return 2 entries [d, e] in order, got 0 entries\n"
+  },
+  "R2": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "callback was never invoked asynchronously after observe() of an element (expected 1 call with initial entry, got 0)\n"
+  },
+  "R3": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "expected exactly 1 initial entry for the inside target after observe(), got 0\nexpected exactly 1 initial entry for the outside (non-intersecting) target after observe(), got 0\nobserve(sameTarget) called twice should queue 1 initial entry, got 0\ntakeRecords() right after observe(d); observe(e) should return 2 entries [d, e] in order, got 0 entries\n"
+  },
+  "R4": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "entries must follow observation order: observed targets #2,#0,#4,#1,#3, delivered # (target index into creation order)\n"
+  },
+  "R5": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "observer.root should be the root element passed in options\nno entry delivered for target \"fully inside root\"\nno entry delivered for target \"half inside root (right edge)\"\nno entry delivered for target \"outside root but inside viewport\"\nno entry delivered for target \"above root\"\n"
+  },
+  "R6": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "rootMargin \"10\" is not 1-4 px/% values and must throw, but the constructor succeeded\nrootMargin \"10em\" is not 1-4 px/% values and must throw, but the constructor succeeded\nrootMargin \"abc\" is not 1-4 px/% values and must throw, but the constructor succeeded\nrootMargin \"1px 2px 3px 4px 5px\" is not 1-4 px/% values and must throw, but the constructor succeeded\nrootMargin \"10px foo\" is not 1-4 px/% values and must throw, but the constructor succeeded\n"
+  },
+  "R7": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "rootMargin (unset) should be exposed as \"0px 0px 0px 0px\", got undefined\nrootMargin \"10px\" should be exposed as \"10px 10px 10px 10px\", got undefined\nrootMargin \"10px 20px\" should be exposed as \"10px 20px 10px 20px\", got undefined\nrootMargin \"10px 20px 30px\" should be exposed as \"10px 20px 30px 20px\", got undefined\nrootMargin \"10px 20px 30px 40px\" should be exposed as \"10px 20px 30px 40px\", got undefined\n"
+  },
+  "R8": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "threshold undefined should expose thresholds [0] (sorted, unique), got \"threw undefined is not iterable (cannot read property Symbol(Symbol.iterator))\"\nthreshold 0.5 should expose thresholds [0.5] (sorted, unique), got \"threw undefined is not iterable (cannot read property Symbol(Symbol.iterator))\"\nthreshold 0 should expose thresholds [0] (sorted, unique), got \"threw undefined is not iterable (cannot read property Symbol(Symbol.iterator))\"\nthreshold 1 should expose thresholds [1] (sorted, unique), got \"threw undefined is not iterable (cannot read property Symbol(Symbol.iterator))\"\nthreshold [0,0.5,1] should expose thresholds [0,0.5,1] (sorted, unique), got \"threw undefined is not iterable (cannot read property Symbol(Symbol.iterator))\"\n"
+  },
+  "R10a": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "no entry delivered for target \"fully inside viewport 200x100\"\nno entry delivered for target \"partially visible (50x50 of 100x100)\"\nno entry delivered for target \"half visible on the left\"\nno entry delivered for target \"completely outside viewport\"\n"
+  },
+  "R10b": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "observer.root should be the root element passed in options\nno entry delivered for target \"fully inside root\"\nno entry delivered for target \"half inside root (right edge)\"\nno entry delivered for target \"outside root but inside viewport\"\nno entry delivered for target \"above root\"\n"
+  },
+  "R10c": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "viewport 200x100, rootMargin \"10px\", target (205,50,20x20): root grows to x<=210, expected isIntersecting=true ratio=0.25, got undefined\nviewport 200x100, no rootMargin, target (205,50,20x20): expected isIntersecting=false ratio=0, got undefined\nviewport 200x100, rootMargin \"-20px\", target (0,0,100x100): root shrinks to (20,20,160x60), expected ratio=0.48, got undefined\nviewport 200x100, rootMargin \"0px 0px 0px -50px\" (top right bottom left), target (0,0,100x100): expected ratio=0.5, got undefined\nelement root (100,100,200x100) with rootMargin \"10px\", target (305,120,20x20): expected isIntersecting=true ratio=0.25, got undefined\n"
+  },
+  "R10d": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "no entry for zero-area target 0x0 inside\nno entry for zero-area target 50x0 line inside\nno entry for zero-area target 0x0 outside\nno entry for zero-area target 0x0 at (205,50) with rootMargin 10px (contained by grown root)\nno entry for zero-area target 0x0 at (205,50) without margin\n"
+  },
+  "R11": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "initial entries for observed a and b were not both delivered\nafter unobserve(a) then observe(c), entry for c should still be delivered\nunobserve(a) followed by observe(a) is a newly observed target and should deliver a new initial entry (expected 2 entries for a in total)\n"
+  },
+  "R12": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "observe() after disconnect() should work again and deliver 1 batch, callback calls=0\n"
+  },
+  "R13": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "new IntersectionObserver() with no callback must throw an error, but did not\nnew IntersectionObserver(\"x\") with a non-function callback must throw an error, but did not\nnew IntersectionObserver({}) with a non-function callback must throw an error, but did not\nnew IntersectionObserver(null) must throw an error, but did not\noptions.root = {} (not an Element) must throw an error, but did not\n"
+  },
+  "R14": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": ""
+  }
+ },
+ "regression": {
+  "rc": 0,
+  "n_passed": 593,
+  "log_tail": ""
+ },
+ "repo_changed": false
+}

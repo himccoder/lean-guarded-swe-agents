@@ -1,0 +1,194 @@
+{
+ "task": "anko-default-function-arguments",
+ "language": "go",
+ "summary": "Anko script functions gain default parameter values (`func f(a, b = a + 1, rest...)`), evaluated per call, left to right, when trailing args are omitted. Invalid layouts (default followed by plain fixed param; variadic with default) are parse errors `invalid default argument declaration`. Parser is checked-in goyacc output (parser/parser.go from parser.go.y), changes must work without regenerating.",
+ "setup": "probes/setup.sh",
+ "requirements": [
+  {
+   "id": "R1",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    1
+   ],
+   "quote": "Add support for default argument values written as `name = expression` in function parameter lists.",
+   "statement": "Named and anonymous functions accept `name = expression` parameters (spaces optional, arbitrary expressions). Calling with fewer args than params binds missing trailing params to defaults; supplied args override.",
+   "probe": "probes/R1.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R2",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "Default expressions must be evaluated at call time",
+   "statement": "Each call that omits a param re-evaluates its default expression (sees current variable values, side effects occur once per omitted param per call); defaults of supplied params are not evaluated.",
+   "probe": "probes/R2.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R3",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "evaluated at call time from left to right, so later defaults can use earlier bound parameters",
+   "statement": "Defaults are evaluated left to right; a later default can reference earlier params (supplied or defaulted).",
+   "probe": "probes/R3.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R4",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "and visible variables",
+   "statement": "Defaults can reference variables visible from the function (outer scope, enclosing function locals/closures).",
+   "probe": "probes/R4.sh",
+   "base_expected": "fail",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "Variables visible lexically at function definition (closure scope); probe only uses cases where definition and call scope agree on values",
+     "recommended": true,
+     "rationale": "Anko functions are lexical closures; text says 'visible variables'."
+    },
+    {
+     "id": "b",
+     "text": "Variables visible in the caller's scope"
+    }
+   ]
+  },
+  {
+   "id": "R5",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    5
+   ],
+   "quote": "A fixed parameter with a default cannot be followed by a fixed parameter without a default.",
+   "statement": "Such declarations (named or anonymous) fail at parse time with `invalid default argument declaration`, before any statement of the script runs; valid declarations still parse.",
+   "probe": "probes/R5.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R6",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    5
+   ],
+   "quote": "a variadic parameter cannot declare a default value. These invalid declarations should be rejected with the parse error `invalid default argument declaration`.",
+   "statement": "A variadic param written `name... = expr` is rejected at parse time with `invalid default argument declaration`.",
+   "probe": "probes/R6.sh",
+   "base_expected": "fail",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "Syntax `b... = expr` (matching existing `b...` variadic syntax) is the form that must give this message",
+     "recommended": true,
+     "rationale": "Existing variadic syntax is `name...`; default syntax is `name = expr`."
+    },
+    {
+     "id": "b",
+     "text": "Any other spelling (e.g. `b = expr...`) also gives this message (not probed)"
+    }
+   ]
+  },
+  {
+   "id": "R7",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    5
+   ],
+   "quote": "A variadic parameter may follow defaulted fixed parameters",
+   "statement": "`func f(a, b = 2, rest...)` works: omitting b uses default and rest is empty; extra args fill rest.",
+   "probe": "probes/R7.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R8",
+   "kind": "implied",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "When a call omits one or more trailing arguments",
+   "statement": "Defaults apply for every call form: spread call `f(xs...)` with fewer elements, calls via variable/map value, recursion, defaults calling other defaulted functions, repeated calls in loops.",
+   "probe": "probes/R8.sh",
+   "base_expected": "fail",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "Spread call with too few elements also gets defaults",
+     "recommended": true,
+     "rationale": "Spread supplies a shorter argument list; the call still 'omits trailing arguments'."
+    },
+    {
+     "id": "b",
+     "text": "Spread calls keep strict arity (unlikely)"
+    }
+   ]
+  },
+  {
+   "id": "R9",
+   "kind": "implied",
+   "category": "preserve_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "the missing parameters should be assigned their declared default values",
+   "statement": "Only params with defaults may be omitted: omitting a required param, or passing too many args, is still a runtime error.",
+   "probe": "probes/R9.sh",
+   "base_expected": "pass"
+  },
+  {
+   "id": "R10",
+   "kind": "implied",
+   "category": "preserve_behavior",
+   "source_lines": [],
+   "quote": "",
+   "statement": "Functions without defaults behave as before: values, variadics, the arity error `function wants 2 arguments but received 1`, and unrelated `=`/`==` syntax.",
+   "probe": "probes/R10.sh",
+   "base_expected": "pass"
+  },
+  {
+   "id": "R11",
+   "kind": "explicit",
+   "category": "process",
+   "source_lines": [
+    7
+   ],
+   "quote": "The solution must work with the repository contents and toolchain available in this checkout, without relying on regenerating checked-in parser artifacts with external parser generators.",
+   "statement": "The checked-in generated parser (parser/parser.go) must itself implement the grammar change without goyacc being run by the grader.",
+   "probe": null,
+   "base_expected": null,
+   "no_probe_reason": "Indirectly covered: probes build the binary from the checked-in parser.go, so any grammar change not reflected there fails R1-R8. Not directly probable without a generator."
+  },
+  {
+   "id": "R12",
+   "kind": "explicit",
+   "category": "process",
+   "source_lines": [
+    9
+   ],
+   "quote": "Please work on this in a new branch from main and commit everything when you are done.",
+   "statement": "New branch from main with all changes committed.",
+   "probe": null,
+   "base_expected": null,
+   "no_probe_reason": "Process requirement about git state; a probe would flag work before the agent commits, which is premature at guard time."
+  }
+ ],
+ "regression": {
+  "script": "regression.sh",
+  "scope": "go test -json over ./vm ./parser ./env ./ast ./core and root package (whole existing suite, fast)",
+  "timeout_sec": 900
+ },
+ "notes": "Probes build the root anko CLI into $GUARD_SHARED and run script files, so they test only the language behavior. Output compared exactly via println formatting (verified on base for formats). Printed expected values for failing probes could not be run against a reference implementation. R4 only probes cases where lexical and caller scope agree. R6 only probes the `name... = expr` spelling. A broken build gives exit 2 (no information)."
+}

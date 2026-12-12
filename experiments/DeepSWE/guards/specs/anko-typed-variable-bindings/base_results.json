@@ -1,0 +1,93 @@
+{
+ "container_rc": 0,
+ "setup": {
+  "rc": 0,
+  "log_tail": "built\n"
+ },
+ "probes": {
+  "R0": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "vm.Options has no bool field TypedBindings\n"
+  },
+  "R1": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "vm.Options.TypedBindings missing; cannot evaluate\n"
+  },
+  "R2": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "vm.Options.TypedBindings missing; cannot evaluate\n"
+  },
+  "R3": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "vm.Options.TypedBindings missing; cannot evaluate\n"
+  },
+  "R4": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "vm.Options.TypedBindings missing; cannot evaluate\n"
+  },
+  "R5": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "vm.Options.TypedBindings missing; cannot evaluate\n"
+  },
+  "R6": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "vm.Options.TypedBindings missing; cannot evaluate\n"
+  },
+  "R7": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "vm.Options.TypedBindings missing; cannot evaluate\n"
+  },
+  "R8": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "vm.Options.TypedBindings missing; cannot evaluate\n"
+  },
+  "R9": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "vm.Options.TypedBindings missing; cannot evaluate\n"
+  },
+  "R10": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "cannot evaluate: script [var x: int64 = 10; x] gave: ERR|syntax error\n"
+  },
+  "R11": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": ""
+  },
+  "R12": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "vm.Options.TypedBindings missing; cannot evaluate\n"
+  }
+ },
+ "regression": {
+  "rc": 0,
+  "n_passed": 119,
+  "log_tail": ""
+ },
+ "repo_changed": false
+}

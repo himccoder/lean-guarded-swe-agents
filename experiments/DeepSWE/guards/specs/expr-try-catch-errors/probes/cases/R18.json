@@ -1,0 +1,22 @@
+[
+ {
+  "desc": "retry-exhaustion error is classified \"retry\"",
+  "expr": "try { try { flaky(\"a\", 100) } catch { retry } } catch e { errtype(e) }",
+  "want": "retry"
+ },
+ {
+  "desc": "retry-exhaustion error is classified \"retry\"",
+  "expr": "try { try { throw(\"x\") } catch { retry } } catch e { errtype(e) }",
+  "want": "retry"
+ },
+ {
+  "desc": "exhaustion after retries of a filtered catch",
+  "expr": "try { try { [1][5] } catch e is \"range\" { retry } } catch e { errtype(e) }",
+  "want": "retry"
+ },
+ {
+  "desc": "exhaustion error is a catchable error",
+  "expr": "try(try { throw(\"x\") } catch { retry }, \"fb\")",
+  "want": "fb"
+ }
+]

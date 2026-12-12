@@ -1,0 +1,57 @@
+//go:build analyze
+
+package participle_test
+
+import (
+	"fmt"
+	"strings"
+	"testing"
+
+	"github.com/alecthomas/participle/v2"
+)
+
+type ZgZGIDDup struct {
+	A string `@Ident | @Ident`
+}
+
+func TestZGZGID_R0(t *testing.T) {
+	zgZGID_try("smoke", func() {
+		p, err := participle.Build[ZgZGIDDup]()
+		if err != nil {
+			zgZGID_n("Build of an ambiguous grammar failed: %v", err)
+			return
+		}
+		var rep *participle.AnalysisReport
+		rep, err = p.Analyze()
+		if err != nil || rep == nil {
+			zgZGID_v("Analyze() on struct{ A string `@Ident | @Ident` } returned (%v, %v); expected a non-nil report and a nil error", rep, err)
+			return
+		}
+		if rep.IsClean() || len(rep.Conflicts) == 0 {
+			zgZGID_v("Analyze() on struct{ A string `@Ident | @Ident` } reported no conflicts; expected a first/first conflict")
+			return
+		}
+		found := false
+		for _, c := range rep.Conflicts {
+			if c.Type == participle.ConflictFirstFirst {
+				found = true
+			}
+		}
+		if !found {
+			zgZGID_v("Analyze() on `@Ident | @Ident` reported %d conflict(s) but none of type first/first (%s)", len(rep.Conflicts), rep.Summary())
+		}
+		// the remaining named entry points must exist and run
+		rep2, err := p.AnalyzeWithOptions(participle.SuppressConflictType(participle.ConflictFirstFirst))
+		if err != nil || rep2 == nil {
+			zgZGID_v("AnalyzeWithOptions(SuppressConflictType(ConflictFirstFirst)) returned (%v, %v)", rep2, err)
+		}
+		_ = participle.StrictMode()
+		_ = participle.SeverityError
+		_ = participle.SeverityWarning
+		_ = participle.ConflictFirstFollow
+		_ = participle.ConflictUnreachable
+		_ = rep.String()
+		_ = rep.Errors()
+		_ = rep.Warnings()
+	})
+}

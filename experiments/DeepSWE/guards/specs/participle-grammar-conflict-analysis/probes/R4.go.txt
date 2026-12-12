@@ -1,0 +1,105 @@
+//go:build analyze
+
+package participle_test
+
+import (
+	"fmt"
+	"strings"
+	"testing"
+
+	"github.com/alecthomas/participle/v2"
+)
+
+type ZgZGIDOpt struct {
+	A string `@Ident?`
+	B string `@Ident`
+}
+type ZgZGIDStar struct {
+	A []string `@Ident*`
+	B string   `@Ident`
+}
+type ZgZGIDPlus struct {
+	A []string `@Ident+`
+	B string   `@Ident`
+}
+type ZgZGIDBr struct {
+	A string `[ @Ident ]`
+	B string `@Ident`
+}
+type ZgZGIDBrace struct {
+	A []string `{ @Ident }`
+	B string   `@Ident`
+}
+type ZgZGIDSeqOpt struct {
+	A string `(@Ident "x")?`
+	B string `@Ident`
+}
+type ZgZGIDOptInt struct {
+	A string `@Int?`
+	B string `@Ident`
+}
+type ZgZGIDStarInt struct {
+	A []string `@Ident*`
+	B string   `@Int`
+}
+type ZgZGIDPlusInt struct {
+	A []string `@Ident+`
+	B string   `@Int`
+}
+type ZgZGIDEnd struct {
+	A []string `@Ident*`
+}
+type ZgZGIDNull struct {
+	D string `@Int?`
+}
+type ZgZGIDEps struct {
+	A string      `@Ident?`
+	N *ZgZGIDNull `@@`
+	C string      `@Ident`
+}
+type ZgZGIDEpsOK struct {
+	A string      `@Ident?`
+	N *ZgZGIDNull `@@`
+	C string      `@String`
+}
+
+func TestZGZGID_R4(t *testing.T) {
+	type row struct {
+		desc string
+		rep  *participle.AnalysisReport
+		want bool
+	}
+	var rows []row
+	add := func(desc string, want bool, r *participle.AnalysisReport) { rows = append(rows, row{desc, r, want}) }
+	zgZGID_try("build", func() {
+		add("`@Ident?` followed by `@Ident`", true, zgZGID_run[ZgZGIDOpt]("opt"))
+		add("`@Ident*` followed by `@Ident`", true, zgZGID_run[ZgZGIDStar]("star"))
+		add("`@Ident+` followed by `@Ident`", true, zgZGID_run[ZgZGIDPlus]("plus"))
+		add("`[ @Ident ]` followed by `@Ident`", true, zgZGID_run[ZgZGIDBr]("br"))
+		add("`{ @Ident }` followed by `@Ident`", true, zgZGID_run[ZgZGIDBrace]("brace"))
+		add("`(@Ident \"x\")?` followed by `@Ident`", true, zgZGID_run[ZgZGIDSeqOpt]("seqopt"))
+		add("`@Int?` followed by `@Ident`", false, zgZGID_run[ZgZGIDOptInt]("optint"))
+		add("`@Ident*` followed by `@Int`", false, zgZGID_run[ZgZGIDStarInt]("starint"))
+		add("`@Ident+` followed by `@Int`", false, zgZGID_run[ZgZGIDPlusInt]("plusint"))
+		add("`@Ident*` as the last element of the grammar", false, zgZGID_run[ZgZGIDEnd]("end"))
+		add("`@Ident?` then `@@` (a struct that can match empty: `@Int?`) then `@Ident`", true, zgZGID_run[ZgZGIDEps]("eps"))
+		add("`@Ident?` then `@@` (a struct that can match empty: `@Int?`) then `@String`", false, zgZGID_run[ZgZGIDEpsOK]("epsok"))
+	})
+	for _, r := range rows {
+		if r.rep == nil {
+			continue
+		}
+		n := zgZGID_cnt(r.rep, participle.ConflictFirstFollow)
+		if r.want && n == 0 {
+			zgZGID_v("grammar %s: expected a first/follow conflict, Analyze() reported: %s", r.desc, zgZGID_dump(r.rep))
+		}
+		if !r.want && n > 0 {
+			zgZGID_v("grammar %s: expected no first/follow conflict, Analyze() reported: %s", r.desc, zgZGID_dump(r.rep))
+		}
+		for _, c := range r.rep.Conflicts {
+			if c.Type == participle.ConflictFirstFollow && c.Severity != participle.SeverityWarning {
+				zgZGID_v("grammar %s: a first/follow conflict must have severity warning, got %s", r.desc, c.Severity)
+			}
+		}
+	}
+}

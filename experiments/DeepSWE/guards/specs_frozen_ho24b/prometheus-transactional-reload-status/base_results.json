@@ -1,0 +1,81 @@
+{
+ "container_rc": 0,
+ "setup": {
+  "rc": 0,
+  "log_tail": ""
+ },
+ "probes": {
+  "R0": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "GET /api/v1/status/reload returned HTTP 404 (expected 200 with JSON): 404 page not found\n\n"
+  },
+  "R1": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "probe could not run: GET /api/v1/status/reload gave HTTP 404 (body 404 page not found\n)\n"
+  },
+  "R2": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "probe could not run: GET /api/v1/status/reload gave HTTP 404 (body 404 page not found\n)\n"
+  },
+  "R3": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "probe could not run: GET /api/v1/status/reload gave HTTP 404 (body 404 page not found\n)\n"
+  },
+  "R4": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "probe could not run: GET /api/v1/status/reload gave HTTP 404 (body 404 page not found\n)\n"
+  },
+  "R5": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "probe could not run: GET /api/v1/status/reload gave HTTP 404 (body 404 page not found\n)\n"
+  },
+  "R6": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "probe could not run: GET /api/v1/status/reload gave HTTP 404 (body 404 page not found\n)\n"
+  },
+  "R7": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "probe could not run: GET /api/v1/status/reload gave HTTP 404 (body 404 page not found\n)\n"
+  },
+  "R8": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "--enable-feature given as comma-separated list with auto-reload-config: GET /api/v1/features prometheus.transactional_reload_config=None (expected true)\n"
+  },
+  "R9": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": ""
+  },
+  "R10": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "probe could not run: GET /api/v1/status/reload gave HTTP 404 (body 404 page not found\n)\n"
+  }
+ },
+ "regression": {
+  "rc": 0,
+  "n_passed": 69,
+  "log_tail": "69 passing tests\n"
+ },
+ "repo_changed": false
+}

@@ -1,0 +1,108 @@
+{
+ "container_rc": 0,
+ "setup": null,
+ "probes": {
+  "R1": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "vulture --cache --cache-dir=DIR . is rejected: vulture: error: unrecognized arguments: --cache --cache-dir=/tmp/guard/R1/r1_cache\n"
+  },
+  "R2": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "--cache-clear is not accepted by the CLI: vulture: error: unrecognized arguments: --cache-clear --cache-dir=/tmp/guard/R2/r2_cache\n"
+  },
+  "R3": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "module vulture.cache cannot be imported: No module named 'vulture.cache'\n"
+  },
+  "R4": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "Vulture() rejected cache_dir/cache_settings: Vulture.__init__() got an unexpected keyword argument 'cache_dir'\n"
+  },
+  "R5": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "Vulture() rejected cache_dir/cache_settings: Vulture.__init__() got an unexpected keyword argument 'cache_dir'\n"
+  },
+  "R6": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "--cache is not accepted by the CLI: vulture: error: unrecognized arguments: --cache --cache-dir=/tmp/guard/R6/r6_cache\n"
+  },
+  "R7": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "Vulture() rejected cache_dir/cache_settings: Vulture.__init__() got an unexpected keyword argument 'cache_dir'\n"
+  },
+  "R8": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "Vulture() rejected cache_dir/cache_settings: Vulture.__init__() got an unexpected keyword argument 'cache_dir'\n"
+  },
+  "R9": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "Vulture() rejected cache_dir/cache_settings: Vulture.__init__() got an unexpected keyword argument 'cache_dir'\n"
+  },
+  "R10": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "Vulture() rejected cache_dir/cache_settings: Vulture.__init__() got an unexpected keyword argument 'cache_dir'\n"
+  },
+  "R11": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "--cache is not accepted by the CLI: vulture: error: unrecognized arguments: --cache --cache-dir=/tmp/guard/R11/r11_cache\n"
+  },
+  "R12": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "Vulture() rejected cache_dir/cache_settings: Vulture.__init__() got an unexpected keyword argument 'cache_dir'\n"
+  },
+  "R14": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "Vulture() rejected cache_dir/cache_settings: Vulture.__init__() got an unexpected keyword argument 'cache_dir'\n"
+  },
+  "R15": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "--cache is not accepted by the CLI\n"
+  },
+  "R16": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": ""
+  },
+  "R17": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "expected work to be committed on a new branch created from main, but the current branch is 'main'\n"
+  }
+ },
+ "regression": {
+  "rc": 0,
+  "n_passed": 295,
+  "log_tail": ""
+ },
+ "repo_changed": false
+}

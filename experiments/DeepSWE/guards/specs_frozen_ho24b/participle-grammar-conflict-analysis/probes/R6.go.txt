@@ -1,0 +1,57 @@
+//go:build analyze
+
+package participle_test
+
+import (
+	"fmt"
+	"strings"
+	"testing"
+
+	"github.com/alecthomas/participle/v2"
+)
+
+// controls: the same constructs outside a lookahead group do conflict
+type ZgZGIDCtlFF struct {
+	A string `@Ident | @Ident`
+}
+type ZgZGIDCtlFo struct {
+	A string `@Ident?`
+	B string `@Ident`
+}
+
+// inside a lookahead group
+type ZgZGIDLaFF struct {
+	A string `(?= @Ident | @Ident) @Ident`
+}
+type ZgZGIDLaNeg struct {
+	A string `(?! "x" | "x") @Ident`
+}
+type ZgZGIDLaFo struct {
+	A string `(?= @Ident? @Ident) @Ident`
+}
+type ZgZGIDLaUn struct {
+	A string `(?= @Int "a" | @Int "a") @Ident`
+}
+
+func TestZGZGID_R6(t *testing.T) {
+	zgZGID_try("lookahead", func() {
+		c1 := zgZGID_run[ZgZGIDCtlFF]("control first/first")
+		c2 := zgZGID_run[ZgZGIDCtlFo]("control first/follow")
+		if c1 == nil || c2 == nil {
+			return
+		}
+		if len(c1.Conflicts) == 0 || len(c2.Conflicts) == 0 {
+			zgZGID_n("controls `@Ident | @Ident` / `@Ident? @Ident` produced no conflicts, cannot compare")
+			return
+		}
+		check := func(desc string, r *participle.AnalysisReport) {
+			if r != nil && len(r.Conflicts) > 0 {
+				zgZGID_v("grammar %s: conflicts inside a lookahead group must be suppressed, Analyze() reported: %s", desc, zgZGID_dump(r))
+			}
+		}
+		check("`(?= @Ident | @Ident) @Ident`", zgZGID_run[ZgZGIDLaFF]("la ff"))
+		check("`(?! \"x\" | \"x\") @Ident`", zgZGID_run[ZgZGIDLaNeg]("la neg"))
+		check("`(?= @Ident? @Ident) @Ident`", zgZGID_run[ZgZGIDLaFo]("la fo"))
+		check("`(?= @Int \"a\" | @Int \"a\") @Ident`", zgZGID_run[ZgZGIDLaUn]("la un"))
+	})
+}

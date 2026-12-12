@@ -1,0 +1,88 @@
+package zzguard
+
+// R2: Data() returns the fully reconstructed memory per module, in capture order, for full snapshots,
+// incremental snapshots and incrementals whose baseline is itself incremental (also after memory growth).
+
+import (
+	"testing"
+
+	"github.com/tetratelabs/wazero/experimental/snapshot"
+)
+
+func TestR2(t *testing.T) {
+	what := "setting up"
+	defer guardRecover(t, &what)
+	e := newEnv(t)
+	a, b := e.mod(1), e.mod(2)
+	e.write(a, 100, pattern(3000, 1))
+	e.write(b, 70000, pattern(5000, 2))
+	e.write(b, 131071, []byte{0x5a})
+	memA, memB := memBytes(a), memBytes(b)
+
+	c := snapshot.NewCoordinator()
+	what = "calling CaptureSnapshot(a, b)"
+	full, err := c.CaptureSnapshot(a, b)
+	if err != nil || full == nil {
+		violation(t, "CaptureSnapshot(a, b) returned %s", errStr(err))
+		return
+	}
+	what = "calling Data() on a full snapshot"
+	if d := dataDiff(full.Data(), [][]byte{memA, memB}); d != "" {
+		violation(t, "CaptureSnapshot(a[1 page], b[2 pages]).Data(): %s (want each module's whole memory at capture time)", d)
+	}
+	what = "calling CaptureSnapshot(b, a)"
+	rev, err := c.CaptureSnapshot(b, a)
+	if err != nil || rev == nil {
+		violation(t, "CaptureSnapshot(b, a) returned %s", errStr(err))
+	} else if d := dataDiff(rev.Data(), [][]byte{memB, memA}); d != "" {
+		violation(t, "CaptureSnapshot(b, a).Data(): %s (want entries in capture order b, a)", d)
+	}
+
+	// Incremental on a full baseline.
+	e.write(a, 10, []byte{0xf1, 0xf2, 0xf3})
+	e.write(b, 131071, []byte{0x42})
+	memA2, memB2 := memBytes(a), memBytes(b)
+	what = "calling CaptureIncremental(full, a, b)"
+	inc, err := c.CaptureIncremental(full, a, b)
+	if err != nil || inc == nil {
+		violation(t, "CaptureIncremental(full, a, b) returned %s", errStr(err))
+		return
+	}
+	what = "calling Data() on an incremental snapshot"
+	if d := dataDiff(inc.Data(), [][]byte{memA2, memB2}); d != "" {
+		violation(t, "CaptureIncremental(full, a, b).Data() is not the fully reconstructed memory: %s", d)
+	}
+
+	// Incremental whose baseline is incremental.
+	e.write(a, 65535, []byte{0x01})
+	e.write(b, 0, []byte{0x05, 0x06})
+	memA3, memB3 := memBytes(a), memBytes(b)
+	what = "calling CaptureIncremental(incremental, a, b)"
+	inc2, err := c.CaptureIncremental(inc, a, b)
+	if err != nil || inc2 == nil {
+		violation(t, "CaptureIncremental(incrementalBaseline, a, b) returned %s", errStr(err))
+		return
+	}
+	what = "calling Data() on an incremental of an incremental"
+	if d := dataDiff(inc2.Data(), [][]byte{memA3, memB3}); d != "" {
+		violation(t, "CaptureIncremental(incrementalBaseline, a, b).Data() is not the fully reconstructed memory: %s", d)
+	}
+	what = "calling Data() on the earlier incremental"
+	if d := dataDiff(inc.Data(), [][]byte{memA2, memB2}); d != "" {
+		violation(t, "after a later CaptureIncremental, the earlier incremental's Data() changed: %s", d)
+	}
+
+	// Memory grew since the baseline.
+	e.grow(a, 1)
+	e.write(a, 131071, []byte{0x77})
+	memA4, memB4 := memBytes(a), memBytes(b)
+	what = "calling CaptureIncremental after module a's memory grew by one page"
+	inc3, err := c.CaptureIncremental(inc2, a, b)
+	if err != nil || inc3 == nil {
+		violation(t, "CaptureIncremental(prev, a, b) after a.Memory().Grow(1) returned %s", errStr(err))
+		return
+	}
+	if d := dataDiff(inc3.Data(), [][]byte{memA4, memB4}); d != "" {
+		violation(t, "CaptureIncremental(prev, a, b) after a.Memory().Grow(1): Data() %s (want the full current memory)", d)
+	}
+}

@@ -1,0 +1,45 @@
+package main
+
+import (
+	"github.com/muesli/termenv/ansi"
+)
+
+// PreserveResets in ansi.TruncateANSI; off => resets are honored as written.
+func main() {
+	guarded(func() {
+		bold := func(c Cell) bool { return c.S.Bold }
+		in := "\x1b[1mab\x1b[0mcd\x1b[0m\x1b[0mef"
+		for _, n := range []int{20, 6, 5} {
+			tail := ""
+			if n == 5 {
+				tail = "."
+			}
+			out := ansi.TruncateANSI(in, n, ansi.TruncateOptions{Tail: tail, PreserveResets: true})
+			e := Emulate(out)
+			wantText := map[int]string{20: "abcdef", 6: "abcdef", 5: "abcd."}[n]
+			if e.Broken || e.Text() != wantText {
+				note("TruncateANSI(%q, %d, {Tail:%q, PreserveResets:true}) = %q: visible text %q, expected %q", in, n, tail, out, e.Text(), wantText)
+				continue
+			}
+			if !checkAllCells("TruncateANSI(PreserveResets:true) on "+in, out, bold, "bold (the enclosing style re-opened after each reset run)") {
+				continue
+			}
+			if !e.End.Default() {
+				note("TruncateANSI(%q, %d, PreserveResets:true) = %q: styles still active at end [%s]; expected final SGR reset", in, n, out, e.End)
+			}
+		}
+		// other reset spellings
+		for _, rst := range []string{"\x1b[m", "\x1b[00m", "\x1b[0m\x1b[m", "\x1b[22;0m"} {
+			in2 := "\x1b[1mab" + rst + "cd"
+			out := ansi.TruncateANSI(in2, 10, ansi.TruncateOptions{PreserveResets: true})
+			checkAllCells("TruncateANSI(PreserveResets:true) on "+in2, out, bold, "bold (the enclosing style re-opened after each reset run)")
+		}
+		// PreserveResets false: resets are honored
+		out := ansi.TruncateANSI(in, 20, ansi.TruncateOptions{})
+		e := Emulate(out)
+		if e.Text() != "abcdef" || len(e.Cells) != 6 || !e.Cells[0].S.Bold || e.Cells[2].S.Bold || e.Cells[5].S.Bold {
+			note("TruncateANSI(%q, 20, {}) = %q: without PreserveResets the reset must be honored (a,b bold; c..f not bold)", in, out)
+		}
+	})
+	finish()
+}

@@ -1,0 +1,12 @@
+import { load, call, checkObj, finish, LONG } from './lib.mjs';
+const { lexer } = await load();
+const [l, s, c, t] = LONG['text-decoration'];
+const ex = (v, want) => checkObj(`expandShorthand('text-decoration', '${v}')`, call(lexer, 'expandShorthand', 'text-decoration', v), want, true);
+ex('underline', { [l]: 'underline', [s]: 'solid', [c]: 'currentcolor', [t]: 'auto' });
+ex('underline dotted red 2px', { [l]: 'underline', [s]: 'dotted', [c]: 'red', [t]: '2px' });
+ex('2px red dotted underline', { [l]: 'underline', [s]: 'dotted', [c]: 'red', [t]: '2px' });
+ex('red 2px underline dotted', { [l]: 'underline', [s]: 'dotted', [c]: 'red', [t]: '2px' });
+ex('red underline', { [l]: 'underline', [s]: 'solid', [c]: 'red', [t]: 'auto' });
+ex('dotted', { [l]: 'none', [s]: 'dotted', [c]: 'currentcolor', [t]: 'auto' });
+ex('line-through wavy 3px', { [l]: 'line-through', [s]: 'wavy', [c]: 'currentcolor', [t]: '3px' });
+finish();

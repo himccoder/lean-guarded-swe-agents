@@ -1,0 +1,47 @@
+[
+ {
+  "desc": "index error caught by block form",
+  "expr": "try { [1, 2, 3][5] } catch { \"caught\" }",
+  "want": "caught"
+ },
+ {
+  "desc": "conversion error caught by block form",
+  "expr": "try { int(\"abc\") } catch { \"caught\" }",
+  "want": "caught"
+ },
+ {
+  "desc": "type-mismatch error caught by block form",
+  "expr": "try { fromJSON(\"1\") + \"a\" } catch { \"caught\" }",
+  "want": "caught"
+ },
+ {
+  "desc": "type-assertion error caught by block form",
+  "expr": "try { not fromJSON(\"1\") } catch { \"caught\" }",
+  "want": "caught"
+ },
+ {
+  "desc": "Go function error caught by block form",
+  "expr": "try { fail(\"boom\") } catch { \"caught\" }",
+  "want": "caught"
+ },
+ {
+  "desc": "Go nil-pointer panic caught by block form",
+  "expr": "try { nilDeref() } catch { \"caught\" }",
+  "want": "caught"
+ },
+ {
+  "desc": "thrown error caught by block form",
+  "expr": "try { throw(\"x\") } catch { \"caught\" }",
+  "want": "caught"
+ },
+ {
+  "desc": "error in the middle of a computation",
+  "expr": "try { 1 + [1][5] } catch { 7 }",
+  "want": 7
+ },
+ {
+  "desc": "named catch handler value is the result",
+  "expr": "try { [1][5] } catch e { \"named\" }",
+  "want": "named"
+ }
+]

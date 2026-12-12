@@ -1,0 +1,15 @@
+package bootstrap_test
+
+import (
+	"testing"
+
+	"github.com/getarcaneapp/arcane/backend/internal/bootstrap"
+	humaapi "github.com/getarcaneapp/arcane/backend/internal/huma"
+	"github.com/getarcaneapp/arcane/backend/internal/services"
+)
+
+func TestGuardR14(t *testing.T) {
+	var a *services.DriftDetectionService = (&bootstrap.Services{}).DriftDetection
+	var b *services.DriftDetectionService = (&humaapi.Services{}).DriftDetection
+	_, _ = a, b
+}

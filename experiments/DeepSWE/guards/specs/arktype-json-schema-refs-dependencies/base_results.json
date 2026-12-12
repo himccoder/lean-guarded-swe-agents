@@ -1,0 +1,108 @@
+{
+ "container_rc": 0,
+ "setup": null,
+ "probes": {
+  "R0": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "dependentRequired: {\"a\":1} expected rejected by {\"type\":\"object\",\"dependentRequired\":{\"a\":[\"b\"]}}\n$ref: jsonSchemaToType({\"$defs\":{\"S\":{\"type\":\"string\"}},\"$ref\":\"#/$defs/S\"}) threw: Provided JSON Schema must have at least one of the keys 'type', 'enum', 'const', 'allOf', 'anyOf', 'oneOf' and 'not' (was {\"$defs\":{\"S\":{\"type\":\"string\"}},\"$ref\":\"#/$defs/S\"})\nif/then/else: jsonSchemaToType({\"if\":{\"type\":\"string\"},\"then\":{\"type\":\"string\",\"minLength\":2},\"else\":{\"type\":\"number\"}}) threw: Provided JSON Schema must have at least one of the keys 'type', 'enum', 'const', 'allOf', 'anyOf', 'oneOf' and 'not' (was {\"if\":{\"type\":\"string\"},\"then\":{\"type\":\"string\",\"minLength\":2},\"else\":{\"type\":\n"
+  },
+  "R1": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "schema dependentRequired a->[b,c], d->[a]: value {\"a\":1} expected to be rejected but was accepted\nschema dependentRequired a->[b,c], d->[a]: value {\"a\":1,\"b\":1} expected to be rejected but was accepted\nschema dependentRequired a->[b,c], d->[a]: value {\"a\":1,\"c\":1} expected to be rejected but was accepted\nschema dependentRequired a->[b,c], d->[a]: value {\"d\":1} expected to be rejected but was accepted\nschema dependentRequired a->[b,c], d->[a]: value {\"d\":1,\"b\":1,\"c\":1} expected to be rejected but was accepted\n"
+  },
+  "R2": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "schema dependencies a->[b,c], d->[a]: value {\"a\":1} expected to be rejected but was accepted\nschema dependencies a->[b,c], d->[a]: value {\"a\":1,\"b\":1} expected to be rejected but was accepted\nschema dependencies a->[b,c], d->[a]: value {\"d\":1} expected to be rejected but was accepted\nschema properties+additionalProperties:false+dependencies: value {\"a\":\"x\"} expected to be rejected but was accepted\n"
+  },
+  "R3": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "schema dependentSchemas a->{b:number required}: value {\"a\":1} expected to be rejected but was accepted\nschema dependentSchemas a->{b:number required}: value {\"a\":1,\"b\":\"x\"} expected to be rejected but was accepted\nschema two dependentSchemas triggers: value {\"a\":1} expected to be rejected but was accepted\nschema two dependentSchemas triggers: value {\"b\":1,\"y\":2} expected to be rejected but was accepted\nschema two dependentSchemas triggers: value {\"a\":1,\"b\":1,\"x\":1} expected to be rejected but was accepted\n"
+  },
+  "R4": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "schema dependencies a->schema: value {\"a\":1} expected to be rejected but was accepted\nschema dependencies a->schema: value {\"a\":1,\"b\":\"x\"} expected to be rejected but was accepted\n"
+  },
+  "R5": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "COULD NOT EVALUATE: jsonSchemaToType({\"$defs\":{\"S\":{\"type\":\"string\",\"minLength\":2},\"N\":{\"type\":\"number\"},\"O\":{\"type\":\"object\",\"properties\":{\"k\":{\"type\":\"string\"}},\"required\":[\"k...) threw while building schema: Provided JSON Schema must have at least one of the keys 'type', 'enum', 'const', 'allOf', 'anyOf', 'oneOf' and 'not' (was {\"$defs\":{\"S\":{\"type\":\"string\",\"minLength\":2},\"N\":{\"type\":\"number\"},\"O\":{\"type\":\"object\",\"properties\":{\"k\":{\"type\":\"string\"}},\"required\":[\"k\"]}},\"$ref\":\"#/$defs/S\"})\n"
+  },
+  "R6": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "COULD NOT EVALUATE: jsonSchemaToType({\"$defs\":{\"Node\":{\"type\":\"object\",\"properties\":{\"value\":{\"type\":\"number\"},\"children\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Node\"}}},\"requ...) threw while building schema: Provided JSON Schema must have at least one of the keys 'type', 'enum', 'const', 'allOf', 'anyOf', 'oneOf' and 'not' (was {\"$defs\":{\"Node\":{\"type\":\"object\",\"properties\":{\"value\":{\"type\":\"number\"},\"children\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Node\"}}},\"required\":[\"value\"]}},\"$ref\":\"#/$defs/Node\n"
+  },
+  "R7": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "COULD NOT EVALUATE: jsonSchemaToType({\"$defs\":{\"Chain\":{\"type\":\"object\",\"properties\":{\"next\":{\"$ref\":\"#/$defs/Chain\"}},\"dependentSchemas\":{\"next\":{\"type\":\"object\",\"properties\":{...) threw while building schema: Provided JSON Schema must have at least one of the keys 'type', 'enum', 'const', 'allOf', 'anyOf', 'oneOf' and 'not' (was {\"$defs\":{\"Chain\":{\"type\":\"object\",\"properties\":{\"next\":{\"$ref\":\"#/$defs/Chain\"}},\"dependentSchemas\":{\"next\":{\"type\":\"object\",\"properties\":{\"id\":{\"type\":\"number\"}},\"required\":[\"i\n"
+  },
+  "R8": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "$ref \"#/definitions/Foo\": error did not contain \"Only local $ref values of the form #/$defs/<name> are supported\"; got: Provided JSON Schema must have at least one of the keys 'type', 'enum', 'const', 'allOf', 'anyOf', 'oneOf' and 'not' (was {\"$ref\":\"#/definitions/Foo\"})\n$ref \"https://example.com/schema.json#/$defs/Foo\": error did not contain \"Only local $ref values of the form #/$defs/<name> are supported\"; got: Provided JSON Schema must have at least one of the keys 'type', 'enum', 'const', 'allOf', 'anyOf', 'oneOf' and 'not' (was {\"$ref\":\"https://example.com/schema.json#/$defs/Foo\"})\n$ref \"other.json\": error did not contain \"Only local $ref values of the form #/$defs/<name> are supported\"; got: Provided JSON Schema must have at least one of the keys 'type', 'enum', 'const', 'allOf', 'anyOf', 'oneOf' and 'not' (was {\"$ref\":\"other.json\"})\n$ref \"Foo\": error did not contain \"Only local $ref values of the form #/$defs/<name> are supported\"; got: Provided JSON Schema must have at least one of the keys 'type', 'enum', 'const', 'allOf', 'anyOf', 'oneOf' and 'not' (was {\"$ref\":\"Foo\"})\n"
+  },
+  "R9": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "$ref to missing def NonExistentDef: error did not contain 'Unable to resolve $ref \"#/$defs/NonExistentDef\" from root $defs'; got: Provided JSON Schema must have at least one of the keys 'type', 'enum', 'const', 'allOf', 'anyOf', 'oneOf' and 'not' (was {\"$defs\":{\"Foo\":{\"type\":\"string\"}},\"$ref\":\"#/$defs/NonExistentDef\"})\n$ref to missing def Missing2: error did not contain 'Unable to resolve $ref \"#/$defs/Missing2\" from root $defs'; got: Provided JSON Schema must have at least one of the keys 'type', 'enum', 'const', 'allOf', 'anyOf', 'oneOf' and 'not' (was {\"$ref\":\"#/$defs/Missing2\"})\n$ref to missing def NoDefsAtAll: error did not contain 'Unable to resolve $ref \"#/$defs/NoDefsAtAll\" from root $defs'; got: Provided JSON Schema must have at least one of the keys 'type', 'enum', 'const', 'allOf', 'anyOf', 'oneOf' and 'not' (was {\"$ref\":\"#/$defs/NoDefsAtAll\"})\n"
+  },
+  "R10": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "schema enum with nested object/array members: value {\"a\":1,\"b\":[1,2]} expected to be accepted but was rejected\nschema enum with nested object/array members: value [1,{\"c\":2}] expected to be accepted but was rejected\nschema enum with nested object/array members: value \"x\" expected to be accepted but was rejected\nschema enum with nested object/array members: value 3 expected to be accepted but was rejected\nschema enum [[], {}, null]: value [] expected to be accepted but was rejected\n"
+  },
+  "R11": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "COULD NOT EVALUATE: jsonSchemaToType({\"if\":{\"type\":\"string\"},\"then\":{\"type\":\"string\",\"minLength\":3},\"else\":{\"type\":\"number\",\"minimum\":0}}) threw while building schema: Provided JSON Schema must have at least one of the keys 'type', 'enum', 'const', 'allOf', 'anyOf', 'oneOf' and 'not' (was {\"if\":{\"type\":\"string\"},\"then\":{\"type\":\"string\",\"minLength\":3},\"else\":{\"type\":\"number\",\"minimum\":0}})\n"
+  },
+  "R12": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "COULD NOT EVALUATE: jsonSchemaToType({\"if\":{\"type\":\"number\"},\"then\":{\"if\":{\"type\":\"number\",\"minimum\":10},\"then\":{\"type\":\"number\",\"multipleOf\":10},\"else\":{\"type\":\"number\",\"maximu...) threw while building schema: Provided JSON Schema must have at least one of the keys 'type', 'enum', 'const', 'allOf', 'anyOf', 'oneOf' and 'not' (was {\"if\":{\"type\":\"number\"},\"then\":{\"if\":{\"type\":\"number\",\"minimum\":10},\"then\":{\"type\":\"number\",\"multipleOf\":10},\"else\":{\"type\":\"number\",\"maximum\":5}},\"else\":{\"type\":\"string\"}})\n"
+  },
+  "R13": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "schema without 'type' {\"properties\":{\"a\":{\"type\":\"string\"}}} was rejected: Provided JSON Schema must have at least one of the keys 'type', 'enum', 'const', 'allOf', 'anyOf', 'oneOf' and 'not' (was {\"properties\":{\"a\":{\"type\":\"string\"}}}\nschema without 'type' {\"properties\":{\"a\":{\"type\":\"string\"}},\"required\":[\"a\"]} was rejected: Provided JSON Schema must have at least one of the keys 'type', 'enum', 'const', 'allOf', 'anyOf', 'oneOf' and 'not' (was {\"properties\":{\"a\":{\"type\":\"string\"}},\nschema without 'type' {\"patternProperties\":{\"^x\":{\"type\":\"number\"}}} was rejected: Provided JSON Schema must have at least one of the keys 'type', 'enum', 'const', 'allOf', 'anyOf', 'oneOf' and 'not' (was {\"patternProperties\":{\"^x\":{\"type\":\"nu\nschema without 'type' {\"additionalProperties\":false} was rejected: Provided JSON Schema must have at least one of the keys 'type', 'enum', 'const', 'allOf', 'anyOf', 'oneOf' and 'not' (was {\"additionalProperties\":false})\nschema without 'type' {\"additionalProperties\":{\"type\":\"number\"}} was rejected: Provided JSON Schema must have at least one of the keys 'type', 'enum', 'const', 'allOf', 'anyOf', 'oneOf' and 'not' (was {\"additionalProperties\":{\"type\":\"numbe\n"
+  },
+  "R14": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "COULD NOT EVALUATE: jsonSchemaToType({\"$defs\":{\"Tree\":{\"anyOf\":[{\"type\":\"null\"},{\"type\":\"object\",\"properties\":{\"v\":{\"type\":\"number\"},\"left\":{\"$ref\":\"#/$defs/Tree\"},\"right\":{\"$re...) threw while building schema: Provided JSON Schema must have at least one of the keys 'type', 'enum', 'const', 'allOf', 'anyOf', 'oneOf' and 'not' (was {\"$defs\":{\"Tree\":{\"anyOf\":[{\"type\":\"null\"},{\"type\":\"object\",\"properties\":{\"v\":{\"type\":\"number\"},\"left\":{\"$ref\":\"#/$defs/Tree\"},\"right\":{\"$ref\":\"#/$defs/Tree\"}},\"required\":[\"v\"]}]\n"
+  },
+  "R15": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": ""
+  }
+ },
+ "regression": {
+  "rc": 0,
+  "n_passed": 1737,
+  "log_tail": ""
+ },
+ "repo_changed": false
+}

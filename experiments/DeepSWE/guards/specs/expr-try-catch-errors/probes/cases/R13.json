@@ -1,0 +1,29 @@
+[
+ {
+  "desc": "uncaught throw() makes expr.Run return the error",
+  "expr": "throw(\"bo\" + \"om\")",
+  "want_runtime_error": true,
+  "error_contains": "boom"
+ },
+ {
+  "desc": "thrown error is catchable",
+  "expr": "try { throw(\"x\") } catch { \"caught\" }",
+  "want": "caught"
+ },
+ {
+  "desc": "thrown error is caught by try()",
+  "expr": "try(throw(\"x\"), 5)",
+  "want": 5
+ },
+ {
+  "desc": "throw() inside a conditional branch",
+  "expr": "let n = -1; n < 0 ? throw(\"nega\" + \"tive\") : n",
+  "want_runtime_error": true,
+  "error_contains": "negative"
+ },
+ {
+  "desc": "throw() not evaluated when its branch is not taken",
+  "expr": "let n = 3; n < 0 ? throw(\"negative\") : n",
+  "want": 3
+ }
+]

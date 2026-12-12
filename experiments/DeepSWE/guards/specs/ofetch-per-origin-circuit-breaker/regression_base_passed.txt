@@ -1,0 +1,27 @@
+test/index.test.ts::ofetch 204 no content
+test/index.test.ts::ofetch 403 with ignoreResponseError
+test/index.test.ts::ofetch 404
+test/index.test.ts::ofetch Bypass FormData body
+test/index.test.ts::ofetch Bypass URLSearchParams body
+test/index.test.ts::ofetch HEAD no content
+test/index.test.ts::ofetch Handle Buffer body
+test/index.test.ts::ofetch Handle Readable body
+test/index.test.ts::ofetch Handle ReadableStream body
+test/index.test.ts::ofetch abort with retry
+test/index.test.ts::ofetch aborting on timeout
+test/index.test.ts::ofetch aborting on timeout reason
+test/index.test.ts::ofetch allows specifying FetchResponse method
+test/index.test.ts::ofetch baseURL
+test/index.test.ts::ofetch baseURL with retry
+test/index.test.ts::ofetch calls hooks
+test/index.test.ts::ofetch custom parseResponse
+test/index.test.ts::ofetch deep merges defaultOptions
+test/index.test.ts::ofetch does not stringify body when content type != application/json
+test/index.test.ts::ofetch hook errors
+test/index.test.ts::ofetch ok
+test/index.test.ts::ofetch passing request obj should return request obj in error
+test/index.test.ts::ofetch retry with callback delay
+test/index.test.ts::ofetch retry with number delay
+test/index.test.ts::ofetch returns a blob for binary content-type
+test/index.test.ts::ofetch stringifies posts body automatically
+test/index.test.ts::ofetch uses request headers

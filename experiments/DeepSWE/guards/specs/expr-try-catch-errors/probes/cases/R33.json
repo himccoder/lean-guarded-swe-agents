@@ -1,0 +1,30 @@
+[
+ {
+  "desc": "uncaught index error still returned by expr.Run",
+  "expr": "[1, 2, 3][5]",
+  "want_runtime_error": true,
+  "error_contains": "index out of range"
+ },
+ {
+  "desc": "uncaught conversion error still returned by expr.Run",
+  "expr": "int(\"abc\")",
+  "want_runtime_error": true
+ },
+ {
+  "desc": "uncaught Go function error still returned by expr.Run",
+  "expr": "fail(\"bo\" + \"om\")",
+  "want_runtime_error": true,
+  "error_contains": "boom"
+ },
+ {
+  "desc": "uncaught Go nil-pointer panic still returned by expr.Run",
+  "expr": "nilDeref()",
+  "want_runtime_error": true,
+  "error_contains": "nil pointer dereference"
+ },
+ {
+  "desc": "uncaught type error still returned by expr.Run",
+  "expr": "fromJSON(\"1\") + \"a\"",
+  "want_runtime_error": true
+ }
+]

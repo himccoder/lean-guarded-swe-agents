@@ -1,0 +1,108 @@
+{
+ "container_rc": 0,
+ "setup": null,
+ "probes": {
+  "R1": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "dependentRequired: schema {\"type\":\"object\",\"dependentRequired\":{\"a\":[\"b\",\"c\"]}}: data {\"a\":1} expected invalid, got valid\ndependentRequired: schema {\"type\":\"object\",\"dependentRequired\":{\"a\":[\"b\",\"c\"]}}: data {\"a\":1,\"b\":1} expected invalid, got valid\ndependentRequired: schema {\"type\":\"object\",\"dependentRequired\":{\"a\":[\"b\",\"c\"]}}: data {\"a\":null,\"b\":1} expected invalid, got valid\ndependentRequired: schema {\"type\":\"object\",\"dependentRequired\":{\"a\":[\"b\"],\"c\":[\"d\"],\"e\":[]}}: data {\"c\":1} expected invalid, got valid\n... and 5 more violation(s) of the same requirement\n"
+  },
+  "R2": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "dependencies: schema {\"type\":\"object\",\"dependencies\":{\"a\":[\"b\",\"c\"]}}: data {\"a\":1} expected invalid, got valid\ndependencies: schema {\"type\":\"object\",\"dependencies\":{\"a\":[\"b\",\"c\"]}}: data {\"a\":1,\"b\":1} expected invalid, got valid\ndependencies: schema {\"type\":\"object\",\"dependencies\":{\"a\":[\"b\",\"c\"]}}: data {\"a\":null,\"b\":1} expected invalid, got valid\ndependencies: schema {\"type\":\"object\",\"dependencies\":{\"a\":{\"type\":\"object\",\"properties\":{\"b\":{\"type\":\"string\"}},\"required\":[\"b\"]}}}: data {\"a\":1} expected invalid, got valid\n... and 9 more violation(s) of the same requirement\n"
+  },
+  "R3": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "dependentSchemas: schema {\"type\":\"object\",\"properties\":{\"a\":{\"type\":\"number\"}},\"dependentSchemas\":{\"a\":{\"type\":\"object\",\"properties\":{\"b\":{\"type\":\"string\"}},\"required\":[\"b\"]}}}: data {\"a\":1} expected invalid, got valid\ndependentSchemas: schema {\"type\":\"object\",\"properties\":{\"a\":{\"type\":\"number\"}},\"dependentSchemas\":{\"a\":{\"type\":\"object\",\"properties\":{\"b\":{\"type\":\"string\"}},\"required\":[\"b\"]}}}: data {\"a\":1,\"b\":2} expected invalid, got valid\ndependentSchemas: schema {\"type\":\"object\",\"dependentSchemas\":{\"x\":false,\"y\":{\"type\":\"object\",\"minProperties\":3}}}: data {\"x\":1} expected invalid, got valid\ndependentSchemas: schema {\"type\":\"object\",\"dependentSchemas\":{\"x\":false,\"y\":{\"type\":\"object\",\"minProperties\":3}}}: data {\"y\":1} expected invalid, got valid\n... and 3 more violation(s) of the same requirement\n"
+  },
+  "R4": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "JSON Schema must have at least one of the keys 'type', 'enum', 'const', 'allOf', 'anyOf', 'oneOf' and 'not' (was {\"$ref\":\"#/$defs/Name\",\"$defs\":{\"Name\":{\"type\":\"string\",\"minLength\":1},\"Age\":{\"type...\"; expected it to convert\n$ref: jsonSchemaToType({\"type\":\"object\",\"properties\":{\"name\":{\"$ref\":\"#/$defs/Name\"},\"age\":{\"$ref\":\"#/$defs/Age\"}},\"required\":[\"name\"],\"$defs\":{\"Name\":{\"type\":\"string\",\"minLength\":1},\"Age\":{\"type\":\"integer\",\"minimum\":0},\"Num\":{\"type\":\"numbe...) threw \"ParseError: Provided JSON Schema must have at least one of the keys 'type', 'enum', 'const', 'allOf', 'anyOf', 'oneOf' and 'not' (was {\"$ref\":\"#/$defs/Age\"})\"; expected it to convert\n$ref: jsonSchemaToType({\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Num\"},\"$defs\":{\"Name\":{\"type\":\"string\",\"minLength\":1},\"Age\":{\"type\":\"integer\",\"minimum\":0},\"Num\":{\"type\":\"number\"},\"Str\":{\"type\":\"string\"}}}) threw \"ParseError: Provided JSON Schema must have at least one of the keys 'type', 'enum', 'const', 'allOf', 'anyOf', 'oneOf' and 'not' (was {\"$ref\":\"#/$defs/Num\"})\"; expected it to convert\n$ref: jsonSchemaToType({\"$ref\":\"#/$defs/List\",\"$defs\":{\"List\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Item\"}},\"Item\":{\"type\":\"string\"}}}) threw \"ParseError: Provided JSON Schema must have at least one of the keys 'type', 'enum', 'const', 'allOf', 'anyOf', 'oneOf' and 'not' (was {\"$ref\":\"#/$defs/List\",\"$defs\":{\"List\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Ite...\"; expected it to convert\n... and 6 more violation(s) of the same requirement\n"
+  },
+  "R5": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "recursive $ref: jsonSchemaToType({\"$defs\":{\"Tree\":{\"type\":\"object\",\"properties\":{\"value\":{\"type\":\"number\"},\"children\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Tree\"}}},\"required\":[\"value\"]}},\"$ref\":\"#/$defs/Tree\"}) threw \"ParseError: Provided JSON Schema must have at least one of the keys 'type', 'enum', 'const', 'allOf', 'anyOf', 'oneOf' and 'not' (was {\"$defs\":{\"Tree\":{\"type\":\"object\",\"properties\":{\"value\":{\"type\":\"number\"},\"children...\"; expected it to convert\nrecursive $ref: jsonSchemaToType({\"$defs\":{\"Node\":{\"type\":\"object\",\"properties\":{\"v\":{\"type\":\"string\"},\"next\":{\"$ref\":\"#/$defs/Node\"}},\"required\":[\"v\"]}},\"type\":\"object\",\"properties\":{\"head\":{\"$ref\":\"#/$defs/Node\"}},\"required\":[\"head\"]}) threw \"ParseError: Provided JSON Schema must have at least one of the keys 'type', 'enum', 'const', 'allOf', 'anyOf', 'oneOf' and 'not' (was {\"$ref\":\"#/$defs/Node\"})\"; expected it to convert\nrecursive $ref: jsonSchemaToType({\"$defs\":{\"A\":{\"type\":\"object\",\"properties\":{\"b\":{\"$ref\":\"#/$defs/B\"}}},\"B\":{\"type\":\"object\",\"properties\":{\"a\":{\"$ref\":\"#/$defs/A\"},\"n\":{\"type\":\"number\"}}}},\"$ref\":\"#/$defs/A\"}) threw \"ParseError: Provided JSON Schema must have at least one of the keys 'type', 'enum', 'const', 'allOf', 'anyOf', 'oneOf' and 'not' (was {\"$defs\":{\"A\":{\"type\":\"object\",\"properties\":{\"b\":{\"$ref\":\"#/$defs/B\"}}},\"B\":{\"type\"...\"; expected it to convert\n"
+  },
+  "R6": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "$ref in dependentSchemas: schema {\"type\":\"object\",\"properties\":{\"card\":{\"type\":\"string\"}},\"dependentSchemas\":{\"card\":{\"$ref\":\"#/$defs/Billing\"}},\"$defs\":{\"Billing\":{\"type\":\"object\",\"properties\":{\"address\":{\"type\":\"string\"}},\"required\":[\"address\"]}}}: data {\"card\":\"x\"} expected invalid, got valid\n$ref in dependentSchemas: schema {\"type\":\"object\",\"properties\":{\"card\":{\"type\":\"string\"}},\"dependentSchemas\":{\"card\":{\"$ref\":\"#/$defs/Billing\"}},\"$defs\":{\"Billing\":{\"type\":\"object\",\"properties\":{\"address\":{\"type\":\"string\"}},\"required\":[\"address\"]}}}: data {\"card\":\"x\",\"address\":1} expected invalid, got valid\n$ref in dependentSchemas: jsonSchemaToType({\"$defs\":{\"Node\":{\"type\":\"object\",\"properties\":{\"child\":{\"$ref\":\"#/$defs/Node\"}},\"dependentSchemas\":{\"child\":{\"$ref\":\"#/$defs/HasName\"}}},\"HasName\":{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"}},\"required\":[...) threw \"ParseError: Provided JSON Schema must have at least one of the keys 'type', 'enum', 'const', 'allOf', 'anyOf', 'oneOf' and 'not' (was {\"$defs\":{\"Node\":{\"type\":\"object\",\"properties\":{\"child\":{\"$ref\":\"#/$defs/Node\"}},\"d...\"; expected it to convert\n"
+  },
+  "R7": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": ", 'const', 'allOf', 'anyOf', 'oneOf' and 'not' (was {\"$ref\":\"#/definitions/Foo\",\"$defs\":{\"Foo\":{\"type\":\"string\"}}})\"; expected an error containing \"Only local $ref values of the form #/$defs/<name> are supported\"\njsonSchemaToType({\"type\":\"object\",\"properties\":{\"foo\":{\"$ref\":\"#/definitions/Foo\"}},\"$defs\":{\"Foo\":{\"type\":\"string\"}}}) threw \"ParseError: Provided JSON Schema must have at least one of the keys 'type', 'enum', 'const', 'allOf', 'anyOf', 'oneOf' and 'not' (was {\"$ref\":\"#/definitions/Foo\"})\"; expected an error containing \"Only local $ref values of the form #/$defs/<name> are supported\"\njsonSchemaToType({\"$ref\":\"https://example.com/schemas/foo.json\",\"$defs\":{\"Foo\":{\"type\":\"string\"}}}) threw \"ParseError: Provided JSON Schema must have at least one of the keys 'type', 'enum', 'const', 'allOf', 'anyOf', 'oneOf' and 'not' (was {\"$ref\":\"https://example.com/schemas/foo.json\",\"$defs\":{\"Foo\":{\"type\":\"string\"}}})\"; expected an error containing \"Only local $ref values of the form #/$defs/<name> are supported\"\njsonSchemaToType({\"type\":\"object\",\"properties\":{\"foo\":{\"$ref\":\"https://example.com/schemas/foo.json\"}},\"$defs\":{\"Foo\":{\"type\":\"string\"}}}) threw \"ParseError: Provided JSON Schema must have at least one of the keys 'type', 'enum', 'const', 'allOf', 'anyOf', 'oneOf' and 'not' (was {\"$ref\":\"https://example.com/schemas/foo.json\"})\"; expected an error containing \"Only local $ref values of the form #/$defs/<name> are supported\"\n... and 2 more violation(s) of the same requirement\n"
+  },
+  "R8": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "jsonSchemaToType({\"$ref\":\"#/$defs/NonExistentDef\",\"$defs\":{\"Other\":{\"type\":\"string\"}}}) threw \"ParseError: Provided JSON Schema must have at least one of the keys 'type', 'enum', 'const', 'allOf', 'anyOf', 'oneOf' and 'not' (was {\"$ref\":\"#/$defs/NonExistentDef\",\"$defs\":{\"Other\":{\"type\":\"string\"}}})\"; expected an error containing \"Unable to resolve $ref \"#/$defs/NonExistentDef\" from root $defs\"\njsonSchemaToType({\"$ref\":\"#/$defs/NonExistentDef\"}) threw \"ParseError: Provided JSON Schema must have at least one of the keys 'type', 'enum', 'const', 'allOf', 'anyOf', 'oneOf' and 'not' (was {\"$ref\":\"#/$defs/NonExistentDef\"})\"; expected an error containing \"Unable to resolve $ref \"#/$defs/NonExistentDef\" from root $defs\"\njsonSchemaToType({\"type\":\"object\",\"properties\":{\"foo\":{\"$ref\":\"#/$defs/NonExistentDef\"}},\"$defs\":{\"Other\":{\"type\":\"string\"}}}) threw \"ParseError: Provided JSON Schema must have at least one of the keys 'type', 'enum', 'const', 'allOf', 'anyOf', 'oneOf' and 'not' (was {\"$ref\":\"#/$defs/NonExistentDef\"})\"; expected an error containing \"Unable to resolve $ref \"#/$defs/NonExistentDef\" from root $defs\"\n"
+  },
+  "R9": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "enum: schema {\"enum\":[\"a\",1,null,true,{\"x\":1},[1,2],{\"y\":[1,{\"z\":2}]}]}: data \"a\" expected valid, got invalid\nenum: schema {\"enum\":[\"a\",1,null,true,{\"x\":1},[1,2],{\"y\":[1,{\"z\":2}]}]}: data 1 expected valid, got invalid\nenum: schema {\"enum\":[\"a\",1,null,true,{\"x\":1},[1,2],{\"y\":[1,{\"z\":2}]}]}: data null expected valid, got invalid\nenum: schema {\"enum\":[\"a\",1,null,true,{\"x\":1},[1,2],{\"y\":[1,{\"z\":2}]}]}: data true expected valid, got invalid\n... and 8 more violation(s) of the same requirement\n"
+  },
+  "R10": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "if/then/else: jsonSchemaToType({\"if\":{\"type\":\"number\"},\"then\":{\"type\":\"number\",\"minimum\":0},\"else\":{\"type\":\"string\"}}) threw \"ParseError: Provided JSON Schema must have at least one of the keys 'type', 'enum', 'const', 'allOf', 'anyOf', 'oneOf' and 'not' (was {\"if\":{\"type\":\"number\"},\"then\":{\"type\":\"number\",\"minimum\":0},\"else\":{\"type\":\"string...\"; expected it to convert\nif/then/else: schema {\"type\":\"string\",\"if\":{\"type\":\"string\",\"minLength\":3},\"then\":{\"type\":\"string\",\"pattern\":\"^a\"},\"else\":{\"type\":\"string\",\"pattern\":\"^b\"}}: data \"xyz\" expected invalid, got valid\nif/then/else: schema {\"type\":\"string\",\"if\":{\"type\":\"string\",\"minLength\":3},\"then\":{\"type\":\"string\",\"pattern\":\"^a\"},\"else\":{\"type\":\"string\",\"pattern\":\"^b\"}}: data \"a\" expected invalid, got valid\nif/then/else: jsonSchemaToType({\"if\":{\"type\":\"array\",\"minItems\":2},\"then\":{\"type\":\"array\",\"items\":{\"type\":\"number\"}},\"else\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}}}) threw \"ParseError: Provided JSON Schema must have at least one of the keys 'type', 'enum', 'const', 'allOf', 'anyOf', 'oneOf' and 'not' (was {\"if\":{\"type\":\"array\",\"minItems\":2},\"then\":{\"type\":\"array\",\"items\":{\"type\":\"number\"...\"; expected it to convert\n... and 4 more violation(s) of the same requirement\n"
+  },
+  "R11": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "if alone: jsonSchemaToType({\"if\":{\"type\":\"string\"}}) threw \"ParseError: Provided JSON Schema must have at least one of the keys 'type', 'enum', 'const', 'allOf', 'anyOf', 'oneOf' and 'not' (was {\"if\":{\"type\":\"string\"}})\"; expected it to convert\n"
+  },
+  "R12": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "nested if/then/else: jsonSchemaToType({\"if\":{\"type\":\"number\"},\"then\":{\"if\":{\"type\":\"number\",\"minimum\":10},\"then\":{\"type\":\"number\",\"multipleOf\":2},\"else\":{\"type\":\"number\",\"maximum\":5}},\"else\":{\"if\":{\"type\":\"string\",\"minLength\":3},\"then\":{\"type\":\"string\",\"p...) threw \"ParseError: Provided JSON Schema must have at least one of the keys 'type', 'enum', 'const', 'allOf', 'anyOf', 'oneOf' and 'not' (was {\"if\":{\"type\":\"number\"},\"then\":{\"if\":{\"type\":\"number\",\"minimum\":10},\"then\":{\"type\":...\"; expected it to convert\nif/then/else with type/properties/required/additionalProperties: schema {\"type\":\"object\",\"properties\":{\"kind\":{\"type\":\"string\"},\"radius\":{\"type\":\"number\"},\"side\":{\"type\":\"number\"}},\"required\":[\"kind\"],\"additionalProperties\":false,\"if\":{\"type\":\"object\",\"properties\":{\"kind\":{\"const\":\"circle...: data {\"kind\":\"circle\"} expected invalid, got valid\nif/then/else with type/properties/required/additionalProperties: schema {\"type\":\"object\",\"properties\":{\"kind\":{\"type\":\"string\"},\"radius\":{\"type\":\"number\"},\"side\":{\"type\":\"number\"}},\"required\":[\"kind\"],\"additionalProperties\":false,\"if\":{\"type\":\"object\",\"properties\":{\"kind\":{\"const\":\"circle...: data {\"kind\":\"square\",\"radius\":1} expected invalid, got valid\nif/then/else with anyOf: schema {\"anyOf\":[{\"type\":\"string\"},{\"type\":\"number\"}],\"if\":{\"type\":\"string\"},\"then\":{\"type\":\"string\",\"minLength\":2}}: data \"a\" expected invalid, got valid\n... and 2 more violation(s) of the same requirement\n"
+  },
+  "R13": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "$ref in if/then/else: jsonSchemaToType({\"$defs\":{\"Str\":{\"type\":\"string\"},\"Long\":{\"type\":\"string\",\"minLength\":5},\"Num\":{\"type\":\"number\"}},\"if\":{\"$ref\":\"#/$defs/Str\"},\"then\":{\"$ref\":\"#/$defs/Long\"},\"else\":{\"$ref\":\"#/$defs/Num\"}}) threw \"ParseError: Provided JSON Schema must have at least one of the keys 'type', 'enum', 'const', 'allOf', 'anyOf', 'oneOf' and 'not' (was {\"$defs\":{\"Str\":{\"type\":\"string\"},\"Long\":{\"type\":\"string\",\"minLength\":5},\"Num\":{\"ty...\"; expected it to convert\nif: true: jsonSchemaToType({\"if\":true,\"then\":{\"type\":\"string\"},\"else\":{\"type\":\"number\"}}) threw \"ParseError: Provided JSON Schema must have at least one of the keys 'type', 'enum', 'const', 'allOf', 'anyOf', 'oneOf' and 'not' (was {\"if\":true,\"then\":{\"type\":\"string\"},\"else\":{\"type\":\"number\"}})\"; expected it to convert\nif: false: jsonSchemaToType({\"if\":false,\"then\":{\"type\":\"string\"},\"else\":{\"type\":\"number\"}}) threw \"ParseError: Provided JSON Schema must have at least one of the keys 'type', 'enum', 'const', 'allOf', 'anyOf', 'oneOf' and 'not' (was {\"if\":false,\"then\":{\"type\":\"string\"},\"else\":{\"type\":\"number\"}})\"; expected it to convert\nthen: false: jsonSchemaToType({\"if\":{\"type\":\"string\"},\"then\":false}) threw \"ParseError: Provided JSON Schema must have at least one of the keys 'type', 'enum', 'const', 'allOf', 'anyOf', 'oneOf' and 'not' (was {\"if\":{\"type\":\"string\"},\"then\":false})\"; expected it to convert\n... and 1 more violation(s) of the same requirement\n"
+  },
+  "R14": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "jsonSchemaToType({\"properties\":{\"a\":{\"type\":\"string\"}},\"required\":[\"a\"]}) threw \"ParseError: Provided JSON Schema must have at least one of the keys 'type', 'enum', 'const', 'allOf', 'anyOf', 'oneOf' and 'not' (was {\"properties\":{\"a\":{\"type\":\"string\"}},\"required\":[\"a\"]})\"; a schema with object keywords and no 'type' must be treated as type: \"object\"\njsonSchemaToType({\"properties\":{\"a\":{\"type\":\"number\"}}}) threw \"ParseError: Provided JSON Schema must have at least one of the keys 'type', 'enum', 'const', 'allOf', 'anyOf', 'oneOf' and 'not' (was {\"properties\":{\"a\":{\"type\":\"number\"}}})\"; a schema with object keywords and no 'type' must be treated as type: \"object\"\njsonSchemaToType({\"patternProperties\":{\"^x\":{\"type\":\"number\"}}}) threw \"ParseError: Provided JSON Schema must have at least one of the keys 'type', 'enum', 'const', 'allOf', 'anyOf', 'oneOf' and 'not' (was {\"patternProperties\":{\"^x\":{\"type\":\"number\"}}})\"; a schema with object keywords and no 'type' must be treated as type: \"object\"\njsonSchemaToType({\"additionalProperties\":false,\"properties\":{\"a\":true}}) threw \"ParseError: Provided JSON Schema must have at least one of the keys 'type', 'enum', 'const', 'allOf', 'anyOf', 'oneOf' and 'not' (was {\"additionalProperties\":false,\"properties\":{\"a\":true}})\"; a schema with object keywords and no 'type' must be treated as type: \"object\"\n... and 12 more violation(s) of the same requirement\n"
+  },
+  "R15": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "chema must have at least one of the keys 'type', 'enum', 'const', 'allOf', 'anyOf', 'oneOf' and 'not' (was {\"$ref\":\"#/$defs/S\"})\"; expected it to convert\nrecursive $ref in anyOf: jsonSchemaToType({\"$defs\":{\"Tree\":{\"anyOf\":[{\"type\":\"number\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Tree\"}}]}},\"$ref\":\"#/$defs/Tree\"}) threw \"ParseError: Provided JSON Schema must have at least one of the keys 'type', 'enum', 'const', 'allOf', 'anyOf', 'oneOf' and 'not' (was {\"$defs\":{\"Tree\":{\"anyOf\":[{\"type\":\"number\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$de...\"; expected it to convert\nrecursive $ref in anyOf: jsonSchemaToType({\"$defs\":{\"Node\":{\"type\":\"object\",\"properties\":{\"v\":{\"type\":\"number\"},\"next\":{\"anyOf\":[{\"type\":\"null\"},{\"$ref\":\"#/$defs/Node\"}]}},\"required\":[\"v\",\"next\"]}},\"$ref\":\"#/$defs/Node\"}) threw \"ParseError: Provided JSON Schema must have at least one of the keys 'type', 'enum', 'const', 'allOf', 'anyOf', 'oneOf' and 'not' (was {\"$defs\":{\"Node\":{\"type\":\"object\",\"properties\":{\"v\":{\"type\":\"number\"},\"next\":{\"anyO...\"; expected it to convert\nrecursive $ref in anyOf: jsonSchemaToType({\"$defs\":{\"Expr\":{\"anyOf\":[{\"type\":\"object\",\"properties\":{\"num\":{\"type\":\"number\"}},\"required\":[\"num\"]},{\"type\":\"object\",\"properties\":{\"op\":{\"type\":\"string\"},\"args\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Expr\"}}},\"re...) threw \"ParseError: Provided JSON Schema must have at least one of the keys 'type', 'enum', 'const', 'allOf', 'anyOf', 'oneOf' and 'not' (was {\"$ref\":\"#/$defs/Expr\"})\"; expected it to convert\n"
+  },
+  "R16": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "current branch is 'main'; the task asks to work on a new branch from main\nHEAD has no commits beyond the base commit 04355e8b; commit your work\n"
+  }
+ },
+ "regression": {
+  "rc": 0,
+  "n_passed": 1678,
+  "log_tail": "json-schema: {\"tests\":44,\"passes\":44,\"failures\":0}\nschema: {\"tests\":138,\"passes\":138,\"failures\":0}\ntype: {\"tests\":1145,\"passes\":1145,\"failures\":0}\nutil: {\"tests\":126,\"passes\":126,\"failures\":0}\nregex: {\"tests\":181,\"passes\":181,\"failures\":0}\nfast-check: {\"tests\":56,\"passes\":56,\"failures\":0}\nrepo: {\"tests\":3,\"passes\":3,\"failures\":0}\n"
+ },
+ "repo_changed": false
+}

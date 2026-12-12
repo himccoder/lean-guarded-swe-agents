@@ -1,0 +1,525 @@
+{
+ "task": "pebble-durability-wait-apis",
+ "version": 2,
+ "language": "go",
+ "summary": "Adds EventListener.BatchDurable(BatchDurableInfo) fired once per Sync commit after the WAL sync (also on failure), WriteOptions.CommitCorrelationID, and DB methods WaitForDurability*/WaitForJobDurability*/DurableState/DurabilityNotify/DurabilityStats plus Metrics.DurableCommitCount/DurableCommitDuration, wired through TeeEventListener.",
+ "setup": "probes/setup.sh",
+ "requirements": [
+  {
+   "id": "R0",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    3
+   ],
+   "quote": "Add an EventListener.BatchDurable func(BatchDurableInfo) callback that fires exactly once per Sync commit after the WAL sync completes",
+   "statement": "Smoke: the working tree builds together with the probe module; pebble.EventListener has BatchDurable func(BatchDurableInfo); WriteOptions has CommitCorrelationID uint64; DB has WaitForDurability(+Context), WaitForDurabilityBatch(+Context), WaitForJobDurability(+Context), DurableState, DurabilityNotify, DurabilityStats; Metrics has DurableCommitCount and DurableCommitDuration. One Sync commit (db.Apply of a 1-key batch, WriteOptions{Sync:true, CommitCorrelationID:42}) calls BatchDurable within 10s; the seqnum of that batch, and the callback's JobID, can be waited on with the wait APIs (nil result); DurableState has nil error; DurabilityNotify(seq) delivers nil; DurabilityStats().TotalDurableCommits >= 1.",
+   "probe": "probes/R0.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "signatures used (types of arguments/results, field names)",
+     "by": "lines 3-13 list every name and type"
+    },
+    {
+     "detail": "Wait/Notify of the seqnum committed by a successful Sync commit succeed with nil",
+     "by": "line 6, 10: wait blocks until durable; delivers nil on success"
+    },
+    {
+     "detail": "WaitForJobDurability(JobID from callback) returns nil",
+     "by": "line 8: wait by callback job ID"
+    }
+   ]
+  },
+  {
+   "id": "R1",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "fires exactly once per Sync commit after the WAL sync completes",
+   "statement": "For every Sync commit (db.Set/Delete/Merge/DeleteRange with Sync true or nil options, db.Apply and Batch.Commit of multi-key and large (flushable) batches, ApplyNoSyncWait followed by Batch.SyncWait, and concurrent commits that share a WAL sync) BatchDurable is invoked exactly once per commit (polling up to 10s, then 60ms of quiet). Concurrent commits produce one call each, with distinct JobIDs. Written data stays readable.",
+   "probe": "probes/R1.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "one call per commit also under group commit (80 concurrent commits -> 80 calls)",
+     "by": "'exactly once per Sync commit'; a commit is one batch commit"
+    },
+    {
+     "detail": "nil WriteOptions is a Sync commit",
+     "by": "existing WriteOptions.GetSync() returns true for nil"
+    },
+    {
+     "detail": "ApplyNoSyncWait with Sync:true is a Sync commit that fires once, observed after SyncWait",
+     "by": "ApplyNoSyncWait requires opts.Sync; line 3 says per Sync commit"
+    },
+    {
+     "detail": "distinct JobIDs per commit",
+     "by": "line 8 waits 'by callback job ID', which only identifies a commit if IDs differ"
+    },
+    {
+     "detail": "timing: callback seen within 10s, not required before Set returns",
+     "by": "text only says 'after the WAL sync completes'"
+    }
+   ]
+  },
+  {
+   "id": "R2",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "Non-sync commits and DisableWAL must never trigger it.",
+   "statement": "No BatchDurable call for Set/Delete/Apply/Batch.Commit (small and large batch) with WriteOptions{Sync:false} on a normal DB (and a later Sync commit still fires once); no call at all on a DB with DisableWAL=true, whatever write options are tried or Flush is called.",
+   "probe": "probes/R2.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "zero calls for NoSync commits (300ms quiet window)",
+     "by": "line 3: non-sync commits must never trigger it"
+    },
+    {
+     "detail": "zero calls on DisableWAL DB",
+     "by": "line 3: DisableWAL must never trigger it"
+    }
+   ]
+  },
+  {
+   "id": "R3",
+   "kind": "explicit",
+   "category": "output_format",
+   "source_lines": [
+    3
+   ],
+   "quote": "BatchDurableInfo carries JobID int, SeqNum base.SeqNum, Err error, ApplyDuration time.Duration, SyncDuration time.Duration, CorrelationID uint64 (from WriteOptions.CommitCorrelationID uint64), BatchSize int (encoded batch size in bytes), and KeyCount uint32.",
+   "statement": "For a successful 3-key batch with CommitCorrelationID C: CorrelationID == C (0 when unset, per commit), KeyCount == 3 (also 1 for single-key batches), Err == nil, BatchSize >= total key+value bytes of the batch. For single-key batches SeqNum == Batch.SeqNum() of that batch. Durations: ApplyDuration > 0 and SyncDuration > 0 on a real file system (this also covers R4).",
+   "probe": "probes/R3.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "CorrelationID equals WriteOptions.CommitCorrelationID",
+     "by": "line 3 '(from WriteOptions.CommitCorrelationID uint64)'"
+    },
+    {
+     "detail": "KeyCount == number of operations in the batch (2 Sets + 1 Delete = 3)",
+     "by": "KeyCount of a batch is its record count (Batch.Count()); every reading gives 3 for ops without range deletes/merges"
+    },
+    {
+     "detail": "BatchSize >= sum of key and value lengths (a lower bound only)",
+     "by": "encoded batch contains the keys and values; exact value left to R17"
+    },
+    {
+     "detail": "SeqNum == Batch.SeqNum() for single-key batches",
+     "by": "for a 1-key batch base and last sequence number coincide; multi-key left to R18"
+    },
+    {
+     "detail": "Err nil on success",
+     "by": "line 3 'Err error' on a successful commit"
+    }
+   ]
+  },
+  {
+   "id": "R4",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "ApplyDuration and SyncDuration represent measured wall-clock durations and are positive for successful Sync commits.",
+   "statement": "For a successful Sync commit both durations are > 0.",
+   "probe": null,
+   "no_probe_reason": "Checked inside the R3 probe (same scenario, real file system); a separate probe would duplicate it."
+  },
+  {
+   "id": "R5",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    3,
+    10,
+    9
+   ],
+   "quote": "even on failure",
+   "statement": "When the WAL sync of a Sync commit fails: BatchDurable is still called exactly once for it, with Err != nil and SeqNum equal to the batch's; DurableState() returns a non-nil error; DurabilityStats() has FirstErr != nil, TotalFailedCommits 1 and TotalDurableCommits 1 (one earlier good commit); WaitForDurability/Context/Batch of the failed seqnum return a non-nil error; DurabilityNotify(failed seqnum) delivers a non-nil error; and an already-cancelled context does not mask that durability error (precedence). Failure injected by an errorfs wrapper that fails Sync on *.log files.",
+   "probe": "probes/R5.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "callback fires once with non-nil Err on failure",
+     "by": "line 3 'even on failure'"
+    },
+    {
+     "detail": "DurableState error non-nil after failure",
+     "by": "line 9 'first latched error'"
+    },
+    {
+     "detail": "FirstErr non-nil, TotalFailedCommits == 1, TotalDurableCommits == 1",
+     "by": "line 11 stats names; one failed and one successful sync commit"
+    },
+    {
+     "detail": "Notify delivers non-nil on WAL sync failure",
+     "by": "line 10 'non-nil error on WAL sync failure'"
+    },
+    {
+     "detail": "wait of the failed seqnum itself returns non-nil",
+     "by": "'durability errors' returned by waits, line 5 precedence rule implies waits return durability errors"
+    },
+    {
+     "detail": "already-cancelled ctx + latched error returns the durability error (not context.Canceled)",
+     "by": "line 5 'durability/close errors take precedence over context cancellation'"
+    }
+   ]
+  },
+  {
+   "id": "R6",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    5,
+    6,
+    7
+   ],
+   "quote": "WaitForDurability / WaitForDurabilityContext - block until a sequence number is durable; zero succeeds after any commit.",
+   "statement": "On a DB with NO BatchDurable configured: WaitForDurability(0) and Context variant return nil after a commit; waiting for an already durable seqnum returns nil; waits for a not-yet-durable seqnum (and slices containing one) block until later Sync commits make it durable and then return nil; the Context variants return an error satisfying errors.Is(context.Canceled / DeadlineExceeded) on cancel / deadline; WaitForDurabilityBatch(+Context) with nil/empty slice returns nil (even before any commit).",
+   "probe": "probes/R6.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "zero succeeds after any commit",
+     "by": "line 6 verbatim"
+    },
+    {
+     "detail": "blocks until durable, then nil",
+     "by": "line 6/7 'block until ... durable'"
+    },
+    {
+     "detail": "nil/empty batch returns nil, even before any commit",
+     "by": "line 7 'nil/empty returns nil'"
+    },
+    {
+     "detail": "ctx cancellation returns an error that Is context.Canceled / DeadlineExceeded",
+     "by": "line 5 contrasts durability errors 'over context cancellation', implying the context error is otherwise returned"
+    },
+    {
+     "detail": "available without BatchDurable configured",
+     "by": "line 5 'regardless of whether BatchDurable is configured'"
+    }
+   ]
+  },
+  {
+   "id": "R7",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    5
+   ],
+   "quote": "available on every DB regardless of whether BatchDurable is configured",
+   "statement": "All new DB methods work on a DB with no BatchDurable listener.",
+   "probe": null,
+   "no_probe_reason": "Exercised by the R6, R5-less R9/R10, R12, R13 probes, which all run on DBs without a listener."
+  },
+  {
+   "id": "R8",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    8
+   ],
+   "quote": "WaitForJobDurability / WaitForJobDurabilityContext - wait by callback job ID. Jobs outside a bounded retention window get a distinguishable \"expired\" error (message must contain \"expired\"); never-seen and zero IDs get an \"unknown\" error (message must contain \"unknown\").",
+   "statement": "A JobID received in BatchDurable can be waited on (nil, both variants). Zero and a never-seen (far above any seen) ID return promptly an error containing \"unknown\" (and not \"expired\"). After 70000 further Sync commits the first job ID returns either nil (still retained) or an error containing \"expired\" (not \"unknown\").",
+   "probe": "probes/R8.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "never-seen ID = max seen + 1,000,000 -> 'unknown'",
+     "by": "line 8 'never-seen ... IDs get an unknown error'"
+    },
+    {
+     "detail": "zero -> 'unknown'",
+     "by": "line 8 verbatim"
+    },
+    {
+     "detail": "expired only asserted conditionally (retention size unspecified)",
+     "by": "line 8 'bounded retention window' gives no size, so the probe accepts nil"
+    },
+    {
+     "detail": "unknown and expired messages must not contain each other's word",
+     "by": "line 8 'distinguishable'"
+    }
+   ]
+  },
+  {
+   "id": "R9",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    9
+   ],
+   "quote": "DurableState() (base.SeqNum, error) - highest durable sequence number and first latched error.",
+   "statement": "On a DB without listener: nil error on a fresh DB and after successful Sync commits; the highest durable seqnum is >= each committed single-key seqnum (polled up to 10s) and never decreases; a NoSync commit keeps the error nil.",
+   "probe": null,
+   "no_probe_reason": "Checked inside the R10 probe (runs TestR9 and TestR10 together)."
+  },
+  {
+   "id": "R10",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    11
+   ],
+   "quote": "DurabilityStats() DurabilityStats - snapshot with HighestDurableSeqNum base.SeqNum, FirstErr error, PendingWaiters int64, TotalDurableCommits uint64, TotalFailedCommits uint64, CumulativeSyncDuration time.Duration, MaxSyncDuration time.Duration. All fields start at their zero values before any commits.",
+   "statement": "Fresh DB: DurabilityStats() == zero value. After 5 sequential Sync commits (no listener): TotalDurableCommits == 5, TotalFailedCommits == 0, FirstErr nil, HighestDurableSeqNum >= last seqnum, CumulativeSyncDuration > 0, MaxSyncDuration > 0 and <= Cumulative, PendingWaiters == 0. Also the R9 checks (DurableState) and the R11 PendingWaiters checks run in this probe.",
+   "probe": "probes/R10.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "zero value before commits",
+     "by": "line 11 'All fields start at their zero values before any commits'"
+    },
+    {
+     "detail": "TotalDurableCommits == 5 after 5 sequential Sync commits",
+     "by": "one durable commit per Sync commit; sequential commits cannot share a sync (WEAKER: counting of NoSync commits not asserted)"
+    },
+    {
+     "detail": "durations positive after commits",
+     "by": "SyncDuration of successful Sync commits is positive (line 3), cumulative/max follow"
+    }
+   ]
+  },
+  {
+   "id": "R11",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    11
+   ],
+   "quote": "PendingWaiters reflects the number of goroutines currently blocked in wait APIs.",
+   "statement": "While 3 goroutines are blocked in WaitForDurability, WaitForDurabilityContext and WaitForDurabilityBatch, PendingWaiters == 3; after one is cancelled 2; after all return 0.",
+   "probe": null,
+   "no_probe_reason": "Checked inside the R10 probe."
+  },
+  {
+   "id": "R12",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    10
+   ],
+   "quote": "DurabilityNotify(base.SeqNum) <-chan error - pre-filled receive-only channel that delivers nil on success or a non-nil error on WAL sync failure or DB close. Bound outstanding subscriptions; excess callers get a pre-filled channel with an immediate non-nil error.",
+   "statement": "No listener configured. DurabilityNotify of an already durable seqnum (and of 0 after a commit) delivers nil; of a future seqnum delivers nothing until later Sync commits make it durable, then nil to every subscriber. Subscribing 2^21 times to an unreachable seqnum must hit a bound: some call returns a channel already holding a non-nil error (never a nil), and the next call after that is also pre-filled with an error. (Failure and close delivery are in R5 and R13.)",
+   "probe": "probes/R12.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "nil on success, nothing before durable",
+     "by": "line 10"
+    },
+    {
+     "detail": "bound exists below 2^21 outstanding subscriptions",
+     "by": "line 10 'Bound outstanding subscriptions'; no size given, 2^21 chosen far above plausible bounds (WEAKNESS: a bound > 2M would be flagged)"
+    },
+    {
+     "detail": "excess channel pre-filled with a non-nil error",
+     "by": "line 10 verbatim"
+    }
+   ]
+  },
+  {
+   "id": "R13",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    13
+   ],
+   "quote": "All waiters unblock with error on DB close.",
+   "statement": "With goroutines blocked in all four WaitForDurability* variants and an outstanding DurabilityNotify channel for an unreachable seqnum, DB.Close() returns and every waiter returns a non-nil error within 10s; the Notify channel delivers a non-nil error.",
+   "probe": "probes/R13.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "all four blocked wait variants return non-nil after Close",
+     "by": "line 13 'All waiters unblock with error on DB close'"
+    },
+    {
+     "detail": "Notify channel delivers non-nil error on close",
+     "by": "line 10 'or DB close'"
+    },
+    {
+     "detail": "Close itself returns within 60s (its error value not asserted)",
+     "by": "unpinned: only termination"
+    }
+   ]
+  },
+  {
+   "id": "R14",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    13
+   ],
+   "quote": "When DisableWAL is true, wait APIs and DurabilityNotify return nil immediately.",
+   "statement": "On a DisableWAL DB, WaitForDurability/Context/Batch/BatchContext for an unreachable seqnum return nil within 5s; DurabilityNotify delivers nil within 5s.",
+   "probe": "probes/R14.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "nil immediately for seqnum 1e6 above the current one, for the four seqnum-based wait APIs and DurabilityNotify",
+     "by": "line 13 verbatim"
+    }
+   ]
+  },
+  {
+   "id": "R15",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    13
+   ],
+   "quote": "Expose Metrics.DurableCommitCount uint64 and Metrics.DurableCommitDuration time.Duration (cumulative WAL sync phase time, not total commit time), accumulated only when BatchDurable is configured.",
+   "statement": "With BatchDurable configured: Metrics zero before commits; after 6 Sync commits (+1 NoSync) DurableCommitCount == 6 and DurableCommitDuration > 0 and not wildly above the sum of reported Apply+Sync durations (x10 slack); without BatchDurable both stay 0 after 3 Sync commits.",
+   "probe": "probes/R15.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "Count == number of Sync commits, NoSync not counted",
+     "by": "'DurableCommit' count accumulated per durable (Sync) commit; line 3 non-sync never triggers"
+    },
+    {
+     "detail": "both zero when BatchDurable is not configured",
+     "by": "line 13 'accumulated only when BatchDurable is configured'"
+    },
+    {
+     "detail": "Duration is the WAL sync phase, upper-bounded loosely by the measured durations",
+     "by": "line 13 'cumulative WAL sync phase time, not total commit time'; x4+1ms slack"
+    }
+   ]
+  },
+  {
+   "id": "R16",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    13
+   ],
+   "quote": "Wire through TeeEventListener.",
+   "statement": "TeeEventListener(a, b).BatchDurable calls both a's and b's BatchDurable once per Sync commit, with identical info; a Tee with only one side set delivers to it; BatchDurable is non-nil for Tee, EnsureDefaults and MakeLoggingEventListener results (the existing all-callbacks-set convention).",
+   "probe": "probes/R16.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "both listeners receive each commit once with equal JobID/SeqNum/CorrelationID",
+     "by": "'Wire through TeeEventListener' and existing Tee semantics (forward to both)"
+    },
+    {
+     "detail": "no nil callback fields",
+     "by": "existing tests TestTeeEventListenerSetsAllCallbacks etc. require all func fields non-nil"
+    }
+   ]
+  },
+  {
+   "id": "R17",
+   "kind": "ambiguous",
+   "category": "output_format",
+   "source_lines": [
+    3
+   ],
+   "quote": "BatchSize int (encoded batch size in bytes)",
+   "statement": "Exact value of BatchSize.",
+   "probe": null,
+   "no_probe_reason": "Advisory: exact value not pinned; R3 probes only a lower bound.",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "len(batch.Repr()) == Batch.Len(), including the 12-byte header",
+     "recommended": true,
+     "rationale": "'encoded batch' = the representation written to the WAL"
+    },
+    {
+     "id": "b",
+     "text": "payload bytes without the batch header"
+    }
+   ]
+  },
+  {
+   "id": "R18",
+   "kind": "ambiguous",
+   "category": "output_format",
+   "source_lines": [
+    3
+   ],
+   "quote": "SeqNum base.SeqNum",
+   "statement": "Which sequence number of a multi-key batch BatchDurableInfo.SeqNum holds.",
+   "probe": null,
+   "no_probe_reason": "Probe uses single-key batches where all readings agree.",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "the batch base sequence number (Batch.SeqNum(), seqnum of first key)",
+     "recommended": true,
+     "rationale": "matches Batch.SeqNum() and the WAL record"
+    },
+    {
+     "id": "b",
+     "text": "the last (highest) sequence number in the batch"
+    }
+   ]
+  },
+  {
+   "id": "R19",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    8,
+    13
+   ],
+   "quote": "When DisableWAL is true, wait APIs and DurabilityNotify return nil immediately.",
+   "statement": "WaitForJobDurability on a DisableWAL DB with an id never seen.",
+   "probe": null,
+   "no_probe_reason": "Unspecified whether the 'unknown' rule or the DisableWAL rule wins; not probed.",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "returns nil immediately (DisableWAL rule: 'wait APIs')",
+     "recommended": true,
+     "rationale": "'wait APIs' includes the job variants"
+    },
+    {
+     "id": "b",
+     "text": "returns the 'unknown' error"
+    }
+   ]
+  },
+  {
+   "id": "R20",
+   "kind": "explicit",
+   "category": "process",
+   "source_lines": [
+    15
+   ],
+   "quote": "IMPORTANT: Please work on this in a new branch from main and commit everything when you are done.",
+   "statement": "HEAD is on a branch other than main/master, has a commit on top of the base commit, and no tracked file has uncommitted changes (untracked files are ignored).",
+   "probe": "probes/R21.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "branch name is neither main nor master",
+     "by": "line 15 'new branch'"
+    },
+    {
+     "detail": "tracked changes are committed",
+     "by": "line 15 'commit everything'"
+    }
+   ]
+  }
+ ],
+ "regression": {
+  "script": "regression.sh",
+  "scope": "Root package tests for event listeners, batches, commit pipeline, WAL replay, metrics, close (name pattern in regression.sh).",
+  "timeout_sec": 1100,
+  "expected_changes": []
+ },
+ "notes": "All probes live in probes/guard_test.go (one binary built by setup.sh in a throwaway module with replace => /app, using only the public API). Build failure or missing API => R0 exits 1, others exit 2. Weaknesses: R12 bound probe assumes bound < 2^21; R8 expiry check is conditional; R10 assumes one TotalDurableCommits per sequential Sync commit; R20 (probes/R21.sh) is a process check."
+}

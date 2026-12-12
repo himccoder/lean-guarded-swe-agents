@@ -1,0 +1,90 @@
+{
+ "container_rc": 0,
+ "setup": null,
+ "probes": {
+  "R1": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "BrokerState has no `queue_properties` dict attribute\n"
+  },
+  "R2": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "unexpected AttributeError: 'Queue' object has no attribute 'has_dead_letter_exchange' (at r2.py:7)\n"
+  },
+  "R3": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "prepare_queue_arguments(...) wrong values (key: observed) {'x-dead-letter-exchange': None, 'x-dead-letter-routing-key': None, 'x-message-ttl': None, 'x-max-length': None, 'x-max-length-bytes': None, 'x-expires': None, 'x-max-priority': None}; expected {'x-dead-letter-exchange': 'dlx', 'x-dead-letter-routing-key': 'k', 'x-message-ttl': 1500, 'x-max-length': 5, 'x-max-length-bytes': 1000, 'x-expires': 30000, 'x-max-priority': 3}\n"
+  },
+  "R4": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "prepare_message with properties expiration='5000' must store numeric properties['x-expires-at']; got None and None\n"
+  },
+  "R5": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "direct exchange, x-max-length=2: queue holds 3 messages after publishing m3\n"
+  },
+  "R6": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "basic_get should skip the two expired messages A,B and return C; got 'A'\n"
+  },
+  "R7": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "unexpected AttributeError: 'Channel' object has no attribute 'message_ttl_remaining' (at lib.py:86)\n"
+  },
+  "R8": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "reject(requeue=False) on a queue with x-dead-letter-exchange must route the message to the DLX (queue bound with the original routing key 'orig-rk'); DLX queue got None\n"
+  },
+  "R9": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "unexpected AttributeError: 'Channel' object has no attribute 'dead_letter' (at lib.py:111)\n"
+  },
+  "R10": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "rejected message was not dead-lettered to the next queue\n"
+  },
+  "R11": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "unexpected AttributeError: 'QoS' object has no attribute 'redelivery_count' (at r11.py:6)\n"
+  },
+  "R12": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "a message rejected through a chain q0 -> q1 -> q2 -> q3 of dead-letter queues (default settings) should end in q3; it was seen in ['h0-0ce8df62'] and is not in q3\n"
+  },
+  "R13": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": ""
+  }
+ },
+ "regression": {
+  "rc": 0,
+  "n_passed": 381,
+  "log_tail": ""
+ },
+ "repo_changed": false
+}

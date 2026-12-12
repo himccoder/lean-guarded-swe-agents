@@ -1,0 +1,254 @@
+package blob
+
+import (
+	stdctx "context"
+	"fmt"
+	"errors"
+	"net/url"
+	"strings"
+	"sync"
+	"testing"
+
+	"github.com/goreleaser/goreleaser/v2/pkg/context"
+	gcblob "gocloud.dev/blob"
+	"gocloud.dev/blob/driver"
+	"gocloud.dev/gcerrors"
+)
+
+type gTmp struct{}
+
+func (gTmp) Error() string   { return "guard temporary" }
+func (gTmp) Temporary() bool { return true }
+
+type gTO struct{}
+
+func (gTO) Error() string { return "guard timeout" }
+func (gTO) Timeout() bool { return true }
+
+type gNo struct{}
+
+func (gNo) Error() string   { return "guard not transient" }
+func (gNo) Temporary() bool { return false }
+func (gNo) Timeout() bool   { return false }
+
+var gScn struct {
+	mu       sync.Mutex
+	openErrs []error
+	opens    int
+	plan     map[string][]error // key -> errors for successive writer closes (nil = success)
+	writes   map[string][]string
+}
+
+func gReset() {
+	gScn.mu.Lock()
+	defer gScn.mu.Unlock()
+	gScn.openErrs = nil
+	gScn.opens = 0
+	gScn.plan = map[string][]error{}
+	gScn.writes = map[string][]string{}
+}
+
+type gOpener struct{}
+
+func (gOpener) OpenBucketURL(ctx stdctx.Context, u *url.URL) (*gcblob.Bucket, error) {
+	gScn.mu.Lock()
+	defer gScn.mu.Unlock()
+	gScn.opens++
+	if len(gScn.openErrs) > 0 {
+		e := gScn.openErrs[0]
+		gScn.openErrs = gScn.openErrs[1:]
+		if e != nil {
+			return nil, e
+		}
+	}
+	return gcblob.NewBucket(&gDrv{}), nil
+}
+
+type gDrv struct{ driver.Bucket }
+
+func (*gDrv) ErrorCode(err error) gcerrors.ErrorCode { return gcerrors.Unknown }
+func (*gDrv) Close() error                          { return nil }
+func (*gDrv) NewTypedWriter(ctx stdctx.Context, key, ct string, o *driver.WriterOptions) (driver.Writer, error) {
+	return &gW{key: key}, nil
+}
+
+type gW struct {
+	key    string
+	buf    []byte
+	closed bool
+}
+
+func (w *gW) Write(b []byte) (int, error) { w.buf = append(w.buf, b...); return len(b), nil }
+func (w *gW) Close() error {
+	if w.closed {
+		return nil
+	}
+	w.closed = true
+	gScn.mu.Lock()
+	defer gScn.mu.Unlock()
+	gScn.writes[w.key] = append(gScn.writes[w.key], string(w.buf))
+	if q := gScn.plan[w.key]; len(q) > 0 {
+		gScn.plan[w.key] = q[1:]
+		return q[0]
+	}
+	return nil
+}
+
+func init() { gcblob.DefaultURLMux().RegisterBucket("guard", gOpener{}) }
+
+func gBlobYAML(retry, extra string) string {
+	return "version: 2\nproject_name: proj\nblobs:\n  - provider: guard\n    bucket: \"{{ .ProjectName }}-bkt\"\n    directory: rel\n    " + retry + "\n" + extra
+}
+
+func gPublish(ctx *context.Context) error { return (Pipe{}).Publish(ctx) }
+
+func gBlobCtx(t *testing.T, yml string) *context.Context {
+	gReset()
+	return gCtx(t, t.Context(), yml)
+}
+
+const gBR = "retry: {attempts: 5, delay: 1ms, max_delay: 5ms}"
+
+func gEntryChecks(t *testing.T, es []map[string]any) {
+	t.Helper()
+	for _, e := range es {
+		if gStr(e, "publisher") != "blob" || gStr(e, "instance") != "guard://proj-bkt" {
+			gFail(t, "blobs: entry must have publisher \"blob\" and instance \"guard://proj-bkt\"; observed %s", gDesc([]map[string]any{e}))
+		}
+		if !strings.HasSuffix(gStr(e, "target"), "rel/a.tar.gz") && !strings.HasSuffix(gStr(e, "target"), "rel/e.txt") {
+			gFail(t, "blobs: entry target must be the final object path (rel/a.tar.gz or rel/e.txt), observed %q", gStr(e, "target"))
+		}
+	}
+}
+
+func TestGuard_R0(t *testing.T) {
+	ctx := gBlobCtx(t, gBlobYAML(gBR, ""))
+	gAddArchive(ctx, "a.tar.gz", gFile(t, "a.tar.gz", "hello"))
+	gScn.plan["rel/a.tar.gz"] = []error{gTmp{}, nil}
+	if err := gPublish(ctx); err != nil {
+		gFail(t, "blobs with retry {attempts: 5}: first write failed with a Temporary() error, expected a retry and success; Publish returned: %v", err)
+	}
+	if es, _ := gAttempts(ctx); len(es) == 0 {
+		gFail(t, "blobs: no extra.publish_attempts entries found (looked at ctx.Extra and artifact extras)")
+	}
+}
+
+func TestGuard_Transient(t *testing.T) {
+	big := strings.Repeat("0123456789abcdef", 8192)
+	ctx := gBlobCtx(t, gBlobYAML(gBR, ""))
+	gAddArchive(ctx, "a.tar.gz", gFile(t, "a.tar.gz", big))
+	gScn.openErrs = []error{gTmp{}, gTO{}, nil}
+	gScn.plan["rel/a.tar.gz"] = []error{gTO{}, gTmp{}, nil}
+	if err := gPublish(ctx); err != nil {
+		gFail(t, "blobs: open failing with Temporary()/Timeout() errors then upload failing with Timeout()/Temporary() errors, attempts=5: expected success, got %v (opens=%d)", err, gScn.opens)
+	}
+	if gScn.opens != 3 {
+		gFail(t, "blobs: bucket open should be retried twice (3 opens in total), observed %d", gScn.opens)
+	}
+	ws := gScn.writes["rel/a.tar.gz"]
+	if len(ws) != 3 {
+		gFail(t, "blobs: upload should be attempted 3 times, observed %d", len(ws))
+	}
+	for i, w := range ws {
+		if w != big {
+			gFail(t, "blobs: upload attempt %d must resend the full content (%d bytes), observed %d bytes", i+1, len(big), len(w))
+		}
+	}
+}
+
+func TestGuard_Audit(t *testing.T) {
+	ef := gLocalFile(t, "e.txt", "extra")
+	ctx := gBlobCtx(t, gBlobYAML(gBR, "    extra_files:\n      - glob: "+ef+"\n"))
+	gAddArchive(ctx, "a.tar.gz", gFile(t, "a.tar.gz", "hello"))
+	gScn.openErrs = []error{gTmp{}, nil}
+	gScn.plan["rel/a.tar.gz"] = []error{gTO{}, gTmp{}, nil}
+	gScn.plan["rel/e.txt"] = []error{gTmp{}, nil}
+	if err := gPublish(ctx); err != nil {
+		gSkip(t, "publish failed: %v", err)
+	}
+	es, where := gAttempts(ctx)
+	if len(es) != 5 {
+		gFail(t, "blobs: expected 5 publish_attempts entries (a.tar.gz: 2 failures + success, e.txt: 1 failure + success; bucket-open retries are not recorded), observed %d: %s", len(es), gDesc(es))
+	}
+	gEntryChecks(t, es)
+	if where == "ctx.Extra" {
+		gCheckSorted(t, es)
+	}
+	want := map[string]bool{"rel/a.tar.gz|1|failure": true, "rel/a.tar.gz|2|failure": true, "rel/a.tar.gz|3|success": true, "rel/e.txt|1|failure": true, "rel/e.txt|2|success": true}
+	for _, e := range es {
+		tg := gStr(e, "target")
+		tg = tg[strings.Index(tg, "rel/"):]
+		k := tg + "|" + itoa(gNum(e, "attempt")) + "|" + gStr(e, "status")
+		if !want[k] {
+			gFail(t, "blobs: unexpected entry %s; observed: %s", k, gDesc(es))
+		}
+		delete(want, k)
+		if gStr(e, "status") == "failure" && gStr(e, "error") == "" {
+			gFail(t, "blobs: failure entry must carry an error: %s", k)
+		}
+		if gStr(e, "status") == "success" && gStr(e, "error") != "" {
+			gFail(t, "blobs: success entry must omit error: %s", k)
+		}
+	}
+	if len(want) != 0 {
+		gFail(t, "blobs: missing attempt entries %v; observed: %s", want, gDesc(es))
+	}
+}
+
+func itoa(i int) string { return fmt.Sprint(i) }
+
+func TestGuard_NonTransient(t *testing.T) {
+	for name, e := range map[string]error{"plain": errors.New("boom"), "Temporary()==false and Timeout()==false": gNo{}} {
+		ctx := gBlobCtx(t, gBlobYAML(gBR, ""))
+		gAddArchive(ctx, "a.tar.gz", gFile(t, "a.tar.gz", "hello"))
+		gScn.plan["rel/a.tar.gz"] = []error{e, nil}
+		err := gPublish(ctx)
+		if err == nil || len(gScn.writes["rel/a.tar.gz"]) != 1 {
+			gFail(t, "blobs: upload error that is %s must not be retried; expected an error after 1 attempt, observed %d attempts, err=%v", name, len(gScn.writes["rel/a.tar.gz"]), err)
+		}
+		if es, _ := gAttempts(ctx); len(es) != 1 || gStr(es[0], "status") != "failure" || gStr(es[0], "error") == "" || gNum(es[0], "attempt") != 1 {
+			gFail(t, "blobs: a single failed upload attempt must be recorded as attempt 1, status failure with an error; observed %s", gDesc(es))
+		}
+		ctx = gBlobCtx(t, gBlobYAML(gBR, ""))
+		gAddArchive(ctx, "a.tar.gz", gFile(t, "a.tar.gz", "hello"))
+		gScn.openErrs = []error{e, nil}
+		err = gPublish(ctx)
+		if err == nil || gScn.opens != 1 {
+			gFail(t, "blobs: bucket-open error that is %s must not be retried; expected an error after 1 open, observed %d opens, err=%v", name, gScn.opens, err)
+		}
+	}
+}
+
+func TestGuard_Exhaust(t *testing.T) {
+	ctx := gBlobCtx(t, gBlobYAML("retry: {attempts: 3, delay: 1ms, max_delay: 5ms}", ""))
+	gAddArchive(ctx, "a.tar.gz", gFile(t, "a.tar.gz", "hello"))
+	gScn.plan["rel/a.tar.gz"] = []error{gTmp{}, gTmp{}, gTmp{}, gTmp{}, gTmp{}, gTmp{}}
+	err := gPublish(ctx)
+	n := len(gScn.writes["rel/a.tar.gz"])
+	if err == nil || n < 2 || n > 4 {
+		gFail(t, "blobs: upload always failing with Temporary() and attempts=3: expected an error after about 3 attempts, observed %d attempts, err=%v", n, err)
+	}
+	es, _ := gAttempts(ctx)
+	if len(es) != n {
+		gFail(t, "blobs: every upload attempt must be recorded: %d attempts, %d entries: %s", n, len(es), gDesc(es))
+	}
+	for i, e := range es {
+		if gStr(e, "status") != "failure" || gNum(e, "attempt") != i+1 || gStr(e, "error") == "" {
+			gFail(t, "blobs: entry %d should be attempt %d, failure with an error; observed %s", i, i+1, gDesc([]map[string]any{e}))
+		}
+	}
+}
+
+func TestGuard_NoRetry(t *testing.T) {
+	ctx := gBlobCtx(t, gBlobYAML("", ""))
+	gAddArchive(ctx, "a.tar.gz", gFile(t, "a.tar.gz", "hello"))
+	if err := gPublish(ctx); err != nil || len(gScn.writes["rel/a.tar.gz"]) != 1 || gScn.writes["rel/a.tar.gz"][0] != "hello" {
+		gFail(t, "blobs without a retry object: a successful upload must write rel/a.tar.gz once with the file content; err=%v writes=%v", err, gScn.writes)
+	}
+	ctx = gBlobCtx(t, gBlobYAML("", ""))
+	gAddArchive(ctx, "a.tar.gz", gFile(t, "a.tar.gz", "hello"))
+	gScn.plan["rel/a.tar.gz"] = []error{errors.New("boom")}
+	if err := gPublish(ctx); err == nil || len(gScn.writes["rel/a.tar.gz"]) != 1 {
+		gFail(t, "blobs without a retry object: a non-transient upload error must fail after 1 attempt; err=%v attempts=%d", err, len(gScn.writes["rel/a.tar.gz"]))
+	}
+}

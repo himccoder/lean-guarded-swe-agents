@@ -1,0 +1,312 @@
+{
+ "task": "anko-default-function-arguments",
+ "version": 2,
+ "language": "go",
+ "summary": "The Anko scripting language gains default parameter values: `func f(a, b = a * 2, c...)`. Defaults for omitted trailing args are evaluated at call time, left to right, in the function's scope. Invalid orderings (a non-default fixed parameter after a defaulted one; a variadic with a default) fail to parse with `invalid default argument declaration`. Public interface: the Anko language itself (parser.ParseSrc, vm.Execute, the anko CLI).",
+ "setup": "probes/setup.sh",
+ "requirements": [
+  {
+   "id": "R0",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    1
+   ],
+   "quote": "Add support for default argument values written as `name = expression` in function parameter lists.",
+   "statement": "Parameter lists of function expressions accept `name = expression`. `func f(a, b = 2) { return a + b }` parses, f(1) returns 3 and f(1, 5) returns 6. Exit 1 if the syntax does not parse or the simplest call fails.",
+   "pinned": [
+    {
+     "detail": "f(1)=3, f(1,5)=6",
+     "by": "line 1 and 3: b defaults to 2 when omitted, explicit argument otherwise"
+    }
+   ],
+   "probe": "probes/R0.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R1",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "When a call omits one or more trailing arguments, the missing parameters should be assigned their declared default values.",
+   "statement": "Named functions, anonymous function values and immediately-invoked function literals with defaulted trailing parameters, called with 0..n of the defaulted arguments omitted, bind each omitted parameter to its default and each supplied one to the argument.",
+   "pinned": [
+    {
+     "detail": "omitted trailing params take their defaults; supplied ones keep supplied values",
+     "by": "line 3: 'omits one or more trailing arguments, missing parameters assigned declared defaults'"
+    },
+    {
+     "detail": "all-defaulted function may be called with no arguments",
+     "by": "every param has a default, so omitting all trailing args is covered by line 3"
+    }
+   ],
+   "probe": "probes/R1.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R2",
+   "kind": "implied",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "When a call omits one or more trailing arguments, the missing parameters should be assigned their declared default values.",
+   "statement": "A default applies only to omitted arguments: explicitly passed 0, false and nil are bound as given, not replaced by the default (nil is a supplied argument, not an omitted one).",
+   "pinned": [
+    {
+     "detail": "f(1, 0) gives b=0; f(1,false) gives b=false; g(1,nil) gives b==nil",
+     "by": "line 3: defaults are assigned to 'missing' parameters; a passed value, including nil/0/false, is not missing"
+    }
+   ],
+   "probe": "probes/R2.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R3",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "Default expressions must be evaluated at call time",
+   "statement": "Defaults are evaluated on each call, not at definition: a default naming a global sees the global's value at call time; a default calling a counter function is not called at definition and yields a fresh value per call; a default referencing an undefined variable does not fail at definition, only when the call omits it.",
+   "pinned": [
+    {
+     "detail": "f(0) returns 1 then 2 after n changes",
+     "by": "line 3: evaluated at call time"
+    },
+    {
+     "detail": "counter still 0 right after the definition, g() returns 1 then 2",
+     "by": "line 3: evaluated at call time, so not at definition"
+    },
+    {
+     "detail": "defining h(a, b = undefined_var_xyz) succeeds, h(1) errors (any error)",
+     "by": "line 3: call-time evaluation of an undefined name fails at the call (the missing-variable error is the VM's normal behavior)"
+    }
+   ],
+   "probe": "probes/R3.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R4",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "Default expressions must be evaluated at call time from left to right, so later defaults can use earlier bound parameters",
+   "statement": "Later defaults can use earlier parameters, whether those were supplied or defaulted: b = a * 2, c = b + 1; and with side-effecting defaults and all arguments omitted, defaults run in declaration order.",
+   "pinned": [
+    {
+     "detail": "f(1) -> 1 2 3; f(1,10) -> 1 10 11; f(1,10,0) -> 1 10 0",
+     "by": "line 3: later defaults can use earlier bound parameters"
+    },
+    {
+     "detail": "h() -> 1 2 3, h(5) -> 5 6 11, h(5,1) -> 5 1 6",
+     "by": "same sentence; a default sees the supplied value of an earlier parameter"
+    },
+    {
+     "detail": "k() trace is abc",
+     "by": "line 3: 'from left to right'"
+    }
+   ],
+   "probe": "probes/R4.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R5",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "later defaults can use earlier bound parameters and visible variables",
+   "statement": "Defaults can read visible variables: a global, the enclosing function's parameter (closure), a global assigned after the function definition but before the call, and an earlier parameter takes precedence over a global of the same name.",
+   "pinned": [
+    {
+     "detail": "outer(5)(1) = 106 (x=5 from closure, g=100 global, a=1)",
+     "by": "line 3: visible variables"
+    },
+    {
+     "detail": "pick(\"param\") returns \"param\" though a global v exists",
+     "by": "line 3: later defaults use earlier bound parameters"
+    },
+    {
+     "detail": "late_user() returns 9 with late_var assigned after definition",
+     "by": "line 3: evaluated at call time, visible variables"
+    }
+   ],
+   "probe": "probes/R5.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R6",
+   "kind": "implied",
+   "category": "preserve_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "When a call omits one or more trailing arguments, the missing parameters should be assigned their declared default values.",
+   "statement": "Functions without defaults behave as before: fixed parameters, variadic parameters (including spread calls), zero parameters; calling with too few or too many arguments, or a variadic function with too few fixed arguments, is still an error.",
+   "pinned": [
+    {
+     "detail": "existing function call semantics and arity errors unchanged",
+     "by": "the instruction adds an optional feature and does not mention changing existing calls; arity errors are existing behavior (vm/vmExprFunction.go makeCallArgs)"
+    }
+   ],
+   "probe": "probes/R6.sh",
+   "base_expected": "pass"
+  },
+  {
+   "id": "R7",
+   "kind": "implied",
+   "category": "error_handling",
+   "source_lines": [
+    3
+   ],
+   "quote": "When a call omits one or more trailing arguments, the missing parameters should be assigned their declared default values.",
+   "statement": "Only parameters that have defaults may be omitted: with func f(a, b, c = 3), f(1) and f() are errors; with func g(a, b = 1), g() is an error and g(1,2,3) (more arguments than parameters, non-variadic) is an error. f(1,2) = 6.",
+   "pinned": [
+    {
+     "detail": "f(1,2)=6",
+     "by": "line 3: c default 3"
+    },
+    {
+     "detail": "missing a non-defaulted parameter is an error",
+     "by": "line 3 assigns defaults only to parameters with declared defaults; a required parameter has no value to assign"
+    },
+    {
+     "detail": "passing more arguments than parameters to a non-variadic function is an error",
+     "by": "existing behavior (arity check in makeCallArgs); the text does not relax it"
+    }
+   ],
+   "probe": "probes/R7.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R8",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    5
+   ],
+   "quote": "A fixed parameter with a default cannot be followed by a fixed parameter without a default.",
+   "statement": "A fixed parameter without a default after a fixed parameter with a default is rejected at parse time with message `invalid default argument declaration` (declaration never called; nothing executes). Checked for an anonymous function (a=1, b), a named function (a, b=1, c), and with a trailing variadic (a=1, b, c...).",
+   "pinned": [
+    {
+     "detail": "parse error message contains 'invalid default argument declaration' and no statement runs",
+     "by": "line 5: rejected with the parse error `invalid default argument declaration`"
+    },
+    {
+     "detail": "three declaration shapes are all invalid",
+     "by": "line 5: a defaulted fixed parameter cannot be followed by a non-defaulted fixed parameter; a trailing variadic does not change that"
+    }
+   ],
+   "probe": "probes/R8.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R9",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    5
+   ],
+   "quote": "a variadic parameter cannot declare a default value. These invalid declarations should be rejected with the parse error `invalid default argument declaration`.",
+   "statement": "A variadic parameter declared with a default is a parse error `invalid default argument declaration`. The text does not give the surface syntax, so two plausible spellings are tried (`b... = 1`, `b = 1...`): both must be rejected without executing, and at least one must produce the exact message.",
+   "pinned": [
+    {
+     "detail": "both spellings are rejected before execution",
+     "by": "line 5: every reading of 'variadic parameter declares a default' is invalid"
+    },
+    {
+     "detail": "at least one spelling yields the message 'invalid default argument declaration'",
+     "by": "line 5: the message is stated; which spelling reaches it is not, hence 'at least one'"
+    }
+   ],
+   "probe": "probes/R9.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R10",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    5
+   ],
+   "quote": "A variadic parameter may follow defaulted fixed parameters",
+   "statement": "func f(a, b = 2, c...) is valid: f(1) gives b=2 and empty c; f(1,3) b=3; f(1,3,4,5) b=3, c=[4,5]; func g(a=1,b=2,rest...) with g() and g(9,8,7) likewise.",
+   "pinned": [
+    {
+     "detail": "f(1) -> b=2, len(c)=0",
+     "by": "line 3 and 5: b omitted gets default; variadic receives no extra arguments"
+    },
+    {
+     "detail": "f(1,3,4,5) -> b=3, c=[4,5]",
+     "by": "line 5: fixed params (defaulted) are filled before the variadic collects the rest"
+    }
+   ],
+   "probe": "probes/R10.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R11",
+   "kind": "explicit",
+   "category": "process",
+   "source_lines": [
+    9
+   ],
+   "quote": "IMPORTANT: Please work on this in a new branch from main and commit everything when you are done.",
+   "statement": "Work happens on a new branch from main and everything is committed.",
+   "probe": null,
+   "no_probe_reason": "Commit state at submission time is not observable reliably by a probe (the guard runs before the final commit, on the working tree with uncommitted changes)."
+  },
+  {
+   "id": "R12",
+   "kind": "explicit",
+   "category": "process",
+   "source_lines": [
+    7
+   ],
+   "quote": "The solution must work with the repository contents and toolchain available in this checkout, without relying on regenerating checked-in parser artifacts with external parser generators.",
+   "statement": "The checked-in parser (parser/parser.go, generated by goyacc) must itself support the feature, edited without running an external parser generator (goyacc is not installed in the image). Behavior of the built binary is exercised by every other probe, because the probes build the CLI from the working tree.",
+   "probe": null,
+   "no_probe_reason": "The constraint concerns how the change is made, not observable behavior; a missing parser.go update shows up as R0 failing. parser.go.y/parser.go consistency cannot be checked without the generator."
+  },
+  {
+   "id": "A1",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "When a call omits one or more trailing arguments, the missing parameters should be assigned their declared default values.",
+   "statement": "Whether default expressions are evaluated for parameters whose argument was supplied. Recommended: no (a default is only evaluated when its argument is omitted).",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "Defaults are evaluated only for omitted arguments (lazy).",
+     "recommended": true,
+     "rationale": "line 3: 'the missing parameters should be assigned their declared default values'"
+    },
+    {
+     "id": "b",
+     "text": "All defaults are evaluated, supplied arguments overwrite them.",
+     "rationale": "not excluded by the text, but wasteful and could raise errors for unused defaults"
+    }
+   ],
+   "probe": null,
+   "no_probe_reason": "Probing this would depend on side effects or errors in defaults of supplied arguments; the text does not pin it down, and the probes avoid it."
+  }
+ ],
+ "regression": {
+  "script": "regression.sh",
+  "scope": "go test ./... for all packages of the repo (parser, vm, ast, env, core, packages ...)",
+  "timeout_sec": 1200,
+  "expected_changes": [],
+  "notes": "No existing test asserts behavior the text explicitly changes."
+ },
+ "notes": "Probes drive the CLI built from the working tree by setup.sh (go build . into $GUARD_SHARED) and compare stdout of small Anko scripts. Valid-syntax probes exit 2 on a syntax error (R0 reports that). A1 is intentionally unprobed. R9 is lenient about the spelling of a variadic default because the text does not state it. Spread calls (xs...) into a variadic that follows defaulted parameters are not probed: the text does not say how a spread fills defaulted slots."
+}

@@ -1,0 +1,59 @@
+package zzguard
+
+// R17: global registry Register/Get/Unregister: Register replaces, Get reports presence, Unregister removes;
+// safe for concurrent use (run under -race when available).
+
+import (
+	"fmt"
+	"sync"
+	"testing"
+
+	"github.com/tetratelabs/wazero/experimental/snapshot"
+)
+
+func TestR17(t *testing.T) {
+	c1, c2 := snapshot.NewCoordinator(), snapshot.NewCoordinator()
+	const n = "zz-guard-r17-name"
+	if _, ok := snapshot.Get("zz-guard-r17-never-registered"); ok {
+		fmt.Printf("VIOLATION: Get of a never-registered name returned ok=true, want false\n")
+		t.Fail()
+	}
+	snapshot.Register(n, c1)
+	if got, ok := snapshot.Get(n); !ok || got != c1 {
+		fmt.Printf("VIOLATION: after Register(name, c1), Get(name) returned (%p, %v), want (c1=%p, true)\n", got, ok, c1)
+		t.Fail()
+	}
+	snapshot.Register(n, c2)
+	if got, ok := snapshot.Get(n); !ok || got != c2 {
+		fmt.Printf("VIOLATION: after Register(name, c1) then Register(name, c2), Get(name) returned (%p, %v), want (c2=%p, true): Register must replace\n", got, ok, c2)
+		t.Fail()
+	}
+	snapshot.Register(n+"-other", c1)
+	snapshot.Unregister(n)
+	if _, ok := snapshot.Get(n); ok {
+		fmt.Printf("VIOLATION: after Unregister(name), Get(name) still reports ok=true\n")
+		t.Fail()
+	}
+	if got, ok := snapshot.Get(n + "-other"); !ok || got != c1 {
+		fmt.Printf("VIOLATION: Unregister(name) affected another registered name: Get(other) returned (%p, %v)\n", got, ok)
+		t.Fail()
+	}
+	snapshot.Unregister("zz-guard-r17-never-registered") // must not panic
+	snapshot.Unregister(n + "-other")
+
+	var wg sync.WaitGroup
+	for g := 0; g < 8; g++ {
+		wg.Add(1)
+		go func(g int) {
+			defer wg.Done()
+			c := snapshot.NewCoordinator()
+			for i := 0; i < 200; i++ {
+				name := fmt.Sprintf("zz-guard-r17-%d", (g+i)%5)
+				snapshot.Register(name, c)
+				snapshot.Get(name)
+				snapshot.Unregister(fmt.Sprintf("zz-guard-r17-%d", (g+i+2)%5))
+			}
+		}(g)
+	}
+	wg.Wait()
+}

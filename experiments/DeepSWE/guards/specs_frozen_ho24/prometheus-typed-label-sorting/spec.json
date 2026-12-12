@@ -1,0 +1,267 @@
+{
+ "task": "prometheus-typed-label-sorting",
+ "language": "go",
+ "summary": "PromQL sort_by_label / sort_by_label_desc (promql/functions.go, currently facette/natsort only) must compare label values with a multi-domain typed comparison: whitespace-led values first, then +Inf, finite numbers, -Inf, durations, bytes, semver, IPs, CIDRs, timestamps, untyped natural strings, with exact (arbitrary-precision) magnitude comparison and natural-order tie-breaks. No new public API; observable only through sort_by_label(_desc).",
+ "setup": "probes/setup.sh",
+ "requirements": [
+  {
+   "id": "R1",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "Values with leading whitespace are never parsed as any typed form, and must sort before all other values; within this leading-whitespace group ordering is by natural sort of the original strings.",
+   "statement": "Checked via PromQL: series m{l=<v>,...} loaded in a test storage, evaluated with sort_by_label(m, \"l\") and sort_by_label_desc(m, \"l\"); input order is shuffled (4 orders) and the output order must equal the expected ascending order (desc = exact reverse). Label values starting with whitespace (e.g. ' 1h', ' +Inf', ' 5') are never typed, sort before every other value (including +Inf, numbers, empty and untyped strings), and are ordered among themselves by natural sort.",
+   "probe": "probes/R1.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R2",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "Order classes as follows: positive infinity, finite numeric, negative infinity, duration, bytes, semantic version, IP address, CIDR prefix, timestamp, then untyped natural strings.",
+   "statement": "Checked via PromQL: series m{l=<v>,...} loaded in a test storage, evaluated with sort_by_label(m, \"l\") and sort_by_label_desc(m, \"l\"); input order is shuffled (4 orders) and the output order must equal the expected ascending order (desc = exact reverse). One mixed list with a representative of every class (after the whitespace group): +Inf < finite numbers < -Inf < durations < bytes < semver < IPs < CIDRs < timestamps < untyped ('1e', 'NaN', 'abc').",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "Classes are strictly ordered as listed; within class by the class's own comparison.",
+     "recommended": true,
+     "rationale": "Direct reading of the sentence."
+    },
+    {
+     "id": "b",
+     "text": "Class order only applies to literals the implementation recognises in its own accepted syntax variants (unit names etc.)."
+    }
+   ],
+   "probe": "probes/R2.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R3",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "Numeric parsing must accept scientific exponents and optional leading plus signs; a bare exponent marker with no following digits is not a valid number and falls back to untyped natural sorting. NaN literals are not numeric and fall back to untyped natural sorting.",
+   "statement": "Checked via PromQL: series m{l=<v>,...} loaded in a test storage, evaluated with sort_by_label(m, \"l\") and sort_by_label_desc(m, \"l\"); input order is shuffled (4 orders) and the output order must equal the expected ascending order (desc = exact reverse). '1e3','1E4','+2e3','-1e-1' are numbers ordered by value; '1e', '1e+', '1e-', 'NaN' are untyped (sort after typed values, naturally among untyped); '+Inf' is first, '-Inf' after finite numbers.",
+   "probe": "probes/R3.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R4",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "all magnitude comparisons must preserve order for arbitrarily large values without loss of precision.",
+   "statement": "Checked via PromQL: series m{l=<v>,...} loaded in a test storage, evaluated with sort_by_label(m, \"l\") and sort_by_label_desc(m, \"l\"); input order is shuffled (4 orders) and the output order must equal the expected ascending order (desc = exact reverse). Numbers equal as float64 but different exactly (100000.00000000000001 vs 1.00000000000000000002e5), beyond-float64 magnitudes (1e400, 1e401, -1e400, -1e401: finite, ordered by value) and long integers compare exactly.",
+   "probe": "probes/R4.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R5",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "Duration and byte parsing must also support signed coefficients and scientific-notation magnitudes",
+   "statement": "Checked via PromQL: series m{l=<v>,...} loaded in a test storage, evaluated with sort_by_label(m, \"l\") and sort_by_label_desc(m, \"l\"); input order is shuffled (4 orders) and the output order must equal the expected ascending order (desc = exact reverse). Durations ('-5m','30s','5m','1e3s','1h'; 1e3s=1000s) are ordered by magnitude; signed and scientific coefficients are accepted; precision beyond float64 preserved (123456789012345678901234567890s < 1.23456789012345678901234567891e29s); numbers sort before durations before bytes.",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "Unit syntax is the usual Prometheus/Go one (s, m, h; fractional/exponent coefficient directly before unit).",
+     "recommended": true,
+     "rationale": "Text gives no unit list; only the simplest forms are probed."
+    },
+    {
+     "id": "b",
+     "text": "Some other unit syntax."
+    }
+   ],
+   "probe": "probes/R5.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R6",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "Duration and byte parsing must also support signed coefficients and scientific-notation magnitudes",
+   "statement": "Checked via PromQL: series m{l=<v>,...} loaded in a test storage, evaluated with sort_by_label(m, \"l\") and sort_by_label_desc(m, \"l\"); input order is shuffled (4 orders) and the output order must equal the expected ascending order (desc = exact reverse). Byte quantities ('-1KB','1KB','1MB','2e3KB','1GB') ordered by magnitude (units consistent); precision beyond float64 preserved; bytes come after durations and before semver.",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "Decimal KB/MB/GB units are bytes.",
+     "recommended": true,
+     "rationale": "Most common spelling; only relative order of same-family units is probed (KB<MB<GB under either decimal or binary convention)."
+    },
+    {
+     "id": "b",
+     "text": "Only IEC (KiB, MiB) units are byte literals."
+    }
+   ],
+   "probe": "probes/R6.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R7",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "Semantic versions must accept an optional leading v prefix and treat invalid semantic-version forms as untyped natural strings.",
+   "statement": "Checked via PromQL: series m{l=<v>,...} loaded in a test storage, evaluated with sort_by_label(m, \"l\") and sort_by_label_desc(m, \"l\"); input order is shuffled (4 orders) and the output order must equal the expected ascending order (desc = exact reverse). '1.10.0' and 'v1.9.0' compare as semver (v1.9.0 < 1.10.0); prerelease sorts before release; invalid forms ('1.2.x','v1.2','v1.2.3.4') are untyped and sort after typed values in natural order.",
+   "probe": "probes/R7.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R8",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "IP and CIDR comparisons must place IPv4 values before IPv6 values; IPv4-mapped IPv6 literals are treated as IPv6.",
+   "statement": "Checked via PromQL: series m{l=<v>,...} loaded in a test storage, evaluated with sort_by_label(m, \"l\") and sort_by_label_desc(m, \"l\"); input order is shuffled (4 orders) and the output order must equal the expected ascending order (desc = exact reverse). IPv4 addresses ordered numerically (10.0.0.9 < 10.0.0.10) and all before every IPv6 address, including '::ffff:1.2.3.4'; semver < IP < CIDR.",
+   "probe": "probes/R8.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R9",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "For CIDRs with equal network address bytes, smaller prefix lengths must sort first.",
+   "statement": "Checked via PromQL: series m{l=<v>,...} loaded in a test storage, evaluated with sort_by_label(m, \"l\") and sort_by_label_desc(m, \"l\"); input order is shuffled (4 orders) and the output order must equal the expected ascending order (desc = exact reverse). CIDRs ordered by network address bytes (IPv4 before IPv6), then smaller prefix first (10.0.0.0/8 < /16 < /24); IP < CIDR < timestamp.",
+   "probe": "probes/R9.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R10",
+   "kind": "implied",
+   "category": "new_behavior",
+   "source_lines": [
+    3
+   ],
+   "quote": "timestamp",
+   "statement": "Checked via PromQL: series m{l=<v>,...} loaded in a test storage, evaluated with sort_by_label(m, \"l\") and sort_by_label_desc(m, \"l\"); input order is shuffled (4 orders) and the output order must equal the expected ascending order (desc = exact reverse). Timestamps (RFC3339, incl. offsets and fractional seconds) are ordered by instant, not by string; they precede untyped strings. The text names the class but not the accepted format; only RFC3339 is probed.",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "Timestamps are RFC3339 (with optional fractional seconds), ordered by instant.",
+     "recommended": true,
+     "rationale": "Standard timestamp form in Prometheus label values."
+    },
+    {
+     "id": "b",
+     "text": "Other layouts (date only, unix seconds) are also timestamps."
+    }
+   ],
+   "probe": "probes/R10.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R11",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    5
+   ],
+   "quote": "When two parsed typed values are equal, break ties by natural ordering of the original label strings.",
+   "statement": "Checked via PromQL: series m{l=<v>,...} loaded in a test storage, evaluated with sort_by_label(m, \"l\") and sort_by_label_desc(m, \"l\"); input order is shuffled (4 orders) and the output order must equal the expected ascending order (desc = exact reverse). '10' vs '10.0', '1e1' vs '10', '5m' vs '300s' are equal typed values; their relative order equals natural order of the original strings (natural order as in the existing natsort comparison: digit runs compared numerically). Result deterministic regardless of input order.",
+   "probe": "probes/R11.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R12",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    5
+   ],
+   "quote": "Empty label values are not typed and sort among untyped natural strings.",
+   "statement": "Checked via PromQL: series m{l=<v>,...} loaded in a test storage, evaluated with sort_by_label(m, \"l\") and sort_by_label_desc(m, \"l\"); input order is shuffled (4 orders) and the output order must equal the expected ascending order (desc = exact reverse). Empty/missing label value sorts after typed values (numbers, durations, timestamps); it is not parsed as 0 and not placed in the whitespace group. Its position relative to other untyped strings is NOT probed (the existing natsort comparison is not a consistent total order around empty strings).",
+   "probe": "probes/R12.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R13",
+   "kind": "implied",
+   "category": "new_behavior",
+   "source_lines": [
+    1,
+    3
+   ],
+   "quote": "Label sorting must use multi-domain typed comparison.",
+   "statement": "Checked via PromQL: series m{l=<v>,...} loaded in a test storage, evaluated with sort_by_label(m, \"l\") and sort_by_label_desc(m, \"l\"); input order is shuffled (4 orders) and the output order must equal the expected ascending order (desc = exact reverse). The typed comparison applies to every label of sort_by_label(m, a, b, ...) and to sort_by_label_desc (exact reverse). Per label a later label is consulted only when the values are string-identical; typed-equal but different strings are decided by natural order of the originals (R11).",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "Equal-parsed but different strings are ordered by natural order of originals and later labels are not consulted.",
+     "recommended": true,
+     "rationale": "Text: ties of typed values broken by natural ordering of original strings."
+    },
+    {
+     "id": "b",
+     "text": "Typed-equal values continue to the next label."
+    }
+   ],
+   "probe": "probes/R13.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R14",
+   "kind": "implied",
+   "category": "preserve_behavior",
+   "source_lines": [
+    1
+   ],
+   "quote": "Current behavior does not produce a stable total order",
+   "statement": "Checked via PromQL: series m{l=<v>,...} loaded in a test storage, evaluated with sort_by_label(m, \"l\") and sort_by_label_desc(m, \"l\"); input order is shuffled (4 orders) and the output order must equal the expected ascending order (desc = exact reverse). Existing behavior kept: purely untyped strings ('a2','a10','node-1','node-10') use natural order, and series whose sort labels are identical fall back to full label-set order.",
+   "probe": "probes/R14.sh",
+   "base_expected": "pass"
+  },
+  {
+   "id": "R15",
+   "kind": "explicit",
+   "category": "process",
+   "source_lines": [
+    7
+   ],
+   "quote": "Please work on this in a new branch from main and commit everything when you are done.",
+   "statement": "Work is on a new branch created from main and all changes are committed.",
+   "probe": null,
+   "no_probe_reason": "Branch/commit state is evaluated outside the repo content; a probe inside the agent container could not distinguish the intended branch reliably."
+  },
+  {
+   "id": "R16",
+   "kind": "implied",
+   "category": "preserve_behavior",
+   "source_lines": [
+    1
+   ],
+   "quote": "Label sorting",
+   "statement": "Existing PromQL tests (promqltest scripts incl. functions.test sort_by_label cases, promql package tests) must keep passing.",
+   "probe": null,
+   "no_probe_reason": "Covered by regression.sh."
+  }
+ ],
+ "regression": {
+  "script": "regression.sh",
+  "scope": "go test ./promql/promqltest/ ./promql/ (PromQL engine tests incl. testdata functions.test)",
+  "timeout_sec": 1200
+ },
+ "notes": "Probes run through the engine: setup.sh compiles an external test (package promqltest_test, file zz_guard_sort_test.go placed temporarily in promql/promqltest, removed on exit) into $GUARD_SHARED/guard.test; probes run that binary with a JSON case file. Unit/format spelling for durations, bytes and timestamps is not specified by the text; probes use plain forms (s/m/h; KB/MB/GB; RFC3339). Probe R5/R6 scientific forms such as '1e3s' and '2e3KB' are the riskiest literals. Natural order expectations (R1,R11,R14) assume the existing facette/natsort semantics. Whitespace-class tests assume ' x' values are loaded as-is."
+}

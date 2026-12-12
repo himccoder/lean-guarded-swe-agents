@@ -1,0 +1,15 @@
+
+var _ = fmt.Sprintf
+var _ = strings.Contains
+var _ *testing.T
+
+func zgZGID_v(f string, a ...any) { fmt.Printf("GUARD-VIOLATION: "+f+"\n", a...) }
+func zgZGID_n(f string, a ...any) { fmt.Printf("GUARD-NOINFO: "+f+"\n", a...) }
+func zgZGID_try(name string, fn func()) {
+	defer func() {
+		if r := recover(); r != nil {
+			zgZGID_v("%s: panicked: %v", name, r)
+		}
+	}()
+	fn()
+}

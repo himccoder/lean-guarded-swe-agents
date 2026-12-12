@@ -1,0 +1,153 @@
+test/jest/action-creators.js::action creators action creators work the right way
+test/jest/action-types.js::action types action types object is created
+test/jest/async-actions.js::async actions breakpoints
+test/jest/async-actions.js::async actions can wait for async actions
+test/jest/async-actions.js::async actions can wait for async actions with multiple logics
+test/jest/async-actions.js::async actions respects disableAsyncActions
+test/jest/bind-logic.js::bind logic multiple dynamic logic stores
+test/jest/connect.js::connect can connect built logic directly
+test/jest/connect.js::connect can connect in a loop built logic
+test/jest/connect.js::connect can connect in a loop logic wrapper
+test/jest/connect.js::connect can connect logic directly
+test/jest/connect.js::connect can connect logic via array
+test/jest/connect.js::connect can connect logic without values/actions
+test/jest/connect.js::connect connect works as a function
+test/jest/connect.js::connect connect works as an object
+test/jest/connect.js::connect props cascade when connecting
+test/jest/context.js::context context defaults work with defaults
+test/jest/context.js::context context works with plugins
+test/jest/context.js::context defaultPath defaultPath work as expected
+test/jest/context.js::context flat context defaults work
+test/jest/context.js::context getting and setting works
+test/jest/context.js::context nested context defaults work
+test/jest/context.js::context unique context id each resetContext
+test/jest/context.js::context wrapperContexts work as expected
+test/jest/defaults.js::defaults defaults from input.defaults as object
+test/jest/defaults.js::defaults defaults from input.defaults selector
+test/jest/defaults.js::defaults defaults from props for lazy
+test/jest/defaults.js::defaults defaults from props via input.defaults without selector
+test/jest/defaults.js::defaults defaults from selector that returns an object
+test/jest/defaults.js::defaults defaults from selectors
+test/jest/defaults.js::defaults defaults from selectors in input.defaults without selector
+test/jest/detach-reducer.js::detach reducer cleans up a nested tree, vol 1
+test/jest/detach-reducer.js::detach reducer cleans up a nested tree, vol 2
+test/jest/detach-reducer.js::detach reducer detaches from a simple state
+test/jest/detach-reducer.js::detach reducer detaches from a state with 2 nested reducers, part 1
+test/jest/detach-reducer.js::detach reducer detaches from a state with 2 reducers
+test/jest/detach-reducer.js::detach reducer detaches from a state with a low reducer
+test/jest/double-render.js::double render does not double render with the same props
+test/jest/dynamic-remount.js::dynamic remount can change key/path of logic once it has been wrapped
+test/jest/errors.js::errors building broken selectors throws a nice error
+test/jest/errors.js::errors connected logics
+test/jest/errors.js::errors connecting to something that does not exist gives an error
+test/jest/errors.js::errors creating too many selectors or reducers
+test/jest/errors.js::errors paths that lead nowhere throw decent errors
+test/jest/errors.js::errors reducers with undefined actions throw
+test/jest/errors.js::errors using actions before mounting throws
+test/jest/events.js::events accept functions and arrays
+test/jest/events.js::events runs before and after mount events
+test/jest/extend.js::extend can do inheritance with .inputs
+test/jest/extend.js::extend can do inheritance with inherit
+test/jest/extend.js::extend can extend dynamic logic with .extend
+test/jest/extend.js::extend can extend dynamic logic with extend:[]
+test/jest/extend.js::extend can extend in plugins in afterBuild
+test/jest/extend.js::extend can extend in plugins in beforeBuild
+test/jest/extend.js::extend can extend in plugins in legacyBuild
+test/jest/extend.js::extend can extend multiple recursive times with extend: []
+test/jest/extend.js::extend can extend multiple times with .extend
+test/jest/extend.js::extend can extend multiple times with extend: []
+test/jest/extend.js::extend can extend with .extend
+test/jest/extend.js::extend can extend with extend: []
+test/jest/extend.js::extend can not extend when mounted
+test/jest/extend.js::extend extending logic merges the right properties
+test/jest/hooks.js::hooks batchChanges works as expected
+test/jest/hooks.js::hooks can change key/path of logic once it has been accessed in a hook
+test/jest/hooks.js::hooks can get all props with useAllValuess
+test/jest/hooks.js::hooks make sure the order of subscriptions does not matter
+test/jest/hooks.js::hooks useValues and useActions hooks accept logic built with props
+test/jest/hooks.js::hooks useValues and useActions hooks works
+test/jest/hooks.js::hooks will not crash hen running action after unmount
+test/jest/listeners.js::listeners actions and values
+test/jest/listeners.js::listeners actions are bound
+test/jest/listeners.js::listeners breakpoints
+test/jest/listeners.js::listeners breakpoints break when unmounting
+test/jest/listeners.js::listeners breakpoints break when unmounting, they will not resume if mounting again
+test/jest/listeners.js::listeners breakpoints with two listeners for same action
+test/jest/listeners.js::listeners breakpoints with two listeners for same action after extending
+test/jest/listeners.js::listeners can listen to actions that were not yet added
+test/jest/listeners.js::listeners context change breaks breakpoints
+test/jest/listeners.js::listeners extend works
+test/jest/listeners.js::listeners listeners get the store's previous state as their 4th argument
+test/jest/listeners.js::listeners listeners work
+test/jest/listeners.js::listeners listeners work with local action keys
+test/jest/listeners.js::listeners many listeners for one action
+test/jest/listeners.js::listeners sharedListeners work
+test/jest/listeners.js::listeners track running listeners
+test/jest/logic-component.js::logic component can select with regular
+test/jest/logic-component.js::logic component connected props can be used as selectors
+test/jest/logic-component.js::logic component doubly connected actions are merged
+test/jest/logic-component.js::logic component dynamic connect to react components
+test/jest/logic-component.js::logic component dynamic reducer initial props
+test/jest/logic-component.js::logic component no protypes needed
+test/jest/logic-component.js::logic component singletons connect to react components
+test/jest/logic-connected.js::logic connected can get everything with *
+test/jest/logic-connected.js::logic connected connected props and actions get passed, reducers get added to the store
+test/jest/logic-connected.js::logic connected connected props can be used as selectors
+test/jest/logic-connected.js::logic connected have it in the store only if there is a reducer
+test/jest/logic-singleton.js::logic singleton it is not a singleton if there is a key
+test/jest/logic-singleton.js::logic singleton singleton logic has all the right properties
+test/jest/mount.js::mount can get mounted state with isMounted buildLogic
+test/jest/mount.js::mount can get mounted state with isMounted findAllMounted() on logicWrapper does not build
+test/jest/mount.js::mount can get mounted state with isMounted findAllMounted() returns all mounted logics with keys
+test/jest/mount.js::mount can get mounted state with isMounted isMounted() on logicWrapper with a key and no props returns false
+test/jest/mount.js::mount can get mounted state with isMounted isMounted/findMounted() on logicWrapper does not build
+test/jest/mount.js::mount can get mounted state with isMounted isMounted/findMounted/find() on logicWrapper accepts props
+test/jest/mount.js::mount can get mounted state with isMounted logicWrapper
+test/jest/mount.js::mount can mount logic with default key
+test/jest/mount.js::mount can mount stores and have them connect to redux without react
+test/jest/mount.js::mount can mount stores with keys and have them connet to redux without react
+test/jest/multiple-dynamic.js::multiple dynamic multiple dynamic logic stores
+test/jest/nested-unmount.js::nested unmount it also works with dynamic logic (with reducers)
+test/jest/nested-unmount.js::nested unmount it also works with dynamic logic (without reducers)
+test/jest/nested-unmount.js::nested unmount swapping out connected logic gives the right state
+test/jest/nested-unmount.js::nested unmount updating state to remove logic from react unmounts neatly
+test/jest/path.js::path path works with and without function
+test/jest/plugins.js::plugins can not activate the same plugin twice
+test/jest/plugins.js::plugins can use logic.cache to store things
+test/jest/plugins.js::plugins function plugins work
+test/jest/plugins.js::plugins plugin context & afterPlugin work
+test/jest/plugins.js::plugins plugins add events
+test/jest/plugins.js::plugins the core plugin is activated automatically
+test/jest/props.js::props props always has some props object
+test/jest/props.js::props props always has some props object, part 2
+test/jest/props.js::props props changed props in a listener directly
+test/jest/props.js::props props changed props in a listener via logic
+test/jest/props.js::props props props changed
+test/jest/props.js::props props props do not change if shallow equal
+test/jest/props.js::props props props merge when building
+test/jest/props.js::props props props update when building
+test/jest/reducers.js::reducers can reduce to actions that were not yet added
+test/jest/reducers.js::reducers it auto-detects local actions from the key in reducers
+test/jest/reducers.js::reducers it converts reducer arrays correctly
+test/jest/reducers.js::reducers it extends reducers instead of overriding them
+test/jest/reducers.js::reducers reducerOptions
+test/jest/run-heap.js::run heap run heap works with actions - build is not autoconnected via react
+test/jest/selectors-props.js::selectors props selectors have access to the wrapped component's props
+test/jest/selectors.js::selectors inline props in selectors work after mounting
+test/jest/selectors.js::selectors props selectors
+test/jest/selectors.js::selectors props selectors throw
+test/jest/selectors.js::selectors selectors have the store and props as a default
+test/jest/selectors.js::selectors selectors have the store as a default
+test/jest/selectors.js::selectors selectors run only once when input has not changed
+test/jest/selectors.js::selectors support custom memoization functions
+test/jest/simplified-objects.js::simplified objects how far can I push this syntax? new selectors!
+test/jest/simplified-objects.js::simplified objects it works without () => ({}) and just with {}
+test/jest/snapshot.js::snapshot snapshots must match
+test/jest/store.js::store can create reducers with random paths
+test/jest/store.js::store can not create reducers with random paths if restricted
+test/jest/store.js::store can use createStore on resetContext
+test/jest/store.js::store getStore can be initalized with a preloaded state for non-kea reducers
+test/jest/store.js::store getStore preloaded state will be immidiatly overiden by reducer default state
+test/jest/strict-mode.js::strict mode document broken behaviour
+test/jest/values.js::values cloning logic.values takes a snapshot of the current state
+test/jest/values.js::values logic.values reflects the current state

@@ -1,0 +1,85 @@
+package handlers_test
+
+import (
+	"testing"
+)
+
+func TestGuardR12(t *testing.T) {
+	r := ghRouter(t)
+	base := "/api/environments/e1/compliance"
+	body := `{"name":"first","description":"desc","containers":{"web":{"image":"nginx:1"},"db":{"image":"pg:15"}}}`
+
+	c := gcall(r, "POST", base+"/baselines", body, map[string]string{"X-User-ID": "user-42"})
+	if c.code != 201 || c.m["success"] != true {
+		t.Fatalf("VIOLATION: POST %s/baselines expected 201 and {\"success\":true,\"data\":{...}}; got %d %s", base, c.code, c.short())
+	}
+	d := gdata(c)
+	if d == nil || d["name"] != "first" || d["description"] != "desc" || d["createdBy"] != "user-42" || d["containerCount"] != float64(2) || d["isActive"] != true || d["environmentId"] != "e1" || d["capturedAt"] == nil || d["id"] == nil || d["id"] == "" {
+		t.Errorf("VIOLATION: created baseline data must have lowerCamelCase fields id, environmentId=e1, name, description, createdBy=user-42 (from X-User-ID header), containerCount=2, isActive=true, capturedAt; got %s", c.short())
+	}
+	if bad := gbadKeys(d, map[string]bool{"containerConfigs": true}); len(bad) > 0 {
+		t.Errorf("VIOLATION: JSON field names in data objects must be lowerCamelCase; found %v in %s", bad, c.short())
+	}
+	id, _ := d["id"].(string)
+
+	c2 := gcall(r, "POST", base+"/baselines", `{"name":"second","containers":{"web":{"image":"nginx:2"}}}`, nil)
+	if c2.code != 201 {
+		t.Errorf("VIOLATION: second POST /baselines (no description, no X-User-ID header) expected 201; got %d %s", c2.code, c2.short())
+	}
+	id2, _ := gdata(c2)["id"].(string)
+	if gdata(c2)["isActive"] != true {
+		t.Errorf("VIOLATION: newly captured baseline should be active: %s", c2.short())
+	}
+
+	l := gcall(r, "GET", base+"/baselines", "", nil)
+	if l.code != 200 || l.m["success"] != true || len(glist(l)) != 2 || l.m["total"] != float64(2) {
+		t.Errorf("VIOLATION: GET %s/baselines expected 200 {\"success\":true,\"data\":[2 items],\"total\":2}; got %d %s", base, l.code, l.short())
+	}
+	l2 := gcall(r, "GET", base+"/baselines?limit=1&offset=0", "", nil)
+	if len(glist(l2)) != 1 || l2.m["total"] != float64(2) {
+		t.Errorf("VIOLATION: GET /baselines?limit=1&offset=0 should return 1 item with total 2 (total counts all); got %d %s", l2.code, l2.short())
+	}
+	lo := gcall(r, "GET", "/api/environments/other/compliance/baselines", "", nil)
+	if lo.code != 200 || lo.m["success"] != true || len(glist(lo)) != 0 || lo.m["total"] != float64(0) {
+		t.Errorf("VIOLATION: GET /baselines of an environment without baselines expected 200 {\"success\":true,\"data\":[],\"total\":0}; got %d %s", lo.code, lo.short())
+	}
+
+	g := gcall(r, "GET", base+"/baselines/"+id, "", nil)
+	if g.code != 200 || g.m["success"] != true || gdata(g)["id"] != id || gdata(g)["name"] != "first" {
+		t.Errorf("VIOLATION: GET /baselines/:baselineId expected 200 with data of that baseline; got %d %s", g.code, g.short())
+	}
+	if gdata(g)["isActive"] != false {
+		t.Errorf("VIOLATION: after a second baseline was captured the first baseline must be inactive (isActive=false); got %s", g.short())
+	}
+	nf := gcall(r, "GET", base+"/baselines/does-not-exist", "", nil)
+	if nf.code != 404 {
+		t.Errorf("VIOLATION: GET /baselines/:baselineId for an unknown id must return 404; got %d %s", nf.code, nf.short())
+	}
+
+	a := gcall(r, "POST", base+"/baselines/"+id+"/activate", "", nil)
+	if a.code < 200 || a.code > 299 || a.m["success"] != true {
+		t.Errorf("VIOLATION: POST /baselines/:baselineId/activate expected 2xx {\"success\":true}; got %d %s", a.code, a.short())
+	}
+	g = gcall(r, "GET", base+"/baselines/"+id, "", nil)
+	g2 := gcall(r, "GET", base+"/baselines/"+id2, "", nil)
+	if gdata(g)["isActive"] != true || gdata(g2)["isActive"] != false {
+		t.Errorf("VIOLATION: after activate, first baseline isActive should be true and second false; got %s / %s", g.short(), g2.short())
+	}
+
+	dl := gcall(r, "DELETE", base+"/baselines/"+id2, "", nil)
+	if dl.code < 200 || dl.code > 299 || dl.m["success"] != true {
+		t.Errorf("VIOLATION: DELETE /baselines/:baselineId expected 2xx {\"success\":true}; got %d %s", dl.code, dl.short())
+	}
+	if gone := gcall(r, "GET", base+"/baselines/"+id2, "", nil); gone.code != 404 {
+		t.Errorf("VIOLATION: GET of a deleted baseline must return 404; got %d %s", gone.code, gone.short())
+	}
+	l3 := gcall(r, "GET", base+"/baselines", "", nil)
+	if len(glist(l3)) != 1 || l3.m["total"] != float64(1) {
+		t.Errorf("VIOLATION: after DELETE the list should have 1 baseline and total 1; got %s", l3.short())
+	}
+	// invalid body must not create a baseline or panic
+	bad := gcall(r, "POST", base+"/baselines", `{not json`, nil)
+	if bad.code < 400 || bad.code > 499 {
+		t.Errorf("VIOLATION: POST /baselines with malformed JSON should return a 4xx error; got %d %s", bad.code, bad.short())
+	}
+}

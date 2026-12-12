@@ -1,0 +1,49 @@
+[
+ {
+  "desc": "fallback must not be evaluated on success",
+  "expr": "try(1, bump(\"fb\"))",
+  "want": 1,
+  "counts": {
+   "fb": 0
+  }
+ },
+ {
+  "desc": "fallback must not be evaluated on success",
+  "expr": "try(1, throw(\"fallback evaluated\"))",
+  "want": 1
+ },
+ {
+  "desc": "fallback must not be evaluated on success",
+  "expr": "try(1, [1][5])",
+  "want": 1
+ },
+ {
+  "desc": "fallback evaluated exactly once on error",
+  "expr": "try(int(\"x\"), bump(\"fb\"))",
+  "want": 1,
+  "counts": {
+   "fb": 1
+  }
+ },
+ {
+  "desc": "expression evaluated once, fallback not at all",
+  "expr": "try(bump(\"e\"), bump(\"fb\"))",
+  "want": 1,
+  "counts": {
+   "e": 1,
+   "fb": 0
+  }
+ },
+ {
+  "desc": "fallback must not be evaluated on success (inside map)",
+  "expr": "map([1, 2, 3], try(#, bump(\"fb\")))",
+  "want": [
+   1,
+   2,
+   3
+  ],
+  "counts": {
+   "fb": 0
+  }
+ }
+]

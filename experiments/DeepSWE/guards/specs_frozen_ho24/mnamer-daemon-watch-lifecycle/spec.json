@@ -1,0 +1,426 @@
+{
+ "task": "mnamer-daemon-watch-lifecycle",
+ "language": "python",
+ "summary": "Adds a daemon mode to mnamer: --daemon start|stop|status|logs|stats|restart, --daemon-run-once [--dry-run] performing one top-level scan cycle over watch dirs (moving stable files to movie dirs), --validate-daemon-config for a JSON watch config, --daemon-state/--daemon-config/--watch/--batch-size/--stability-*/--lines/--notify-webhook options, a JSON state file and <state>.log.",
+ "setup": null,
+ "requirements": [
+  {
+   "id": "R1",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    7,
+    21
+   ],
+   "quote": "Start: exit 2 if no watch",
+   "statement": "`--daemon start` (and restart, which ends in start) with no --watch, no positional path and no config watch entries exits with code 2 (not 0, not 1); status stays 'not running'.",
+   "probe": "probes/R1.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R2",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    7
+   ],
+   "quote": "returns promptly (non-blocking); daemon processes async",
+   "statement": "`--daemon start --watch DIR ...` returns exit 0 within a bounded time (stdout/stderr pipe closes) while the daemon keeps running in the background.",
+   "probe": "probes/R2.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R3",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    11
+   ],
+   "quote": "--daemon start creates/initializes state file promptly (before any processing)",
+   "statement": "After `--daemon start` returns, the --daemon-state file exists shortly after and holds non-empty valid JSON, even with no files to process.",
+   "probe": null,
+   "no_probe_reason": "covered by the probe of R2 (same scenario, checked there with its own message)"
+  },
+  {
+   "id": "R4",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    7
+   ],
+   "quote": "Status: running/not running",
+   "statement": "`--daemon status` prints text containing 'running' while the daemon runs and 'not running' before start / after stop.",
+   "probe": null,
+   "no_probe_reason": "covered by the probe of R2 (same scenario, checked there with its own message)"
+  },
+  {
+   "id": "R5",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    7
+   ],
+   "quote": "Stop: idempotent",
+   "statement": "`--daemon stop` exits 0 whether or not a daemon is running (also a second time); afterwards status is 'not running'.",
+   "probe": null,
+   "no_probe_reason": "covered by the probe of R2 (same scenario, checked there with its own message)"
+  },
+  {
+   "id": "R6",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    7
+   ],
+   "quote": "Restart: stop if running then start; if not running, just start.",
+   "statement": "`--daemon restart` from stopped exits 0 and leaves daemon running; when already running exits 0 and leaves exactly one running daemon (one stop makes it 'not running').",
+   "probe": "probes/R6.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R7",
+   "kind": "explicit",
+   "category": "output_format",
+   "source_lines": [
+    7
+   ],
+   "quote": "Stats: processed=N, last_epoch=N; exit 0.",
+   "statement": "`--daemon stats` exits 0 and prints `processed=<int>` and `last_epoch=<int>`; after a run-once that moved 2 files processed=2 and last_epoch is an epoch timestamp.",
+   "probe": "probes/R7.sh",
+   "base_expected": "fail",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "processed is the count of files processed so far recorded in state; after one cycle moving 2 files it is 2",
+     "recommended": true,
+     "rationale": "state holds 'processed paths'; stats derives from them"
+    },
+    {
+     "id": "b",
+     "text": "processed counts only the last cycle (equal to 2 here as well)"
+    }
+   ]
+  },
+  {
+   "id": "R8",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    7,
+    19
+   ],
+   "quote": "Validate: requires --daemon-config; missing config path - exit 2.",
+   "statement": "--validate-daemon-config without --daemon-config exits 2; with a --daemon-config path that does not exist exits 2.",
+   "probe": "probes/R8.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R9",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    7
+   ],
+   "quote": "invalid - exit 2; mention config/structure",
+   "statement": "Invalid config content makes --validate-daemon-config exit 2 and the printed message mentions 'config' or 'structure'.",
+   "probe": null,
+   "no_probe_reason": "covered by the probe of R8 (same scenario, checked there with its own message)"
+  },
+  {
+   "id": "R10",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    9
+   ],
+   "quote": "Invalid: missing/non-string path or movie_directory (per entry). Validate: exclude must be array of strings if present.",
+   "statement": "Each watch entry is checked: missing or non-string path, missing or non-string movie_directory, exclude not an array, or exclude containing a non-string -> exit 2. A bad entry after a good one is still caught; non-JSON file and 'watch' not an array also exit 2 (implied).",
+   "probe": null,
+   "no_probe_reason": "covered by the probe of R8 (same scenario, checked there with its own message)"
+  },
+  {
+   "id": "R11",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    7,
+    9
+   ],
+   "quote": "Valid config - exit 0",
+   "statement": "A valid config, including {\"watch\":[]}, entries without exclude, with empty exclude, and entries whose directories do not exist, makes --validate-daemon-config exit 0. --batch/--daemon-state/--lines are accepted alongside.",
+   "probe": "probes/R11.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R12",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    1
+   ],
+   "quote": "Top-level scan only (no recursion). Move files to movie dir, keep names.",
+   "statement": "--daemon-run-once moves regular files directly in each watch dir to that watch's movie dir keeping the original file name; files in subdirectories are untouched.",
+   "probe": "probes/R12.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R13",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    17
+   ],
+   "quote": "Skip only files ending with .part suffix (\"part\" elsewhere in name is not skipped).",
+   "statement": "Files whose name ends with .part are not moved; files with 'part' elsewhere (my.part.movie.mkv, partial.mkv) are moved.",
+   "probe": null,
+   "no_probe_reason": "covered by the probe of R12 (same scenario, checked there with its own message)"
+  },
+  {
+   "id": "R14",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    9
+   ],
+   "quote": "Optional exclude per watch: fnmatch patterns; skip files matching any.",
+   "statement": "Files in a config watch entry matching any of its exclude fnmatch patterns (*.tmp, *.partial) are not moved; non-matching files are.",
+   "probe": null,
+   "no_probe_reason": "covered by the probe of R12 (same scenario, checked there with its own message)"
+  },
+  {
+   "id": "R15",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    3,
+    9
+   ],
+   "quote": "--watch accepts multiple paths (space-separated); combine with positional.",
+   "statement": "--watch takes several space-separated paths; positional paths and --watch paths are both watched; config-file watch entries and CLI watch paths are combined (all processed in one run); CLI watch paths use --movie-directory.",
+   "probe": null,
+   "no_probe_reason": "covered by the probe of R12 (same scenario, checked there with its own message)"
+  },
+  {
+   "id": "R16",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    19
+   ],
+   "quote": "Non-existent watch: skip.",
+   "statement": "A watch path that does not exist is skipped silently (run-once exit 0, other watches still processed).",
+   "probe": null,
+   "no_probe_reason": "covered by the probe of R12 (same scenario, checked there with its own message)"
+  },
+  {
+   "id": "R17",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    17
+   ],
+   "quote": "Webhook non-fatal.",
+   "statement": "With --notify-webhook pointing to an unreachable URL, run-once still exits 0 and files are still moved. Also all listed flags (--batch, --movie-directory, --stability-interval-ms, --stability-checks, --batch-size, --lines, --notify-webhook, --daemon-config) are accepted by the parser.",
+   "probe": null,
+   "no_probe_reason": "covered by the probe of R12 (same scenario, checked there with its own message)"
+  },
+  {
+   "id": "R18",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    17
+   ],
+   "quote": "--batch-size caps per run-once cycle globally (across all watch dirs, not per watch); 0 = no files.",
+   "statement": "With N files in each of two watch dirs, --batch-size K moves exactly min(K,total) files across both dirs; 0 moves none.",
+   "probe": "probes/R18.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R19",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    17
+   ],
+   "quote": "--stability-interval-ms <ms>: poll interval between size checks. --stability-checks <count>: number of checks; skip file if size changes during checks.",
+   "statement": "A file whose size keeps changing during the checks is skipped (left in place) while a size-stable file in the same run is moved.",
+   "probe": "probes/R19.sh",
+   "base_expected": "fail",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "Take --stability-checks size samples spaced --stability-interval-ms apart; skip if any differ",
+     "recommended": true,
+     "rationale": "literal reading"
+    },
+    {
+     "id": "b",
+     "text": "checks = number of additional comparisons after an initial sample"
+    }
+   ]
+  },
+  {
+   "id": "R20",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    19
+   ],
+   "quote": "Dest exists: unique name or skip; no overwrite.",
+   "statement": "If the destination already exists it is never overwritten; the source is either skipped (stays in place) or moved under a unique name; no data lost; other files still processed.",
+   "probe": "probes/R20.sh",
+   "base_expected": "fail",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "either skip or unique name is acceptable; probe checks only no-overwrite and no data loss",
+     "recommended": true,
+     "rationale": "text says 'unique name or skip'"
+    },
+    {
+     "id": "b",
+     "text": "must be unique-named"
+    }
+   ]
+  },
+  {
+   "id": "R21",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    11
+   ],
+   "quote": "Run-once creates/updates state each cycle (even when no files processed); content changes across runs.",
+   "statement": "Each run-once cycle writes the state file (non-empty JSON object with updated_epoch) even with no files; content differs between cycles a couple of seconds apart; default state path is daemon-state.json in cwd.",
+   "probe": "probes/R21.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R22",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    13
+   ],
+   "quote": "Run-once appends a log line per cycle; --daemon logs shows content after run-once.",
+   "statement": "Each run-once cycle appends at least one line to <state>.log; `--daemon logs` prints all lines; `--lines N` prints exactly the last N lines.",
+   "probe": null,
+   "no_probe_reason": "covered by the probe of R21 (same scenario, checked there with its own message)"
+  },
+  {
+   "id": "R23",
+   "kind": "explicit",
+   "category": "output_format",
+   "source_lines": [
+    13
+   ],
+   "quote": "Output exactly \"no logs available\" when log file does not exist, is empty, or state path is directory.",
+   "statement": "`--daemon logs` outputs exactly 'no logs available' (modulo surrounding whitespace) for a missing log, an empty log (also with --lines), and when the state path is a directory.",
+   "probe": "probes/R23.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R24",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    15
+   ],
+   "quote": "Status: not running. Logs: \"no logs available\". Stop: exit 0 (idempotent).",
+   "statement": "With a directory as --daemon-state: status says 'not running', stop exits 0 (logs covered by R23).",
+   "probe": null,
+   "no_probe_reason": "covered by the probe of R23 (same scenario, checked there with its own message)"
+  },
+  {
+   "id": "R25",
+   "kind": "explicit",
+   "category": "output_format",
+   "source_lines": [
+    19
+   ],
+   "quote": "Dry-run: --daemon-run-once --dry-run reports one line per would-move file (src -> dst) to stdout; no moves, no state/log updates.",
+   "statement": "--daemon-run-once --dry-run prints exactly one line containing '->' per would-move file (each naming the file), moves nothing, creates no state/log file, and leaves existing state/log byte-identical.",
+   "probe": "probes/R25.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R26",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    7
+   ],
+   "quote": "daemon processes async",
+   "statement": "A started daemon moves stable files in the watch dir (present before start or added afterwards) to the movie dir in the background, and stats reflects them.",
+   "probe": "probes/R26.sh",
+   "base_expected": "fail"
+  },
+  {
+   "id": "R27",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    21
+   ],
+   "quote": "Error cases (no watch for start, validate missing/invalid config) must exit 2, not 1.",
+   "statement": "All the named error cases exit exactly 2.",
+   "probe": null,
+   "no_probe_reason": "covered by the probe of R8 (same scenario, checked there with its own message)"
+  },
+  {
+   "id": "R28",
+   "kind": "implied",
+   "category": "preserve_behavior",
+   "source_lines": [
+    1
+   ],
+   "quote": "",
+   "statement": "Pre-existing CLI behavior is unchanged: no args -> usage exit 2; unknown flag -> 'invalid arguments: ...' exit 2; --config-dump still reports existing settings with defaults; non-daemon runs still work. Existing local/e2e tests keep passing (regression.sh).",
+   "probe": "probes/R28.sh",
+   "base_expected": "pass"
+  },
+  {
+   "id": "R29",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    5
+   ],
+   "quote": "Use SettingStore.load(). No separate parser; --batch must parse.",
+   "statement": "Daemon options are parsed via the existing SettingStore/ArgLoader (no second parser); --batch is accepted in daemon commands (covered behaviorally by R6/R7 probes).",
+   "probe": null,
+   "no_probe_reason": "'no separate parser' is an implementation constraint, not observable via the CLI without inspecting source; --batch acceptance is exercised by every probe."
+  },
+  {
+   "id": "R30",
+   "kind": "explicit",
+   "category": "process",
+   "source_lines": [
+    1
+   ],
+   "quote": "No network, no prompts.",
+   "statement": "Daemon commands never prompt or use the network (they must complete with stdin closed and no network).",
+   "probe": null,
+   "no_probe_reason": "Exercised implicitly: every probe runs with stdin=/dev/null and no network; a hang or failure shows up in those probes."
+  },
+  {
+   "id": "R31",
+   "kind": "explicit",
+   "category": "process",
+   "source_lines": [
+    23
+   ],
+   "quote": "Please work on this in a new branch from main and commit everything when you are done.",
+   "statement": "Work done on a new branch and committed.",
+   "probe": null,
+   "no_probe_reason": "Git workflow in the agent's repo; not checked by probes (probes must not depend on branch state)."
+  }
+ ],
+ "regression": {
+  "script": "regression.sh",
+  "scope": "tests/local and tests/e2e (offline; network-marked tests excluded) of the existing suite",
+  "timeout_sec": 900
+ },
+ "notes": "The task text is terse. Probes invoke 'python -m mnamer' with PYTHONPATH=/app, pass --daemon-state explicitly (except default-path check in a scratch cwd), put positional paths before options. Weaknesses: R19 (growing-file) is timing based but uses a long-running writer; R26 waits up to 120s for async processing; state keys beyond updated_epoch are not checked; status/stop exit codes for running are only checked for stop. Probes assume 'start' returns with stdout pipe closed (daemon must not hold the parent's pipe)."
+}

@@ -1,0 +1,26 @@
+[
+ {
+  "desc": "3 retries allowed: body succeeding on its 4th execution (3rd retry) must give its value",
+  "expr": "try { flaky(\"a\", 4) } catch { retry }",
+  "want": 4,
+  "counts": {
+   "a": 4
+  }
+ },
+ {
+  "desc": "body that always fails: limit of 3 retries -> 4 body executions, then an error",
+  "expr": "try { flaky(\"a\", 100) } catch { retry }",
+  "want_runtime_error": true,
+  "counts": {
+   "a": 4
+  }
+ },
+ {
+  "desc": "body succeeding only on a 4th retry must not be reached",
+  "expr": "try { flaky(\"a\", 5) } catch e { retry }",
+  "want_runtime_error": true,
+  "counts": {
+   "a": 4
+  }
+ }
+]

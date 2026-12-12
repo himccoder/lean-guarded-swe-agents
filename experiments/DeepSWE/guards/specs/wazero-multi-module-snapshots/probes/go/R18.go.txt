@@ -1,0 +1,42 @@
+package zzguard
+
+// R18: WithCoordinator(ctx, c) / GetCoordinator(ctx): returns c from a context carrying it (also from derived
+// contexts), nil when absent.
+
+import (
+	"context"
+	"fmt"
+	"testing"
+
+	"github.com/tetratelabs/wazero/experimental/snapshot"
+)
+
+type zzGuardKey struct{}
+
+func TestR18(t *testing.T) {
+	if got := snapshot.GetCoordinator(context.Background()); got != nil {
+		fmt.Printf("VIOLATION: GetCoordinator(context.Background()) = %p, want nil\n", got)
+		t.Fail()
+	}
+	if got := snapshot.GetCoordinator(context.WithValue(context.Background(), zzGuardKey{}, "x")); got != nil {
+		fmt.Printf("VIOLATION: GetCoordinator(ctx without a coordinator) = %p, want nil\n", got)
+		t.Fail()
+	}
+	c := snapshot.NewCoordinator()
+	ctx := snapshot.WithCoordinator(context.Background(), c)
+	if got := snapshot.GetCoordinator(ctx); got != c {
+		fmt.Printf("VIOLATION: GetCoordinator(WithCoordinator(ctx, c)) = %p, want c = %p\n", got, c)
+		t.Fail()
+	}
+	derived, cancel := context.WithCancel(context.WithValue(ctx, zzGuardKey{}, "y"))
+	defer cancel()
+	if got := snapshot.GetCoordinator(derived); got != c {
+		fmt.Printf("VIOLATION: GetCoordinator on a context derived from WithCoordinator(ctx, c) = %p, want c = %p\n", got, c)
+		t.Fail()
+	}
+	c2 := snapshot.NewCoordinator()
+	if got := snapshot.GetCoordinator(snapshot.WithCoordinator(ctx, c2)); got != c2 {
+		fmt.Printf("VIOLATION: GetCoordinator(WithCoordinator(WithCoordinator(ctx, c), c2)) = %p, want c2 = %p\n", got, c2)
+		t.Fail()
+	}
+}

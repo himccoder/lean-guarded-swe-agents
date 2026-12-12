@@ -1,0 +1,35 @@
+[
+ {
+  "desc": "map literal",
+  "expr": "let m = {a: 1, b: 2}; m.a + m.b",
+  "want": 3
+ },
+ {
+  "desc": "map literal at the start of an expression",
+  "expr": "{\"a\": 1}[\"a\"]",
+  "want": 1
+ },
+ {
+  "desc": "if/else blocks",
+  "expr": "if 1 > 0 { \"y\" } else { \"n\" }",
+  "want": "y"
+ },
+ {
+  "desc": "predicate in braces",
+  "expr": "map([1, 2], {# * 2})",
+  "want": [
+   2,
+   4
+  ]
+ },
+ {
+  "desc": "identifiers that start with the new keywords",
+  "expr": "let tryCount = 2; let retryLimit = 3; let catcher = 4; let finallyX = 5; let thrower = 1; let errtypes = 6; tryCount + retryLimit + catcher + finallyX + thrower + errtypes",
+  "want": 21
+ },
+ {
+  "desc": "sequence expression",
+  "expr": "1 + 2; 3 * 4",
+  "want": 12
+ }
+]

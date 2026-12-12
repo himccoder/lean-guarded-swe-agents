@@ -1,0 +1,78 @@
+package zzguard
+
+// R13: RestoreSnapshot error contracts: more modules than captured -> "incompatible module";
+// restore target memory smaller than the captured memory -> ErrorCode(err) == "insufficient_memory".
+
+import (
+	"testing"
+
+	"github.com/tetratelabs/wazero/experimental/snapshot"
+)
+
+func TestR13(t *testing.T) {
+	what := "setting up"
+	defer guardRecover(t, &what)
+	e := newEnv(t)
+	a, big := e.mod(1), e.mod(2)
+	x, y, small := e.mod(1), e.mod(1), e.mod(1)
+	e.write(big, 70000, pattern(100, 9))
+	c := snapshot.NewCoordinator()
+
+	what = "calling CaptureSnapshot(a)"
+	s1, err := c.CaptureSnapshot(a)
+	if err != nil || s1 == nil {
+		violation(t, "CaptureSnapshot(a) returned %s", errStr(err))
+		return
+	}
+	what = "calling RestoreSnapshot(snapOf(a), a, x)"
+	if err := c.RestoreSnapshot(s1, a, x); !errHas(err, "incompatible module") {
+		violation(t, "RestoreSnapshot(snapshot of 1 module, a, x) returned %s, want an error containing \"incompatible module\"", errStr(err))
+	}
+	what = "calling RestoreSnapshot(snapOf(a), x, y)"
+	if err := c.RestoreSnapshot(s1, x, y); !errHas(err, "incompatible module") {
+		violation(t, "RestoreSnapshot(snapshot of 1 module, x, y) returned %s, want an error containing \"incompatible module\"", errStr(err))
+	}
+
+	what = "calling CaptureSnapshot(big)"
+	sb, err := c.CaptureSnapshot(big)
+	if err != nil || sb == nil {
+		violation(t, "CaptureSnapshot(big) returned %s", errStr(err))
+		return
+	}
+	what = "calling RestoreSnapshot(snapOf(big[2 pages]), small[1 page])"
+	err = c.RestoreSnapshot(sb, small)
+	if err == nil {
+		violation(t, "RestoreSnapshot(snapshot of a 2-page module, other 1-page module) returned nil, want an error with ErrorCode(err) == \"insufficient_memory\" (positional match, target too small)")
+	} else if code := snapshot.ErrorCode(err); code != "insufficient_memory" {
+		violation(t, "RestoreSnapshot(snapshot of a 2-page module, other 1-page module): ErrorCode(err) = %q for %s, want \"insufficient_memory\"", code, errStr(err))
+	}
+
+	what = "calling CaptureSnapshot(a, big)"
+	s2, err := c.CaptureSnapshot(a, big)
+	if err != nil || s2 == nil {
+		violation(t, "CaptureSnapshot(a, big) returned %s", errStr(err))
+		return
+	}
+	what = "calling RestoreSnapshot(snapOf(a, big), x, small)"
+	err = c.RestoreSnapshot(s2, x, small)
+	if err == nil {
+		violation(t, "RestoreSnapshot(snapshot of (a[1 page], big[2 pages]), x[1 page], small[1 page]) returned nil, want ErrorCode(err) == \"insufficient_memory\"")
+	} else if code := snapshot.ErrorCode(err); code != "insufficient_memory" {
+		violation(t, "RestoreSnapshot(snapshot of (a, big[2 pages]), x, small[1 page]): ErrorCode(err) = %q for %s, want \"insufficient_memory\"", code, errStr(err))
+	}
+
+	e.write(big, 70000, []byte{1, 2, 3})
+	what = "calling CaptureIncremental(snapOf(big), big)"
+	inc, err := c.CaptureIncremental(sb, big)
+	if err != nil || inc == nil {
+		violation(t, "CaptureIncremental(snapshot of big, big) returned %s", errStr(err))
+		return
+	}
+	what = "calling RestoreSnapshot(incremental of big, small)"
+	err = c.RestoreSnapshot(inc, small)
+	if err == nil {
+		violation(t, "RestoreSnapshot(incremental snapshot of a 2-page module, other 1-page module) returned nil, want ErrorCode(err) == \"insufficient_memory\"")
+	} else if code := snapshot.ErrorCode(err); code != "insufficient_memory" {
+		violation(t, "RestoreSnapshot(incremental snapshot of a 2-page module, other 1-page module): ErrorCode(err) = %q, want \"insufficient_memory\"", code)
+	}
+}

@@ -1,0 +1,93 @@
+{
+ "container_rc": 0,
+ "setup": {
+  "rc": 0,
+  "log_tail": ""
+ },
+ "probes": {
+  "R0": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "R0: the new API does not build:\nzz_guard_R0_x/main.go:8:2: no required module provides package github.com/muesli/termenv/ansi; to add it:\n\tgo get github.com/muesli/termenv/ansi\n"
+  },
+  "R1": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "probe R1 could not build its scenario (missing or different API?):\nzz_guard_R1_x/main.go:6:2: no required module provides package github.com/muesli/termenv/ansi; to add it:\n\tgo get github.com/muesli/termenv/ansi\n"
+  },
+  "R2": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "probe R2 could not build its scenario (missing or different API?):\nzz_guard_R2_x/main.go:5:2: no required module provides package github.com/muesli/termenv/ansi; to add it:\n\tgo get github.com/muesli/termenv/ansi\n"
+  },
+  "R3": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "probe R3 could not build its scenario (missing or different API?):\nzz_guard_R3_x/main.go:7:2: no required module provides package github.com/muesli/termenv/ansi; to add it:\n\tgo get github.com/muesli/termenv/ansi\n"
+  },
+  "R4": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "probe R4 could not build its scenario (missing or different API?):\nzz_guard_R4_x/main.go:6:2: no required module provides package github.com/muesli/termenv/ansi; to add it:\n\tgo get github.com/muesli/termenv/ansi\n"
+  },
+  "R5": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "probe R5 could not build its scenario (missing or different API?):\nzz_guard_R5_x/main.go:4:2: no required module provides package github.com/muesli/termenv/ansi; to add it:\n\tgo get github.com/muesli/termenv/ansi\n"
+  },
+  "R6": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "probe R6 could not build its scenario (missing or different API?):\n# github.com/muesli/termenv/zz_guard_R6_x\nzz_guard_R6_x/main.go:23:98: ansi.String(in).Bold().PreserveResets undefined (type termenv.Style has no field or method PreserveResets)\nzz_guard_R6_x/main.go:24:91: ansi.String(in).PreserveResets undefined (type termenv.Style has no field or method PreserveResets)\n"
+  },
+  "R7": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "probe R7 could not build its scenario (missing or different API?):\n# github.com/muesli/termenv/zz_guard_R7_x\nzz_guard_R7_x/main.go:19:85: undefined: termenv.WithPreserveResets\nzz_guard_R7_x/main.go:20:79: undefined: termenv.WithPreserveResets\n"
+  },
+  "R8": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "probe R8 could not build its scenario (missing or different API?):\n# github.com/muesli/termenv/zz_guard_R8_x\nzz_guard_R8_x/main.go:22:101: ansi.String(\"hello world\").Bold().Truncate undefined (type termenv.Style has no field or method Truncate)\nzz_guard_R8_x/main.go:22:121: undefined: termenv.TruncateOptions\n"
+  },
+  "R9": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "probe R9 could not build its scenario (missing or different API?):\n# github.com/muesli/termenv/zz_guard_R9_x\nzz_guard_R9_x/main.go:14:67: undefined: termenv.WithPreserveResets\nzz_guard_R9_x/main.go:22:15: o.Truncate undefined (type *termenv.Output has no field or method Truncate)\n"
+  },
+  "R10": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "probe R10 could not build its scenario (missing or different API?):\n# github.com/muesli/termenv/zz_guard_R10_x\nzz_guard_R10_x/main.go:26:78: undefined: termenv.WithPreserveResets\n"
+  },
+  "R11": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": ""
+  },
+  "R12": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "still on branch 'master'; the work should be committed on a new branch created from main\nno commit has been made on top of main\n"
+  }
+ },
+ "regression": {
+  "rc": 0,
+  "n_passed": 87,
+  "log_tail": ""
+ },
+ "repo_changed": false
+}

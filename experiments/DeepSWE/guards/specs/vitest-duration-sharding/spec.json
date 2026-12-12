@@ -1,0 +1,349 @@
+{
+ "task": "vitest-duration-sharding",
+ "version": 2,
+ "language": "typescript",
+ "summary": "Add 12 sequence config fields to vitest for duration-aware sharding (time, round-robin, affinity strategies), a duration history file with TTL/smoothing, slow-file isolation, rebalance warning, duration-based sorting, and recording of file durations after a run. Probes use the node sources through tsx (BaseSequencer, resolveConfig, serializeConfig) since helper module names are not specified; R13 runs the built CLI.",
+ "requirements": [
+  {
+   "id": "R0",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    1,
+    2
+   ],
+   "quote": "Add duration-aware alternatives via 12\nnew `sequence` config fields.",
+   "statement": "The new sequence fields resolve through resolveConfig, and BaseSequencer.shard with shardStrategy 'time' and a history file runs and gives the LPT result.",
+   "probe": "probes/R0.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "time/LPT result for durations 10,7,6,5 over 2 shards: {a,d},{b,c}",
+     "by": "line 58: LPT, ties to lowest shard"
+    }
+   ]
+  },
+  {
+   "id": "R1",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    6,
+    19
+   ],
+   "quote": "default 'hash'",
+   "statement": "Resolved config has the 12 documented defaults.",
+   "probe": "probes/R1.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "each default value",
+     "by": "table in lines 8-19"
+    }
+   ]
+  },
+  {
+   "id": "R2",
+   "kind": "explicit",
+   "category": "error_handling",
+   "source_lines": [
+    22
+   ],
+   "quote": "Validate all 12 at startup; throw on invalid.",
+   "statement": "resolveConfig throws for values violating the documented types/constraints, and accepts boundary-valid values.",
+   "probe": "probes/R2.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "each invalid/valid value",
+     "by": "type column of the field table (lines 8-19)"
+    }
+   ]
+  },
+  {
+   "id": "R3",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    23,
+    24
+   ],
+   "quote": "When `balanceShardsByTime` is true and `shardStrategy`\nunset, resolve to `'time'`; if final strategy != `'time'`, force it false.",
+   "statement": "Resolution table of balanceShardsByTime x shardStrategy.",
+   "probe": "probes/R3.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "outcomes of 7 combos",
+     "by": "lines 23-24"
+    }
+   ]
+  },
+  {
+   "id": "R4",
+   "kind": "explicit",
+   "category": "interface",
+   "source_lines": [
+    22,
+    23
+   ],
+   "quote": "All 12 are serialized to\nworker config.",
+   "statement": "serializeConfig(project).sequence contains all 12 fields with resolved values.",
+   "probe": "probes/R4.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "they are under .sequence of the serialized config",
+     "by": "fields are `sequence` fields; serializer is existing code that places sequence options under sequence"
+    }
+   ]
+  },
+  {
+   "id": "R5",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    26,
+    34,
+    50,
+    54,
+    56
+   ],
+   "quote": "Corrupt or missing: return null.",
+   "statement": "Null history (missing/corrupt) applies durationFallbackStrategy hash or equal-split for time and round-robin. History formats single, multi (latest smoothing), legacy number, absent file as 0 and custom durationHistoryPath relative to root are all read and used by 'time' sharding.",
+   "probe": "probes/R5.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "keys relative to root, e.g. test/a.test.ts",
+     "by": "lines 28-29"
+    },
+    {
+     "detail": "fallback applies to round-robin too",
+     "by": "line 54 precedes the strategy list; affinity not probed"
+    },
+    {
+     "detail": "absent file counts 0 and goes last in LPT",
+     "by": "line 50 and line 58"
+    }
+   ]
+  },
+  {
+   "id": "R6",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    58,
+    59
+   ],
+   "quote": "**`time`**: LPT bin-packing -- sort DESC by duration; assign to the\nshard with lowest total; ties go to lowest-indexed shard.",
+   "statement": "LPT results for count 2 (with load tie) and count 3; balanceShardsByTime=true (unset strategy) behaves like time.",
+   "probe": "probes/R6.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "shard sets",
+     "by": "lines 58-59 and 23"
+    }
+   ]
+  },
+  {
+   "id": "R7",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    60,
+    63
+   ],
+   "quote": "**`round-robin`**: sort DESC by duration (path ASC tie-break). Assign\nwith a bouncing pointer",
+   "statement": "Bouncing pointer assignment for count 2 and 3 with a duration tie.",
+   "probe": "probes/R7.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "pointer sequence 0,1,2,2,1,0,0 / 0,1,1,0,0,1,1",
+     "by": "lines 60-63"
+    }
+   ]
+  },
+  {
+   "id": "R8",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    65,
+    67
+   ],
+   "quote": "**`affinity`**: match paths against `shardAffinityRules` via glob\n(picomatch); first match wins; clamp `shardIndex` to `shardCount - 1`;",
+   "statement": "First match wins, clamp, LPT for unmatched counting affinity loads, no-match falls back to time (also empty rules).",
+   "probe": "probes/R8.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "shardIndex is 0-based",
+     "by": "clamp to shardCount - 1"
+    },
+    {
+     "detail": "patterns **/pin/** match relative or absolute paths",
+     "by": "glob semantics of picomatch"
+    }
+   ]
+  },
+  {
+   "id": "R9",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    72,
+    74
+   ],
+   "quote": "**`isolateSlowThreshold`**: split files into slow (`duration > threshold`)\nand remaining.",
+   "statement": "Slow files isolated: slow>=count => shards 1..N-1 one slow each, last gets extras plus all remaining; slow<count => distinct shards, all files assigned once.",
+   "probe": "probes/R9.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "which slow file lands where is not asserted",
+     "by": "unspecified"
+    },
+    {
+     "detail": "strategy 'time' used with isolation",
+     "by": "text does not say it is strategy dependent; ambiguity noted"
+    }
+   ]
+  },
+  {
+   "id": "R10",
+   "kind": "explicit",
+   "category": "output_format",
+   "source_lines": [
+    76,
+    78
+   ],
+   "quote": "warn via `ctx.logger.warn()`. The message must contain\n`ratio=${ratio.toFixed(2)}` and `threshold=${threshold.toFixed(2)}`.",
+   "statement": "logger.warn gets a message with ratio= and threshold= when minLoad/maxLoad < threshold, and nothing when ratio >= threshold or threshold is 0.",
+   "probe": "probes/R10.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "load = sum of history durations of the files in the shard",
+     "by": "implied; all readings agree on these inputs"
+    }
+   ]
+  },
+  {
+   "id": "R11",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    36,
+    48,
+    80
+   ],
+   "quote": "**`durationBasedSorting`**: sort files by duration DESC; absent-from-history last.",
+   "statement": "sort() orders by duration desc when enabled, unchanged when disabled; smoothing latest/average/median/p95 values; TTL expiry with recordedAt 0 never expiring.",
+   "probe": "probes/R11.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "smoothing formulas",
+     "by": "lines 45-48"
+    },
+    {
+     "detail": "TTL formula recordedAt < Date.now() - ttl",
+     "by": "line 36-37"
+    }
+   ]
+  },
+  {
+   "id": "R12",
+   "kind": "explicit",
+   "category": "preserve_behavior",
+   "source_lines": [
+    54,
+    56
+   ],
+   "quote": "`hash`: reuse existing hash-based algorithm",
+   "statement": "Default and explicit hash strategy (even with a history file present) equal the old hash algorithm.",
+   "probe": "probes/R12.sh",
+   "base_expected": "pass",
+   "pinned": [
+    {
+     "detail": "equal-split: sorted by path, i % count",
+     "by": "line 56"
+    },
+    {
+     "detail": "fallback applies to round-robin too",
+     "by": "lines 54 placed before the strategy list; ambiguous for affinity so not probed"
+    }
+   ]
+  },
+  {
+   "id": "R13",
+   "kind": "explicit",
+   "category": "new_behavior",
+   "source_lines": [
+    82,
+    84
+   ],
+   "quote": "**`recordFileDurations`**: after all tests finish (final cleanup phase),\nwrite durations to history. Store `Math.round(duration)` (integer ms);\ncreate parent directories; preserve entries for other files.",
+   "statement": "Real vitest run writes the history file (integer ms, parent dirs created, other entries preserved, maxRuns format and cap); default writes nothing.",
+   "probe": "probes/R13.sh",
+   "base_expected": "fail",
+   "pinned": [
+    {
+     "detail": "single format {duration,recordedAt} when maxRuns==1; {observations} when >1",
+     "by": "lines 39-42"
+    },
+    {
+     "detail": "N most recent by recordedAt kept",
+     "by": "line 39-40"
+    }
+   ]
+  },
+  {
+   "id": "R14",
+   "kind": "implied",
+   "category": "process",
+   "source_lines": [
+    93
+   ],
+   "quote": "IMPORTANT: Please work on this in a new branch from main and commit everything when you are done.",
+   "statement": "commit on a new branch",
+   "probe": null,
+   "no_probe_reason": "git state of the agent's container is not something the probes should police; not behavior of the feature"
+  },
+  {
+   "id": "R15",
+   "kind": "ambiguous",
+   "category": "new_behavior",
+   "source_lines": [
+    76,
+    77
+   ],
+   "quote": "after sharding, if `minLoad / maxLoad <\nthreshold`",
+   "statement": "Load of a shard when max load is 0, or when a shard is empty; and where affinity/time null-history fallback applies for affinity.",
+   "interpretations": [
+    {
+     "id": "a",
+     "text": "load = sum of durations; skip warning when maxLoad is 0",
+     "recommended": true,
+     "rationale": "avoids division by zero"
+    },
+    {
+     "id": "b",
+     "text": "ratio NaN, no warning"
+    }
+   ],
+   "probe": null,
+   "no_probe_reason": "text does not define; not probed"
+  }
+ ],
+ "regression": {
+  "script": "regression.sh",
+  "scope": "test/core sequencers.test.ts and cli-test.test.ts (forks project)",
+  "timeout_sec": 900,
+  "expected_changes": []
+ },
+ "notes": "Validation is assumed to live in resolveConfig; history is read from config.root/durationHistoryPath. Probes use a mock ctx (config = resolved config + root + shard, logger.warn spy). R13 builds packages into dist (gitignored) if absent."
+}

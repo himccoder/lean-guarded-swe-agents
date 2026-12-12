@@ -1,0 +1,86 @@
+//go:build analyze
+
+package participle_test
+
+import (
+	"fmt"
+	"strings"
+	"testing"
+
+	"github.com/alecthomas/participle/v2"
+)
+
+func zgZGID_mk(t participle.ConflictType, typ, field, snip, msg string) participle.Conflict {
+	sev := participle.SeverityWarning
+	if t == participle.ConflictUnreachable {
+		sev = participle.SeverityError
+	}
+	return participle.Conflict{Type: t, Severity: sev, Message: msg, Location: participle.ConflictLocation{TypeName: typ, FieldName: field},
+		GrammarSnippet: snip, Example: "ex", Suggestion: "do this"}
+}
+
+func TestZGZGID_R9(t *testing.T) {
+	zgZGID_try("merge", func() {
+		FF, UN := participle.ConflictFirstFirst, participle.ConflictUnreachable
+		key := func(c participle.Conflict) string {
+			return c.Type.String() + "|" + c.Location.String() + "|" + c.GrammarSnippet
+		}
+		keys := func(r *participle.AnalysisReport) []string {
+			var k []string
+			for _, c := range r.Conflicts {
+				k = append(k, key(c))
+			}
+			return k
+		}
+		uniq := func(what string, r *participle.AnalysisReport, want int) {
+			if r == nil {
+				zgZGID_v("%s returned nil", what)
+				return
+			}
+			seen := map[string]bool{}
+			for _, k := range keys(r) {
+				if seen[k] {
+					zgZGID_v("%s: duplicate (Type, Location, GrammarSnippet) entry remains: %s", what, k)
+				}
+				seen[k] = true
+			}
+			if len(r.Conflicts) != want {
+				zgZGID_v("%s: expected %d conflicts, got %d: %v", what, want, len(r.Conflicts), keys(r))
+			}
+		}
+		c1 := zgZGID_mk(FF, "A", "X", "s1", "one")
+		c1dup := zgZGID_mk(FF, "A", "X", "s1", "a different message")
+		c2 := zgZGID_mk(UN, "A", "X", "s1", "same location and snippet, different type")
+		c3 := zgZGID_mk(FF, "B", "X", "s1", "same type and snippet, different location")
+		c4 := zgZGID_mk(FF, "A", "X", "s4", "same type and location, different snippet")
+		a := &participle.AnalysisReport{Conflicts: []participle.Conflict{c1, c2}}
+		b := &participle.AnalysisReport{Conflicts: []participle.Conflict{c1dup, c3, c4}}
+		m := a.Merge(b)
+		uniq("a.Merge(b)", m, 4)
+		if m != nil {
+			set := map[string]bool{}
+			for _, k := range keys(m) {
+				set[k] = true
+			}
+			for _, c := range []participle.Conflict{c1, c2, c3, c4} {
+				if !set[key(c)] {
+					zgZGID_v("a.Merge(b) lost the conflict %s", key(c))
+				}
+			}
+		}
+		if len(a.Conflicts) != 2 || len(b.Conflicts) != 3 || a.Conflicts[0].Message != "one" {
+			zgZGID_v("Merge mutated its receiver or argument (receiver now has %d conflicts, argument %d)", len(a.Conflicts), len(b.Conflicts))
+		}
+		d := &participle.AnalysisReport{Conflicts: []participle.Conflict{c1, c2, c1dup, c3, c1}}
+		uniq("report.Dedup() of [c1, c2, c1', c3, c1]", d.Dedup(), 3)
+		if len(d.Conflicts) != 5 {
+			zgZGID_v("Dedup mutated its receiver (now %d conflicts, expected 5)", len(d.Conflicts))
+		}
+		clean := (&participle.AnalysisReport{}).Dedup()
+		if clean == nil || len(clean.Conflicts) != 0 {
+			zgZGID_v("Dedup() of an empty report should be an empty report")
+		}
+		self := a.Merge(a)
+		uniq("a.Merge(a)", self, 2)
+	})
+}

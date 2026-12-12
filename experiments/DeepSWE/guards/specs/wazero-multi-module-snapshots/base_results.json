@@ -1,0 +1,108 @@
+{
+ "container_rc": 0,
+ "setup": null,
+ "probes": {
+  "R1": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "package github.com/tetratelabs/wazero/experimental/snapshot (directory experimental/snapshot) does not exist or has no Go files\n"
+  },
+  "R2": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "package github.com/tetratelabs/wazero/experimental/snapshot (directory experimental/snapshot) does not exist or has no Go files\n"
+  },
+  "R3": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "package github.com/tetratelabs/wazero/experimental/snapshot (directory experimental/snapshot) does not exist or has no Go files\n"
+  },
+  "R5": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "package github.com/tetratelabs/wazero/experimental/snapshot (directory experimental/snapshot) does not exist or has no Go files\n"
+  },
+  "R8": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "package github.com/tetratelabs/wazero/experimental/snapshot (directory experimental/snapshot) does not exist or has no Go files\n"
+  },
+  "R9": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "package github.com/tetratelabs/wazero/experimental/snapshot (directory experimental/snapshot) does not exist or has no Go files\n"
+  },
+  "R11": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "package github.com/tetratelabs/wazero/experimental/snapshot (directory experimental/snapshot) does not exist or has no Go files\n"
+  },
+  "R13": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "package github.com/tetratelabs/wazero/experimental/snapshot (directory experimental/snapshot) does not exist or has no Go files\n"
+  },
+  "R14": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "package github.com/tetratelabs/wazero/experimental/snapshot (directory experimental/snapshot) does not exist or has no Go files\n"
+  },
+  "R15": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "package github.com/tetratelabs/wazero/experimental/snapshot (directory experimental/snapshot) does not exist or has no Go files\n"
+  },
+  "R16": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "package github.com/tetratelabs/wazero/experimental/snapshot (directory experimental/snapshot) does not exist or has no Go files\n"
+  },
+  "R17": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "package github.com/tetratelabs/wazero/experimental/snapshot (directory experimental/snapshot) does not exist or has no Go files\n"
+  },
+  "R18": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "package github.com/tetratelabs/wazero/experimental/snapshot (directory experimental/snapshot) does not exist or has no Go files\n"
+  },
+  "R19": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "package github.com/tetratelabs/wazero/experimental/snapshot (directory experimental/snapshot) does not exist or has no Go files\n"
+  },
+  "R21": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "package github.com/tetratelabs/wazero/experimental/snapshot (directory experimental/snapshot) does not exist or has no Go files\n"
+  },
+  "R22": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "package github.com/tetratelabs/wazero/experimental/snapshot (directory experimental/snapshot) does not exist or has no Go files\n"
+  }
+ },
+ "regression": {
+  "rc": 0,
+  "n_passed": 174,
+  "log_tail": "regression: 174 passing tests; failing: 0\n"
+ },
+ "repo_changed": false
+}

@@ -1,0 +1,96 @@
+package main
+
+import (
+	"bytes"
+	"text/template"
+
+	"github.com/muesli/termenv"
+)
+
+func run(fm template.FuncMap, tpl string, data interface{}) (string, error) {
+	t, err := template.New("t").Funcs(fm).Parse(tpl)
+	if err != nil {
+		return "", err
+	}
+	var b bytes.Buffer
+	if err := t.Execute(&b, data); err != nil {
+		return "", err
+	}
+	return b.String(), nil
+}
+
+func main() {
+	guarded(func() {
+		mk := func(def bool) template.FuncMap {
+			var buf bytes.Buffer
+			return termenv.NewOutput(&buf, termenv.WithProfile(termenv.ANSI), termenv.WithPreserveResets(def)).TemplateFuncs()
+		}
+		on, off := mk(true), mk(false)
+		data := map[string]string{"S": "a\x1b[0mb\x1b[m\x1b[0mc", "T": "\x1b[1mab\x1b[0mcdefgh"}
+		styled := []string{
+			`{{ Bold .S }}`, `{{ Faint .S }}`, `{{ Italic .S }}`, `{{ Underline .S }}`, `{{ Overline .S }}`,
+			`{{ Blink .S }}`, `{{ Reverse .S }}`, `{{ CrossOut .S }}`,
+			`{{ Color "1" .S }}`, `{{ Color "1" "2" .S }}`, `{{ Foreground "1" .S }}`, `{{ Background "2" .S }}`,
+		}
+		for _, tpl := range styled {
+			out, err := run(on, tpl, data)
+			if err != nil {
+				precondition("template %s failed: %v", tpl, err)
+			}
+			e := Emulate(out)
+			if e.Broken || e.Text() != "abc" {
+				note("template %s with preserve-resets default = %q: visible text %q, expected \"abc\"", tpl, out, e.Text())
+				continue
+			}
+			first := e.Cells[0].S
+			if first.Default() {
+				continue // helper produced no styling; not this requirement's concern
+			}
+			for _, c := range e.Cells {
+				if c.S != first {
+					note("template %s with Output default preserve-resets=true = %q: %q is rendered [%s] but %q is [%s]; the style must be re-opened after the reset", tpl, out, c.R, c.S, e.Cells[0].R, first)
+					break
+				}
+			}
+			if !e.End.Default() {
+				note("template %s = %q: styles active at end [%s]", tpl, out, e.End)
+			}
+			// control: default off keeps old behavior (reset honored)
+			out2, err := run(off, tpl, data)
+			if err == nil {
+				e2 := Emulate(out2)
+				if len(e2.Cells) == 3 && !e2.Cells[0].S.Default() && !e2.Cells[1].S.Default() {
+					note("template %s with Output default preserve-resets=false = %q: expected the reset to be honored (b not styled)", tpl, out2)
+				}
+			}
+		}
+		// Truncate / truncate helpers
+		if out, err := run(on, `{{ Truncate 8 "..." "hello world" }}|{{ truncate 5 "hello world" }}`, nil); err != nil {
+			precondition("Truncate/truncate templates failed: %v", err)
+		} else if out != "hello...|hello" {
+			note("template {{ Truncate 8 \"...\" \"hello world\" }}|{{ truncate 5 \"hello world\" }} = %q, expected %q", out, "hello...|hello")
+		}
+		for name, tpl := range map[string]struct {
+			t, text string
+		}{"Truncate": {`{{ Truncate 5 "." .T }}`, "abcd."}, "truncate": {`{{ truncate 5 .T }}`, "abcde"}} {
+			out, err := run(on, tpl.t, data)
+			if err != nil {
+				precondition("template %s failed: %v", tpl.t, err)
+			}
+			e := Emulate(out)
+			if e.Broken || e.Text() != tpl.text {
+				note("template %s on %q = %q: visible text %q, expected %q", tpl.t, data["T"], out, e.Text(), tpl.text)
+				continue
+			}
+			checkAllCells("template "+name+" with Output default preserve-resets=true", out, func(c Cell) bool { return c.S.Bold }, "bold (default propagated to the truncate helpers)")
+			out2, err := run(off, tpl.t, data)
+			if err == nil {
+				e2 := Emulate(out2)
+				if len(e2.Cells) >= 3 && e2.Cells[2].S.Bold {
+					note("template %s with default preserve-resets=false = %q: expected the reset to be honored (c not bold)", tpl.t, out2)
+				}
+			}
+		}
+	})
+	finish()
+}

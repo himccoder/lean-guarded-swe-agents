@@ -1,0 +1,59 @@
+package main
+
+import (
+	"strings"
+
+	"github.com/muesli/termenv/ansi"
+)
+
+// Tail inherits the active style; final SGR reset; unicode widths (wide = 2, U+200B = 0).
+func main() {
+	guarded(func() {
+		type tc struct {
+			in, tail string
+			n        int
+			text     string
+			pred     func(Cell) bool
+			desc     string
+		}
+		red := func(c Cell) bool { return c.S.Fg == "31" }
+		boldRed := func(c Cell) bool { return c.S.Fg == "31" && c.S.Bold }
+		mixed := func(c Cell) bool {
+			if c.R == 'a' || c.R == 'b' {
+				return c.S.Fg == "31" && !c.S.Bold
+			}
+			return c.S.Fg == "31" && c.S.Bold
+		}
+		cases := []tc{
+			{"\x1b[1;31mhello world\x1b[0m", "..", 8, "hello ..", boldRed, "bold red"},
+			{"\x1b[31mhello world", "..", 8, "hello ..", red, "red"},
+			{"\x1b[31m你好世界\x1b[0m", ".", 6, "你好.", red, "red"},
+			{"\x1b[31m你好世界\x1b[0m", ".", 7, "你好世.", red, "red"},
+			{"\x1b[31m你好世界\x1b[0m", "", 5, "你好", red, "red"},
+			{"\x1b[31mab\x1b[1mcdefgh\x1b[0m", ".", 5, "abcd.", mixed, "red, with c, d and the tail also bold (the style active at the cut, incl. one opened mid-text)"},
+		}
+		for _, c := range cases {
+			out := ansi.TruncateANSI(c.in, c.n, ansi.TruncateOptions{Tail: c.tail})
+			e := Emulate(out)
+			if e.Broken || e.Text() != c.text {
+				note("TruncateANSI(%q, %d, {Tail:%q}) = %q: visible text %q, expected %q", c.in, c.n, c.tail, out, e.Text(), c.text)
+				continue
+			}
+			for _, cell := range e.Cells {
+				if !c.pred(cell) {
+					note("TruncateANSI(%q, %d, {Tail:%q}) = %q: character %q is rendered [%s]; expected: %s", c.in, c.n, c.tail, out, cell.R, cell.S, c.desc)
+					break
+				}
+			}
+			if !e.End.Default() {
+				note("TruncateANSI(%q, %d, {Tail:%q}) = %q: styles still active at the end [%s]; expected a final SGR reset", c.in, c.n, c.tail, out, e.End)
+			}
+		}
+		// zero-width space has width 0
+		out := ansi.TruncateANSI("a​b​c", 2, ansi.TruncateOptions{})
+		if got := strings.ReplaceAll(out, "​", ""); got != "ab" {
+			note("TruncateANSI(%q, 2, {}) = %q: expected visible text \"ab\" (U+200B has width 0)", "a​b​c", out)
+		}
+	})
+	finish()
+}

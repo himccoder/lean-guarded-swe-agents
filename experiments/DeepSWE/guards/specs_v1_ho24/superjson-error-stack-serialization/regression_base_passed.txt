@@ -1,0 +1,82 @@
+src/accessDeep.test.ts:: setDeep correctly sets values in maps
+src/accessDeep.test.ts:: setDeep correctly sets values in sets
+src/index.test.ts:: #310 fixes backwards compat
+src/index.test.ts:: allowErrorProps(...) (#91) works with simple prop values
+src/index.test.ts:: dedupe=true
+src/index.test.ts:: dedupe=true on a large complicated schema
+src/index.test.ts:: deserialize in place
+src/index.test.ts:: doesnt iterate to keys that dont exist
+src/index.test.ts:: performance regression
+src/index.test.ts:: prototype pollution - __proto__
+src/index.test.ts:: prototype pollution - constructor
+src/index.test.ts:: prototype pollution - prototype
+src/index.test.ts:: regression #108: Error#stack should not be included by default
+src/index.test.ts:: regression #245: superjson referential equalities only use the top-most parent node
+src/index.test.ts:: regression #83: negative zero
+src/index.test.ts:: regression #95: no undefined
+src/index.test.ts:: regression https://github.com/blitz-js/babel-plugin-superjson-next/issues/63: Nested BigInt
+src/index.test.ts:: regression: `Object.create(null)` / object without prototype
+src/index.test.ts:: serialize prototype pollution: __proto__
+src/index.test.ts:: serialize prototype pollution: constructor
+src/index.test.ts:: serialize prototype pollution: prototype
+src/index.test.ts:: stringify & parse issue #58
+src/index.test.ts:: stringify & parse preserves object identity
+src/index.test.ts:: stringify & parse regression #109: nested classes
+src/index.test.ts:: stringify & parse regression #65: BigInt on Safari v13
+src/index.test.ts:: stringify & parse regression #80: Custom error serialisation isnt overriden
+src/index.test.ts:: stringify & parse repro #310: meta path escape bug
+src/index.test.ts:: stringify & parse special case: objects with array-like keys
+src/index.test.ts:: stringify & parse when serializing custom class instances revives them to their original class
+src/index.test.ts:: stringify & parse when serializing custom class instances with accessor attributes works
+src/index.test.ts:: stringify & parse works for -Infinity
+src/index.test.ts:: stringify & parse works for Decimal.js
+src/index.test.ts:: stringify & parse works for Error causes
+src/index.test.ts:: stringify & parse works for Errors
+src/index.test.ts:: stringify & parse works for Infinity
+src/index.test.ts:: stringify & parse works for Maps
+src/index.test.ts:: stringify & parse works for Maps with a key that's referentially equal to another field
+src/index.test.ts:: stringify & parse works for Maps with two keys that serialize to the same string but have a different reference
+src/index.test.ts:: stringify & parse works for NaN
+src/index.test.ts:: stringify & parse works for Sets
+src/index.test.ts:: stringify & parse works for arrays
+src/index.test.ts:: stringify & parse works for bigint
+src/index.test.ts:: stringify & parse works for custom transformers
+src/index.test.ts:: stringify & parse works for dates
+src/index.test.ts:: stringify & parse works for maps with non-uniform keys
+src/index.test.ts:: stringify & parse works for objects
+src/index.test.ts:: stringify & parse works for paths containing backslashes
+src/index.test.ts:: stringify & parse works for paths containing dots
+src/index.test.ts:: stringify & parse works for referentially equal maps
+src/index.test.ts:: stringify & parse works for referentially equal values in different maps and sets
+src/index.test.ts:: stringify & parse works for referentially equal values inside a set
+src/index.test.ts:: stringify & parse works for regex
+src/index.test.ts:: stringify & parse works for self-referencing objects
+src/index.test.ts:: stringify & parse works for symbols
+src/index.test.ts:: stringify & parse works for top-level Sets
+src/index.test.ts:: stringify & parse works for undefined, issue #48
+src/index.test.ts:: stringify & parse works for unknown
+src/index.test.ts:: stringify & parse works with URL
+src/index.test.ts:: stringify & parse works with custom allowedProps
+src/index.test.ts:: stringify & parse works with typed arrays
+src/index.test.ts:: superjson instances are independent of one another
+src/is.test.ts:: Basic false tests
+src/is.test.ts:: Basic true tests
+src/is.test.ts:: Date exception
+src/is.test.ts:: Primitive tests
+src/is.test.ts:: Regression: null-prototype object
+src/pathstringifier.test.ts:: escapeKey escapeKey(dontescape) === dontescape
+src/pathstringifier.test.ts:: escapeKey escapeKey(escape.me) === escape\.me
+src/pathstringifier.test.ts:: parsePath legacy parsePath(%p) === %p test.a.b [ 'test', 'a', 'b' ]
+src/pathstringifier.test.ts:: parsePath legacy parsePath(%p) === %p test\.a.b [ 'test.a', 'b' ]
+src/pathstringifier.test.ts:: parsePath legacy parsePath(%p) === %p test\\.a.b [ 'test\.a', 'b' ]
+src/pathstringifier.test.ts:: parsePath legacy parsePath(%p) === %p test\\a.b [ 'test\\a', 'b' ]
+src/pathstringifier.test.ts:: parsePath legacy parsePath(%p) === %p test\a.b [ 'test\a', 'b' ]
+src/pathstringifier.test.ts:: parsePath parsePath(%p) === %p test.a.b [ 'test', 'a', 'b' ]
+src/pathstringifier.test.ts:: parsePath parsePath(%p) === %p test\.a.b [ 'test.a', 'b' ]
+src/pathstringifier.test.ts:: parsePath parsePath(%p) === %p test\\.a.b [ 'test\', 'a', 'b' ]
+src/pathstringifier.test.ts:: parsePath parsePath(%p) === %p test\\a.b [ 'test\a', 'b' ]
+src/pathstringifier.test.ts:: parsePath parsePath(%p) is rejected foo.bar.baz\
+src/pathstringifier.test.ts:: parsePath parsePath(%p) is rejected test\a.b
+src/plainer.spec.ts:: walker
+src/registry.test.ts:: class registry
+src/transformer.test.ts:: throws an descriptive error when transforming

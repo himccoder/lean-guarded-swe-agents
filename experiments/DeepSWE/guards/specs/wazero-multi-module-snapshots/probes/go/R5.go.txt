@@ -1,0 +1,68 @@
+package zzguard
+
+// R5: Version() starts at 1 per Coordinator and increases by exactly 1 per successful capture,
+// across CaptureSnapshot and CaptureIncremental (incl. incremental baselines); counters are per Coordinator.
+
+import (
+	"testing"
+
+	"github.com/tetratelabs/wazero/experimental/snapshot"
+)
+
+func TestR5(t *testing.T) {
+	what := "setting up"
+	defer guardRecover(t, &what)
+	e := newEnv(t)
+	a, b := e.mod(1), e.mod(1)
+	c := snapshot.NewCoordinator()
+	var got []uint64
+	step := func(name string, s snapshot.Snapshot, err error) snapshot.Snapshot {
+		if err != nil || s == nil {
+			violation(t, "%s returned %s", name, errStr(err))
+			t.FailNow()
+		}
+		got = append(got, s.Version())
+		want := uint64(len(got))
+		if s.Version() != want {
+			violation(t, "call #%d on a new Coordinator, %s: Version() = %d, want %d (versions so far %v; must start at 1 and increase by 1 across CaptureSnapshot and CaptureIncremental)", len(got), name, s.Version(), want, got)
+			t.FailNow()
+		}
+		return s
+	}
+	what = "capturing"
+	s1, err := c.CaptureSnapshot(a)
+	s1 = step("CaptureSnapshot(a)", s1, err)
+	e.write(a, 5, []byte{1})
+	i2, err := c.CaptureIncremental(s1, a)
+	i2 = step("CaptureIncremental(full, a)", i2, err)
+	s3, err := c.CaptureSnapshot(a, b)
+	s3 = step("CaptureSnapshot(a, b)", s3, err)
+	e.write(a, 6, []byte{2})
+	i4, err := c.CaptureIncremental(i2, a)
+	i4 = step("CaptureIncremental(incrementalBaseline, a)", i4, err)
+	i5, err := c.CaptureIncremental(s3, a, b)
+	step("CaptureIncremental(full2, a, b)", i5, err)
+
+	if s1.Version() != 1 || i2.Version() != 2 || i4.Version() != 4 {
+		violation(t, "earlier snapshots changed their Version() after later captures: got %d,%d,%d want 1,2,4", s1.Version(), i2.Version(), i4.Version())
+	}
+
+	what = "capturing with a second Coordinator"
+	c2 := snapshot.NewCoordinator()
+	o1, err := c2.CaptureSnapshot(b)
+	if err != nil || o1 == nil {
+		violation(t, "second coordinator CaptureSnapshot(b) returned %s", errStr(err))
+		return
+	}
+	if o1.Version() != 1 {
+		violation(t, "first snapshot of a second NewCoordinator() has Version() %d, want 1 (versions are per Coordinator)", o1.Version())
+	}
+	s6, err := c.CaptureSnapshot(b)
+	if err != nil || s6 == nil {
+		violation(t, "CaptureSnapshot(b) returned %s", errStr(err))
+		return
+	}
+	if s6.Version() != 6 {
+		violation(t, "6th capture on the first coordinator (after captures on another coordinator) has Version() %d, want 6", s6.Version())
+	}
+}

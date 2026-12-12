@@ -1,0 +1,75 @@
+package zzguard
+
+// R15: RestoreSnapshot with fewer modules than captured: identity matching only; unmatched modules are
+// skipped (memory untouched, no positional fallback) and the call returns nil even if nothing matched.
+
+import (
+	"testing"
+
+	"github.com/tetratelabs/wazero/experimental/snapshot"
+)
+
+func TestR15(t *testing.T) {
+	what := "setting up"
+	defer guardRecover(t, &what)
+	e := newEnv(t)
+	a, b := e.mod(1), e.mod(1)
+	e.write(a, 0, pattern(4000, 21))
+	e.write(b, 0, pattern(4000, 22))
+	memA, memB := memBytes(a), memBytes(b)
+	c := snapshot.NewCoordinator()
+	what = "calling CaptureSnapshot(a, b)"
+	s, err := c.CaptureSnapshot(a, b)
+	if err != nil || s == nil {
+		violation(t, "CaptureSnapshot(a, b) returned %s", errStr(err))
+		return
+	}
+	e.write(a, 0, pattern(4000, 31))
+	e.write(b, 0, pattern(4000, 32))
+	scrA := memBytes(a)
+
+	what = "calling RestoreSnapshot(snap(a,b), b)"
+	if err := c.RestoreSnapshot(s, b); err != nil {
+		violation(t, "RestoreSnapshot(snapshot of (a, b), b) returned %s, want nil", errStr(err))
+	} else {
+		if d := firstDiff(memBytes(b), memB); d != "" {
+			violation(t, "after RestoreSnapshot(snapshot of (a, b), b): b's memory %s (b must be restored from its own captured data, matched by identity)", d)
+		}
+		if d := firstDiff(memBytes(a), scrA); d != "" {
+			violation(t, "RestoreSnapshot(snapshot of (a, b), b) modified module a, which was not passed: %s", d)
+		}
+	}
+
+	x := e.mod(1)
+	e.write(x, 0, []byte{0x13, 0x37})
+	memX := memBytes(x)
+	what = "calling RestoreSnapshot(snap(a,b), x)"
+	if err := c.RestoreSnapshot(s, x); err != nil {
+		violation(t, "RestoreSnapshot(snapshot of (a, b), x) with uncaptured x returned %s, want nil (unmatched modules are silently skipped)", errStr(err))
+	} else if d := firstDiff(memBytes(x), memX); d != "" {
+		violation(t, "RestoreSnapshot(snapshot of (a, b), x) with uncaptured x changed x's memory (%s); with fewer modules there is no positional fallback", d)
+	}
+
+	what = "calling RestoreSnapshot(snap(a,b)) with no modules"
+	if err := c.RestoreSnapshot(s); err != nil {
+		violation(t, "RestoreSnapshot(snapshot of (a, b)) with no modules returned %s, want nil (fewer modules, nothing matched)", errStr(err))
+	}
+
+	// Incremental snapshot restored into a subset.
+	e.write(a, 0, memA)
+	e.write(a, 500, []byte{0xaa, 0xbb})
+	memA2 := memBytes(a)
+	what = "calling CaptureIncremental(snap(a,b), a, b)"
+	inc, err := c.CaptureIncremental(s, a, b)
+	if err != nil || inc == nil {
+		violation(t, "CaptureIncremental(s, a, b) returned %s", errStr(err))
+		return
+	}
+	e.write(a, 0, pattern(4000, 41))
+	what = "calling RestoreSnapshot(incremental, a)"
+	if err := c.RestoreSnapshot(inc, a); err != nil {
+		violation(t, "RestoreSnapshot(incremental of (a, b), a) returned %s, want nil", errStr(err))
+	} else if d := firstDiff(memBytes(a), memA2); d != "" {
+		violation(t, "after RestoreSnapshot(incremental of (a, b), a): a's memory %s (want the incremental's reconstructed memory for a)", d)
+	}
+}

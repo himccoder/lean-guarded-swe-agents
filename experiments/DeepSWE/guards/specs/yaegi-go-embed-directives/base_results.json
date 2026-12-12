@@ -1,0 +1,93 @@
+{
+ "container_rc": 0,
+ "setup": {
+  "rc": 0,
+  "log_tail": ""
+ },
+ "probes": {
+  "R0": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "R0 simplest //go:embed example (string and embed.FS via import \"embed\") failed to run: EVALERR: main.go:4:2: import \"embed\" error: package location . not in GOPATH\n"
+  },
+  "R1": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "R1 standalone and grouped directives (files next to app/main.go, content must be byte-exact): cannot evaluate, import \"embed\" fails (R0): EVALERR: app/main.go:4:2: import \"embed\" error: package location app not in GOPATH\n"
+  },
+  "R2": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "R2 embedded variables must hold their content in init() and at the start of main, and not be reset by variable initialization: cannot evaluate, import \"embed\" fails (R0): EVALERR: main.go:4:2: import \"embed\" error: package location . not in GOPATH\n"
+  },
+  "R3": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "R3 embed inside imported interpreted packages (GOPATH package with two files, and ./local package): cannot evaluate, import \"embed\" fails (R0): EVALERR: main.go:6:2: import \"foo/bar\" error: _pkg/src/foo/bar/extra.go:4:2: import \"embed\" error: package location . not in GOPATH\n"
+  },
+  "R4": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "R4 string with '//go:embed *.txt' (matches two files, must be an error): expected an error from EvalPath, got none; output: \"\"\n"
+  },
+  "R5": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "R5 pattern handling (WalkDir listing of each embed.FS; sorted by path): cannot evaluate, import \"embed\" fails (R0): EVALERR: main.go:4:2: import \"embed\" error: package location . not in GOPATH\n"
+  },
+  "R6": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "R6 hidden ('.', '_') files in embedded directory trees: excluded by default, included with all:: cannot evaluate, import \"embed\" fails (R0): EVALERR: main.go:4:2: import \"embed\" error: package location . not in GOPATH\n"
+  },
+  "R7": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "precondition failed: '//go:embed present.txt' into string did not run: EVALERR: main.go:4:2: import \"embed\" error: package location . not in GOPATH\n"
+  },
+  "R8": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "R8 embed.FS interfaces, sorted ReadDir (names B.txt < a.txt in byte order), directory files: cannot evaluate, import \"embed\" fails (R0): EVALERR: main.go:4:2: import \"embed\" error: package location . not in GOPATH\n"
+  },
+  "R9": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "R9 ReadFile must return a fresh copy each call (mutating a returned slice must not affect later reads): cannot evaluate, import \"embed\" fails (R0): EVALERR: main.go:4:2: import \"embed\" error: package location . not in GOPATH\n"
+  },
+  "R10": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "R10 ordinary variables around embedded ones, and reassigning an embedded variable: output differs.\nexpected:\n1 \"\" [1 2 3] \"x\" 2.5 0\n\"\" \"init-value\" \"E\\n\"\n\"E\\n!\" map[k:1]\nobserved:\n1 \"\" [1 2 3] \"x\" 2.5 0\n\"\" \"init-value\" \"\"\n\"!\" map[k:1]\n"
+  },
+  "R11": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "R11 'var n = len(s)' where s is embedded: output differs.\nexpected:\n6 \"hello\\n!\"\nobserved:\n0 \"!\"\n"
+  },
+  "R12": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "precondition failed: simple embed.FS did not run: EVALERR: main.go:4:2: import \"embed\" error: package location . not in GOPATH\n"
+  }
+ },
+ "regression": {
+  "rc": 0,
+  "n_passed": 1342,
+  "log_tail": ""
+ },
+ "repo_changed": false
+}

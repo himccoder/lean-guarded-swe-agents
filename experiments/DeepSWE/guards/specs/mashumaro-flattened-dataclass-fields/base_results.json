@@ -1,0 +1,90 @@
+{
+ "container_rc": 0,
+ "setup": null,
+ "probes": {
+  "R0": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "Outer(a=1, inner=Inner(x=2, y='s')).to_dict() with flatten=True: expected {'a': 1, 'x': 2, 'y': 's'}, got {'a': 1, 'inner': {'x': 2, 'y': 's'}}\n"
+  },
+  "R1": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "to_dict merges child fields into the parent dict: expected {'a': 1, 'x': 2, 'y': 's', 'tags': [1, 2], 'b': 'q'}, got {'a': 1, 'inner': {'x': 2, 'y': 's', 'tags': [1, 2]}, 'b': 'q'}\n"
+  },
+  "R2": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "to_dict with flatten_prefix='p_': expected {'a': 1, 'p_x': 2, 'p_y': 's'}, got {'a': 1, 'inner': {'x': 2, 'y': 's'}}\n"
+  },
+  "R3": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "flatten_prefix='p_' together with flatten_rename: class creation should raise an error but succeeded\n"
+  },
+  "R4": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "flatten=True on a field of type int: class creation should raise an error but succeeded\n"
+  },
+  "R5": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "flatten_rename key 'nope' is not a field of Inner: class creation should raise an error but succeeded\n"
+  },
+  "R6": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "collision: child field 'x' vs parent field 'x': class creation should raise an error but succeeded\n"
+  },
+  "R7": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "Child's own Config (omit_none, aliases+serialize_by_alias, serialization_strategy for int) must apply to its flattened keys while Parent's int field keeps default behavior; to_dict: expected {'k': 5, 'N': '3', 'big': '9', 'maybe': None}, got {'k': 5, 'c': {'N': '3', 'big': '9'}, 'maybe': None}\n"
+  },
+  "R8": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "from_dict({'a': 1, 'x': 2, 'y': 's'}) raised ExtraKeysError: Serialized dict has keys that are not defined in mk.<locals>.Outer: x, y\n"
+  },
+  "R9": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "Optional flattened, value present, to_dict (plain): expected {'a': 1, 'x': 2, 'y': 's'}, got {'a': 1, 'inner': {'x': 2, 'y': 's'}}\n"
+  },
+  "R10": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "two-level and repeated flatten, to_dict: expected {'t': 1, 'mid_m': 'mm', 'mid_l_v': 9, 's_px': 1, 's_py': 2, 'e_px': 3, 'e_py': 4}, got {'t': 1, 'mid': {'m': 'mm', 'leaf': {'v': 9}}, 'start': {'px': 1, 'py': 2}, 'end': {'px': 3, 'py': 4}}\n"
+  },
+  "R11": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": ""
+  },
+  "R13": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "flatten_rename only lists 'x': unlisted child field 'y' keeps its own name, to_dict: expected {'a': 1, 'ex': 2, 'y': 's'}, got {'a': 1, 'inner': {'x': 2, 'y': 's'}}\n"
+  }
+ },
+ "regression": {
+  "rc": 0,
+  "n_passed": 30411,
+  "log_tail": ""
+ },
+ "repo_changed": false
+}

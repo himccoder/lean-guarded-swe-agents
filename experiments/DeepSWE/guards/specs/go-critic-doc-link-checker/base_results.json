@@ -1,0 +1,99 @@
+{
+ "container_rc": 0,
+ "setup": {
+  "rc": 0,
+  "log_tail": ""
+ },
+ "probes": {
+  "R1": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "go-critic check -enable brokenDocLink ./... reported no brokenDocLink diagnostic at all on a package with unresolvable doc links; checker not registered or not producing output. Output: init checkers: empty checkers set selected\n"
+  },
+  "R2": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "astwalk package (checkers/internal/astwalk) does not declare 'type DocLinkVisitor interface'\n"
+  },
+  "R3": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "doc comment of PUnknown (pos.go line 14): expected diagnostic at the declaration line: [Missing]: unknown symbol \"Missing\" in current package ; observed: (no diagnostic)\ndoc comment of PMethodDoc (pos.go line 55): expected diagnostic at the declaration line: [Missing]: unknown symbol \"Missing\" in current package ; observed: (no diagnostic)\ndoc comment of PTypeDoc (pos.go line 58): expected diagnostic at the declaration line: [Missing]: unknown symbol \"Missing\" in current package ; observed: (no diagnostic)\ndoc comment of PFieldDoc (pos.go line 60): expected diagnostic at the declaration line: [Missing]: unknown symbol \"Missing\" in current package ; observed: (no diagnostic)\ndoc comment of PVarDoc (pos.go line 64): expected diagnostic at the declaration line: [Missing]: unknown symbol \"Missing\" in current package ; observed: (no diagnostic)\n"
+  },
+  "R4": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "doc comment of PStdMissing (pos.go line 17): expected diagnostic at the declaration line: [strings.Nope]: \"Nope\" not found in package \"strings\" ; observed: (no diagnostic)\ndoc comment of PAliasMissing (pos.go line 20): expected diagnostic at the declaration line: [bb.Nope]: \"Nope\" not found in package \"bb\" ; observed: (no diagnostic)\n"
+  },
+  "R5": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "doc comment of PLocalMember (pos.go line 23): expected diagnostic at the declaration line: [Local.Nope]: type \"Local\" has no method or field \"Nope\" ; observed: (no diagnostic)\ndoc comment of PLocalType (pos.go line 26): expected diagnostic at the declaration line: [Nope.M]: type \"Nope\" not found in current package ; observed: (no diagnostic)\ndoc comment of PPkgMember (pos.go line 29): expected diagnostic at the declaration line: [other.T.Nope]: type \"T\" has no method or field \"Nope\" ; observed: (no diagnostic)\ndoc comment of PPkgType (pos.go line 32): expected diagnostic at the declaration line: [other.Nope.M]: type \"Nope\" not found in package \"other\" ; observed: (no diagnostic)\ndoc comment of PIface (pos.go line 47): expected diagnostic at the declaration line: [other.I.Nope]: type \"I\" has no method or field \"Nope\" ; observed: (no diagnostic)\n"
+  },
+  "R6": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "doc comment of PEmbedMissing (pos.go line 50): expected diagnostic at the declaration line: [Local.EMethodX]: type \"Local\" has no method or field \"EMethodX\" ; observed: (no diagnostic)\n"
+  },
+  "R7": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": ""
+  },
+  "R8": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": ""
+  },
+  "R9": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": ""
+  },
+  "R10": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "doc comment of PNotType (pos.go line 35): expected diagnostic at the declaration line: [Helper.M]: \"Helper\" is not a type ; observed: (no diagnostic)\ndoc comment of PNotTypeQ (pos.go line 38): expected diagnostic at the declaration line: [other.F.M]: \"F\" is not a type ; observed: (no diagnostic)\ndoc comment of PNotTypeVar (pos.go line 41): expected diagnostic at the declaration line: [Var.M]: \"Var\" is not a type ; observed: (no diagnostic)\n"
+  },
+  "R11": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "doc comment of PNoImport (pos.go line 44): expected diagnostic at the declaration line: [fmt.Println]: package \"fmt\" is not imported ; observed: (no diagnostic)\n"
+  },
+  "R12": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "doc comment of PTwo (pos.go line 71): expected diagnostic at the declaration line: [Missing1]: unknown symbol \"Missing1\" in current package ; observed: (no diagnostic)\ndoc comment of PTwo (pos.go line 71): expected diagnostic at the declaration line: [strings.Nope2]: \"Nope2\" not found in package \"strings\" ; observed: (no diagnostic)\n"
+  },
+  "R13": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": ""
+  },
+  "R14": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": ""
+  }
+ },
+ "regression": {
+  "rc": 0,
+  "n_passed": 336,
+  "log_tail": ""
+ },
+ "repo_changed": false
+}

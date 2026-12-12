@@ -1,0 +1,54 @@
+package services_test
+
+import (
+	"context"
+	"fmt"
+	"github.com/getarcaneapp/arcane/backend/internal/services"
+	"path/filepath"
+	"testing"
+
+	"github.com/getarcaneapp/arcane/backend/internal/database"
+	"github.com/getarcaneapp/arcane/backend/internal/models"
+	glsqlite "github.com/glebarez/sqlite"
+	"gorm.io/gorm"
+)
+
+func gdb(t *testing.T) *database.DB {
+	t.Helper()
+	db, err := gorm.Open(glsqlite.Open("file:"+filepath.Join(t.TempDir(), "g.db")), &gorm.Config{})
+	if err != nil {
+		t.Fatalf("PROBE_ERROR open db: %v", err)
+	}
+	if err := db.AutoMigrate(&models.EnvironmentBaseline{}, &models.DriftRecord{}, &models.ComplianceSnapshot{}, &models.SettingVariable{}); err != nil {
+		t.Fatalf("VIOLATION: gorm AutoMigrate of EnvironmentBaseline/DriftRecord/ComplianceSnapshot failed: %v", err)
+	}
+	return &database.DB{DB: db}
+}
+
+func gctx() context.Context { return context.Background() }
+
+// shared fixtures (names suffixed to avoid clashes with the agent's own test files)
+
+func gnewSvc(t *testing.T) (*services.DriftDetectionService, *database.DB) {
+	t.Helper()
+	db := gdb(t)
+	return services.NewDriftDetectionService(db, nil, nil, nil, nil, nil), db
+}
+
+func gcfg(image string) models.ContainerConfig { return models.ContainerConfig{Image: image} }
+
+func gfull() models.ContainerConfig {
+	return models.ContainerConfig{
+		Image: "nginx:1.0", RestartPolicy: "always", NetworkMode: "bridge",
+		Env: []string{"A=1", "B=2"}, Ports: []string{"80:80", "443:443"}, Volumes: []string{"/d:/d", "/e:/e"},
+		Labels: map[string]string{"tier": "fe"}, MemoryLimit: 512, CpuLimit: 1.0,
+	}
+}
+
+func gtypes(recs []models.DriftRecord) string {
+	s := ""
+	for _, r := range recs {
+		s += fmt.Sprintf("[%s/%s/%s/%s/%s] ", r.ContainerName, r.DriftType, r.Field, r.Severity, r.Status)
+	}
+	return s
+}

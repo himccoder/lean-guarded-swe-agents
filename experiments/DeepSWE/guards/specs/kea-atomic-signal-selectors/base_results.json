@@ -1,0 +1,90 @@
+{
+ "container_rc": 0,
+ "setup": null,
+ "probes": {
+  "R0": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "resetContext({ atomicSelectors: true }) was used but logic.selectorHealth is not a function (typeof undefined)\n"
+  },
+  "R1": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": ""
+  },
+  "R2": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "re-evaluations (userName=name, nameAge, city) after setAge(4): expected {\"name\":0,\"nameAge\":1,\"city\":0}, observed {\"name\":1,\"nameAge\":1,\"city\":1}\n"
+  },
+  "R3": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "Map: re-evaluations of mapA after set key b: expected 0, observed 1\n"
+  },
+  "R4": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "re-evaluations of (userName, greeting, shout) after setAge(9) (unrelated leaf user.age): expected [0,0,0], observed [1,0,0]\n"
+  },
+  "R5": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "logic.selectorHealth() is not available (expected a function)\n"
+  },
+  "R6": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "logic.selectorHealth() is not available (expected a function)\n"
+  },
+  "R7": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": ""
+  },
+  "R8": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "self-cycle a -> a: building and mounting the logic must throw an error containing \"[KEA] Circular dependency detected\", but nothing was thrown\n"
+  },
+  "R9": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": ""
+  },
+  "R10": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "extra renders of (component reading derived userView from user.name, component reading count) after an update of unrelated user.age: expected [0,0], observed [1,0]\n"
+  },
+  "R11": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": ""
+  },
+  "R12": {
+   "rc": 2,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "logic.selectorHealth() is not available (expected a function)\n"
+  }
+ },
+ "regression": {
+  "rc": 0,
+  "n_passed": 153,
+  "log_tail": "passed tests: 156\n"
+ },
+ "repo_changed": false
+}

@@ -1,0 +1,81 @@
+{
+ "container_rc": 0,
+ "setup": {
+  "rc": 0,
+  "log_tail": "built opa\nbuilt partialgo\n"
+ },
+ "probes": {
+  "R1": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "opa eval --partial --format=source for query 'data.q.a = x' still exposes internal.template_string:\ninternal.template_string([\"x=\", __local35__1, \" y=\", __local36__1], x)\n"
+  },
+  "R2": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "query 'data.q.a = x' (rule a := $\"x={input.x} y={input.y}\"): expected residual to contain $\"x={input.x} y={input.y}\"; observed:\n# Query 1\n__local35__1 = {__local3__1 | __local3__1 = input.x}\n__local36__1 = {__local4__1 | __local4__1 = input.y}\ninternal.template_string([\"x=\", __local35__1, \" y=\", __local36__1], x)\n\n"
+  },
+  "R3": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "opa eval --partial --format=source for query 'data.q.nest = x' still exposes internal.template_string:\n__local49__1 = {__local13__1 | __local47__1 = {__local14__1 | __local14__1 = input.b}; __local48__1 = {__local15__1 | __local28__1 = 1 + 1; __local15__1 = __local28__1}; internal.template_string([\"in=\", __local47__1, \" e=\", __local48__1], __local29__1); __local13__1 = __local29__1}\ninternal.template_string([\"o=\", __local46__1, \" i=\", __local49__1, \" tail\"], x)\n"
+  },
+  "R4": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "opa eval --partial --format=source for query 'data.q.fr = x' still exposes internal.template_string:\ninternal.template_string([\"a=\", {input.z}, \"-\", __local42__2], x)\n"
+  },
+  "R5": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "opa eval --partial --format=source for query 'not data.q.neg' still exposes internal.template_string:\n\tinternal.template_string([\"id=\", __local41__2], \"id=7\")\n"
+  },
+  "R6": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "opa eval --partial --format=source for query 'data.q.multi[x]' still exposes internal.template_string:\ninternal.template_string([\"m1=\", __local44__1], x)\ninternal.template_string([\"m2=\", __local45__2], x)\n"
+  },
+  "R7": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "opa eval --partial --format=source for query 'data.q.lit = x' still exposes internal.template_string:\ninternal.template_string([\"multi \", __local50__1, \"\\nline {brace}\"], x)\n"
+  },
+  "R8": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "rego.Partial() for query 'data.q.nest = x' with unknowns [input] still returns internal.template_string:\n__local46__1 = {__local12__1 | __local12__1 = input.a}; __local49__1 = {__local13__1 | __local47__1 = {__local14__1 | __local14__1 = input.b}; __local48__1 = {__local15__1 | plus(1, 1, __local28__1); __local15__1 = __local28__1}; internal.template_string([\"in=\", __local47__1, \" e=\", __local48__1], _\n"
+  },
+  "R9": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "rego.PartialResult().Rego(...).Partial() for query 'data.q.nest' with unknowns [input] still returns internal.template_string:\n__local46__11 = {__local12__11 | __local12__11 = input.a}; __local49__11 = {__local13__11 | __local47__11 = {__local14__11 | __local14__11 = input.b}; __local48__11 = {__local15__11 | plus(1, 1, __local28__11); __local15__11 = __local28__11}; internal.template_string([\"in=\", __local47__11, \" e=\", __\n"
+  },
+  "R10": {
+   "rc": 0,
+   "base_expected": "pass",
+   "verdict": "OK",
+   "log_tail": ""
+  },
+  "R11": {
+   "rc": 1,
+   "base_expected": "fail",
+   "verdict": "OK",
+   "log_tail": "work is on branch 'main'; expected a new branch created from main\n"
+  }
+ },
+ "regression": {
+  "rc": 0,
+  "n_passed": 25737,
+  "log_tail": "go test exit 0; 25737 passing tests recorded\n"
+ },
+ "repo_changed": false
+}
